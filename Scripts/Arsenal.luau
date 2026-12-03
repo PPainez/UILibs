@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.4.0
+-- xanhub | Arsenal | Release 1.5.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -52,40 +52,61 @@ end
 local espToggle
 local binds = {}
 
--- Skin catalog from the game's own item data: thumbnail, rarity and its color, sorted best first.
+-- Cosmetic catalogs from the game's own item data: thumbnail, rarity and its color, sorted best first.
+-- Two "shops" share one card grid and one inspect preview: weapon skins and knives.
 local skinUi = {}
 local RARITY_ORDER = {"Admin", "Mythic", "Remains of a Comet", "Legendary", "Legendary-Old", "Epic", "Rare",
 	"Common", "Bundle", "Promo", "Retired", "Quest Item", "Default", "Unknown"}
-local catalog = {}
-do
+
+local function buildCatalog(items, category, imageFolder)
 	local okUtil, ItemUtil = pcall(require, ReplicatedStorage.Modules.ItemUtil)
-	local images = ReplicatedStorage.ItemData.Images.WeaponSkins
 	local quality = ReplicatedStorage.ItemData.Quality
-	for _, skin in ipairs(ReplicatedStorage.Skins:GetChildren()) do
+	local list = {}
+	for _, item in ipairs(items) do
 		local info = okUtil and select(2, pcall(function()
-			return ItemUtil.GetInfo(skin.Name, "WeaponSkins"):unwrapOr(nil)
+			return ItemUtil.GetInfo(item.Name, category):unwrapOr(nil)
 		end)) or nil
-		local rarity = type(info) == "table" and (info.DisplayRarity or info.Rarity) or "Unknown"
+		info = type(info) == "table" and info or nil
+		local rarity = info and (info.DisplayRarity or info.Rarity) or "Unknown"
 		local qv = quality:FindFirstChild(rarity)
-		local img = images:FindFirstChild(skin.Name)
-		table.insert(catalog, {
-			name = skin.Name,
-			display = type(info) == "table" and info.DisplayName or skin.Name,
+		local img = imageFolder and imageFolder:FindFirstChild(item.Name)
+		table.insert(list, {
+			name = item.Name,
+			display = info and info.DisplayName or item.Name,
 			rarity = rarity,
 			color = qv and qv.Value or Color3.fromRGB(120, 120, 120),
-			image = type(info) == "table" and info.Image or (img and img.Value) or "",
+			image = info and info.Image or (img and img:IsA("ValueBase") and img.Value) or "",
 			rank = table.find(RARITY_ORDER, rarity) or #RARITY_ORDER + 1,
 		})
 	end
-	table.sort(catalog, function(a, b)
+	table.sort(list, function(a, b)
 		if a.rank ~= b.rank then return a.rank < b.rank end
 		return a.display < b.display
 	end)
+	return list
 end
 
-local function rarityFilter()
+-- Knives need a viewmodel rig: the game builds the first-person knife from v_<name>.
+local knifeItems = {}
+for _, melee in ipairs(ReplicatedStorage.Melees:GetChildren()) do
+	if melee:FindFirstChild("Model") and ReplicatedStorage.Viewmodels:FindFirstChild("v_" .. melee.Name) then
+		table.insert(knifeItems, melee)
+	end
+end
+
+local images = ReplicatedStorage.ItemData.Images
+local shops = {
+	skin = {kind = "skin", flag = "Weapon Skin", search = "Skin Search", rarityFlag = "Skin Rarity", noun = "skin",
+		catalog = buildCatalog(ReplicatedStorage.Skins:GetChildren(), "WeaponSkins", images:FindFirstChild("WeaponSkins")),
+		cards = {}},
+	knife = {kind = "knife", flag = "Knife", search = "Knife Search", rarityFlag = "Knife Rarity", noun = "knife",
+		catalog = buildCatalog(knifeItems, "Melees", images:FindFirstChild("Melees")),
+		cards = {}},
+}
+
+local function rarityFilter(shop)
 	local seen, list = {}, {"All"}
-	for _, s in ipairs(catalog) do
+	for _, s in ipairs(shop.catalog) do
 		if not seen[s.rarity] then seen[s.rarity] = true table.insert(list, s.rarity) end
 	end
 	return list
@@ -190,27 +211,35 @@ do
 	local skins = library:AddTab("Skins")
 	local sl, sr = skins:AddColumn(), skins:AddColumn()
 	local inspect = sl:AddSection("Inspect")
-	skinUi.view = inspect:AddViewport({text = "nil", height = 240, placeholder = "Pick a skin on the right",
-		tip = "Drag to turn the gun"})
-	inspect:AddList({text = "Preview Weapon", values = previewGuns()})
-	inspect:AddList({text = "Preview Animation", values = {"Inspect", "Idle", "Equip", "Reload", "Fire"}})
+	skinUi.view = inspect:AddViewport({text = "nil", height = 240, placeholder = "Pick a skin or knife on the right",
+		tip = "Drag to turn it. Shows whichever card you clicked last"})
+	inspect:AddList({text = "Preview Weapon", values = previewGuns(), tip = "Gun the skin is shown on"})
+	inspect:AddList({text = "Preview Animation", values = {"Inspect", "Idle", "Equip", "Fire", "Reload"}})
 
 	local loadout = sl:AddSection("Loadout")
 	loadout:AddToggle({text = "Skin Changer", tip = "Puts the selected skin on every gun. Only you see it; switch weapons to apply"})
-	skinUi.equipped = loadout:AddLabel("Selected: none")
+	shops.skin.label = loadout:AddLabel("Skin: none")
 	loadout:AddList({text = "Skin Effect", values = names(ReplicatedStorage.ItemUnusuals.WeaponSkins, "None"),
 		tip = "Particle effect on the muzzle (not shown in the preview)"})
+	local effectColor = loadout:AddToggle({text = "Custom Effect Color", tip = "Recolors the skin effect's particles"})
+	effectColor:AddColor({text = "Effect Color", color = Color3.fromRGB(255, 80, 200)})
+	loadout:AddDivider()
+	loadout:AddToggle({text = "Knife Changer", tip = "Swaps your knife. Only you see it; switch to your knife to apply"})
+	shops.knife.label = loadout:AddLabel("Knife: none")
+	loadout:AddDivider()
 	loadout:AddToggle({text = "Sleeve Changer", tip = "Only you see it. Switch weapons or respawn to apply"})
 	loadout:AddList({text = "Sleeves", values = names(ReplicatedStorage.Viewmodels.Arms)})
-	loadout:AddLabel("Knives can't be swapped: the game stops your swings if the knife model doesn't match the server's.")
 
-	local browse = sr:AddSection("Skins")
-	browse:AddBox({text = "Search", flag = "Skin Search", tip = "Filters by name; press Enter"})
-	browse:AddList({text = "Rarity", flag = "Skin Rarity", values = rarityFilter()})
-	-- Placeholder row; the card grid takes its slot in the section after Init.
-	skinUi.slot = browse:AddLabel(" ")
-	-- Hidden field holding the selected skin, so configs save and restore it like any other control.
-	skinUi.saved = browse:AddBox({text = "Weapon Skin", flag = "Weapon Skin"})
+	-- Each grid section: search, rarity filter, a placeholder row the grid replaces after Init, and a
+	-- hidden field holding the pick so configs save and restore it like any other control.
+	for _, info in ipairs({{shops.skin, "Weapon Skins"}, {shops.knife, "Knives"}}) do
+		local shop, title = info[1], info[2]
+		local browse = sr:AddSection(title)
+		browse:AddBox({text = "Search", flag = shop.search, tip = "Filters by name; press Enter"})
+		browse:AddList({text = "Rarity", flag = shop.rarityFlag, values = rarityFilter(shop)})
+		shop.slot = browse:AddLabel(" ")
+		shop.saved = browse:AddBox({text = shop.flag, flag = shop.flag})
+	end
 
 	local world = library:AddTab("World"):AddColumn():AddSection("Lighting")
 	world:AddToggle({text = "Fullbright"})
@@ -710,16 +739,82 @@ local function hold(key, inst, want)
 	end
 end
 
+local function picked(shop)
+	local name = flags[shop.flag]
+	return type(name) == "string" and name ~= "" and name or nil
+end
+
+-- The knife name before any swap: what the server gave this account (Shuffle has no fixed model).
+local function realKnife()
+	local data = LocalPlayer:FindFirstChild("Data")
+	local name = originals.melee or (data and data:FindFirstChild("Melee") and data.Melee.Value)
+	return name and string.split(name, "_")[1]
+end
+
+-- Before each swing the game compares the knife model's size with HWRAP_<you>.Gun (the third-person
+-- weapon part) and cancels the swing on a mismatch. Resizing that part on this client only keeps swings
+-- working; hits use the base Knife weapon, so nothing about the swap reaches the server.
+local resizedTo = nil
+local function near(a, b) return (a - b).Magnitude < 0.01 end
+local function fixKnifePart()
+	local wrap = workspace:FindFirstChild("HWRAP_" .. LocalPlayer.Name)
+	local part = wrap and wrap:FindFirstChild("Gun")
+	local real = ReplicatedStorage.Melees:FindFirstChild(realKnife() or "")
+	if not (part and real and real:FindFirstChild("Model")) then return end
+	local realSize = real.Model.Size
+	local want = not unloaded and flags["Knife Changer"] and picked(shops.knife)
+	local target = want and ReplicatedStorage.Melees:FindFirstChild(want)
+	if target and target:FindFirstChild("Model") then
+		-- Only the real knife's part is touched; a gun part never has the knife's exact size.
+		if near(part.Size, realSize) and not near(realSize, target.Model.Size) then
+			part.Size = target.Model.Size
+			resizedTo = target.Model.Size
+		end
+	elseif resizedTo and near(part.Size, resizedTo) then
+		part.Size = realSize
+		resizedTo = nil
+	end
+end
+
 local function updateSkins()
 	local data = LocalPlayer:FindFirstChild("Data")
 	local equipped = LocalPlayer:FindFirstChild("Equipped")
-	if equipped and flags["Weapon Skin"] then
+	local skin = picked(shops.skin)
+	if equipped and (skin or originals.skin ~= nil) then
 		local effect = flags["Skin Effect"]
-		hold("skin", equipped, not unloaded and flags["Skin Changer"]
-			and flags["Weapon Skin"] .. ((effect and effect ~= "None") and ("_" .. effect) or ""))
+		hold("skin", equipped, not unloaded and flags["Skin Changer"] and skin
+			and skin .. ((effect and effect ~= "None") and ("_" .. effect) or ""))
+	end
+	-- Shuffle accounts get a random knife per life; there is no fixed model to resize from.
+	local knife = picked(shops.knife)
+	if data and data:FindFirstChild("Melee") and (knife or originals.melee ~= nil) then
+		local shuffle = (originals.melee or data.Melee.Value) == "Shuffle"
+		hold("melee", data.Melee, not unloaded and not shuffle and flags["Knife Changer"] and knife)
 	end
 	if data and data:FindFirstChild("Skin") and flags["Sleeves"] then
 		hold("sleeve", data.Skin, not unloaded and flags["Sleeve Changer"] and flags["Sleeves"])
+	end
+end
+
+-- Recolors the skin effect particles on the first-person gun (the game puts them in an "Unusual"
+-- attachment under Flash). Original colors come back when the toggle is off.
+local effectOriginals = setmetatable({}, {__mode = "k"})
+local function updateEffectColor()
+	local arms = workspace.CurrentCamera:FindFirstChild("Arms")
+	local on = not unloaded and flags["Custom Effect Color"]
+	local color = flags["Effect Color"]
+	for emitter, original in pairs(effectOriginals) do
+		if not on then
+			pcall(function() emitter.Color = original end)
+			effectOriginals[emitter] = nil
+		end
+	end
+	if not (on and arms and color) then return end
+	for _, d in ipairs(arms:GetDescendants()) do
+		if d:IsA("ParticleEmitter") and d:FindFirstAncestor("Unusual") then
+			if effectOriginals[d] == nil then effectOriginals[d] = d.Color end
+			d.Color = ColorSequence.new(color)
+		end
 	end
 end
 
@@ -767,7 +862,7 @@ end
 local previewHolder = Instance.new("Folder")
 previewHolder.Name = "Preview"
 previewHolder.Parent = container
-local preview = {key = nil, model = nil, textures = {}}
+local preview = {key = nil, model = nil, textures = {}, focus = shops.skin}
 
 local function previewGunName()
 	local name = flags["Preview Weapon"]
@@ -777,24 +872,31 @@ local function previewGunName()
 	return "G36", rigFor("G36")
 end
 
+-- Shows the last clicked card: a skin on the preview gun, or a knife on its own rig.
 local function refreshPreview()
 	local view = skinUi.view
-	local entry = skinUi.selected
+	local shop = preview.focus
+	local entry = shop and shop.selected
 	if not (view and entry) then return end
-	local gunName, rig = previewGunName()
+	local rig, subject
+	if shop.kind == "knife" then
+		rig, subject = ReplicatedStorage.Viewmodels:FindFirstChild("v_" .. entry.name), "Knife"
+	else
+		subject, rig = previewGunName()
+	end
 	local animName = (flags["Preview Animation"] or "Inspect"):lower()
-	local key = gunName .. "|" .. entry.name .. "|" .. animName
+	local key = shop.kind .. "|" .. subject .. "|" .. entry.name .. "|" .. animName
 	if key == preview.key or not rig then return end
 	preview.key = key
 	local copy = rig:Clone()
-	applySkin(copy, ReplicatedStorage.Skins[entry.name])
+	if shop.kind == "skin" then applySkin(copy, ReplicatedStorage.Skins[entry.name]) end
 	copy.Parent = previewHolder
 	view:SetModel(copy)
 	if preview.model then preview.model:Destroy() end
 	preview.model = copy
-	local anim = rig:FindFirstChild(animName) or rig:FindFirstChild("idle")
+	local anim = rig:FindFirstChild(animName) or rig:FindFirstChild("inspect") or rig:FindFirstChild("idle")
 	if anim then view:Play(anim.AnimationId) end
-	view:SetCaption(string.format("%s  ·  %s  ·  %s", entry.display, entry.rarity, gunName))
+	view:SetCaption(string.format("%s  ·  %s  ·  %s", entry.display, entry.rarity, subject))
 	-- The viewport shows its own clone; animate that clone's textures.
 	preview.textures = {}
 	local world = view.frame:FindFirstChildOfClass("WorldModel")
@@ -812,30 +914,31 @@ local function animatePreview(dt)
 end
 
 -- CS:GO-style card grid: thumbnail, name, rarity bar. Clicks only record the choice; the render loop does the work.
-local cards = {}
 local CARD_BG, CARD_HOVER, CARD_STROKE = Color3.fromRGB(30, 35, 46), Color3.fromRGB(43, 49, 64), Color3.fromRGB(90, 99, 120)
 
-local function selectCard(entry)
-	skinUi.selected = entry
-	if skinUi.saved and skinUi.saved.SetValue and flags["Weapon Skin"] ~= entry.name then
-		pcall(skinUi.saved.SetValue, skinUi.saved, entry.name)
+local function selectCard(shop, entry)
+	shop.selected = entry
+	if shop.saved and shop.saved.SetValue and flags[shop.flag] ~= entry.name then
+		pcall(shop.saved.SetValue, shop.saved, entry.name)
 	end
-	flags["Weapon Skin"] = entry.name
-	for e, card in pairs(cards) do
+	flags[shop.flag] = entry.name
+	for e, card in pairs(shop.cards) do
 		local on = e == entry
 		card.stroke.Color = on and library:GetAccent() or CARD_STROKE
 		card.stroke.Thickness = on and 2 or 1
 	end
-	if skinUi.equipped then skinUi.equipped.Text = string.format("Selected: %s (%s)", entry.display, entry.rarity) end
+	if shop.label then
+		shop.label.Text = string.format("%s: %s (%s)", shop.kind == "skin" and "Skin" or "Knife", entry.display, entry.rarity)
+	end
 end
 
-local function buildGrid()
-	local slot = skinUi.slot and skinUi.slot.main
+local function buildGrid(shop, height, current)
+	local slot = shop.slot and shop.slot.main
 	if not slot or not slot.Parent then return end
 	local grid = Instance.new("ScrollingFrame")
-	grid.Name = "SkinGrid"
+	grid.Name = shop.kind == "skin" and "SkinGrid" or "KnifeGrid"
 	grid.LayoutOrder = slot.LayoutOrder
-	grid.Size = UDim2.new(1, -12, 0, 440)
+	grid.Size = UDim2.new(1, -12, 0, height)
 	grid.BackgroundTransparency = 1
 	grid.BorderSizePixel = 0
 	grid.ScrollBarThickness = 3
@@ -851,7 +954,7 @@ local function buildGrid()
 	pad.PaddingTop, pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 2), UDim.new(0, 2), UDim.new(0, 6)
 	pad.Parent = grid
 
-	for i, entry in ipairs(catalog) do
+	for i, entry in ipairs(shop.catalog) do
 		local card = Instance.new("TextButton")
 		card.Name = entry.name
 		card.LayoutOrder = i
@@ -894,56 +997,70 @@ local function buildGrid()
 		card.MouseEnter:Connect(function() card.BackgroundColor3 = CARD_HOVER end)
 		card.MouseLeave:Connect(function() card.BackgroundColor3 = CARD_BG end)
 		card.MouseButton1Click:Connect(function()
-			skinUi.pending = entry
+			shop.pending, shop.clicked = entry, true
 			pcall(library.PlaySound, library, "click")
 		end)
 		card.Parent = grid
-		cards[entry] = {card = card, stroke = stroke}
+		shop.cards[entry] = {card = card, stroke = stroke}
 	end
 	grid.Parent = slot.Parent
 	slot.Visible = false
-	if skinUi.saved and skinUi.saved.main then skinUi.saved.main.Visible = false end
-	skinUi.grid = grid
+	if shop.saved and shop.saved.main then shop.saved.main.Visible = false end
+	shop.grid = grid
 
-	-- Start on the autoloaded config's skin, else the one the account already has equipped.
-	local saved = flags["Weapon Skin"]
-	local current = (saved and saved ~= "" and saved)
-		or (LocalPlayer:FindFirstChild("Equipped") and string.split(LocalPlayer.Equipped.Value, "_")[1])
-	for _, entry in ipairs(catalog) do
-		if entry.name == current then skinUi.pending = entry break end
+	-- Start on the autoloaded config's pick, else what the account already has.
+	local want = picked(shop) or current
+	for _, entry in ipairs(shop.catalog) do
+		if entry.name == want then shop.pending = entry break end
 	end
-	skinUi.pending = skinUi.pending or catalog[1]
+	shop.pending = shop.pending or shop.catalog[1]
 end
 
-local lastFilter
+local function buildGrids()
+	local equipped = LocalPlayer:FindFirstChild("Equipped")
+	buildGrid(shops.skin, 330, equipped and string.split(equipped.Value, "_")[1])
+	buildGrid(shops.knife, 330, realKnife())
+end
+
 local function filterGrid()
-	if not skinUi.grid then return end
-	local search = tostring(flags["Skin Search"] or ""):lower()
-	local rarity = flags["Skin Rarity"] or "All"
-	local key = search .. "|" .. rarity
-	if key == lastFilter then return end
-	lastFilter = key
-	for entry, card in pairs(cards) do
-		card.card.Visible = (rarity == "All" or entry.rarity == rarity)
-			and (search == "" or entry.display:lower():find(search, 1, true) ~= nil)
+	for _, shop in pairs(shops) do
+		if shop.grid then
+			local search = tostring(flags[shop.search] or ""):lower()
+			local rarity = flags[shop.rarityFlag] or "All"
+			local key = search .. "|" .. rarity
+			if key ~= shop.filterKey then
+				shop.filterKey = key
+				for entry, card in pairs(shop.cards) do
+					card.card.Visible = (rarity == "All" or entry.rarity == rarity)
+						and (search == "" or entry.display:lower():find(search, 1, true) ~= nil)
+				end
+			end
+		end
 	end
 end
 
 local function updateSkinMenu(dt)
-	-- A loaded config wrote a different skin into the hidden field: select its card.
-	local want = flags["Weapon Skin"]
-	if not skinUi.pending and skinUi.selected and want and want ~= skinUi.selected.name then
-		for _, entry in ipairs(catalog) do
-			if entry.name == want then skinUi.pending = entry break end
+	for _, shop in pairs(shops) do
+		-- A loaded config wrote a different pick into the hidden field: select its card.
+		local want = picked(shop)
+		if not shop.pending and shop.selected and want and want ~= shop.selected.name then
+			for _, entry in ipairs(shop.catalog) do
+				if entry.name == want then shop.pending = entry break end
+			end
 		end
-	end
-	if skinUi.pending then
-		local entry = skinUi.pending
-		skinUi.pending = nil
-		selectCard(entry)
+		if shop.pending then
+			local entry = shop.pending
+			shop.pending = nil
+			selectCard(shop, entry)
+			if shop.clicked then
+				shop.clicked = false
+				preview.focus = shop
+			end
+		end
 	end
 	refreshPreview()
 	animatePreview(dt)
+	if flags["Knife Changer"] or resizedTo then fixKnifePart() end
 end
 
 connect(Players.PlayerRemoving, function(player)
@@ -952,7 +1069,7 @@ connect(Players.PlayerRemoving, function(player)
 end)
 
 library:Init()
-pcall(buildGrid)
+pcall(buildGrids)
 
 -- Roblox never sees mouse buttons 4/5; side-buttons.ahk sends F13/F14 for them while Roblox is
 -- focused. Init defines SetKey, so the label swap wraps it afterwards.
@@ -996,6 +1113,7 @@ connect(RunService.RenderStepped, function(dt)
 		pcall(updateWorld)
 		pcall(updateSkins)
 		pcall(filterGrid)
+		pcall(updateEffectColor)
 	end
 end)
 
@@ -1007,6 +1125,8 @@ library:AddCleanup(function()
 	pcall(releaseTrigger)
 	pcall(updateWorld)
 	pcall(updateSkins)
+	pcall(fixKnifePart)
+	pcall(updateEffectColor)
 	for player in pairs(esp) do dropEsp(player) end
 	fovCircle:Remove()
 	targetLine:Remove()
