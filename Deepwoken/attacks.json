@@ -1,0 +1,6355 @@
+[
+{
+"id": "100190998225588",
+"mob": "1_GenericTwinblade2",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@533",
+"delay": 0.463
+},
+{
+"id": "100404024900445",
+"mob": "StonesparkSwing2",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "10053070573",
+"mob": "CrescentCrit",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450",
+"delay": 0.38
+},
+{
+"id": "100615685249881",
+"mob": "RatKingSpinMove",
+"action": "Parry",
+"range": 114,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@220, Parry@520, Parry@820",
+"hits": [
+0.15,
+0.45,
+0.75
+]
+},
+{
+"id": "100635703599003",
+"mob": "ColdpointCrit",
+"action": "Parry",
+"source": "projectrain",
+"note": "Project Rain base.lua (their when minus 70 ms for ping lead). Untested here.",
+"delay": 0.43
+},
+{
+"id": "100709561068031",
+"mob": "RisingStarLightSilentheart",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "100777123071173",
+"mob": "KyrsgardeChampionThreeHitCombo",
+"action": "Parry",
+"source": "projectrain",
+"note": "Project Rain base.lua (their when minus 70 ms for ping lead). Untested here.",
+"hits": [
+0.44,
+1.05,
+1.19
+]
+},
+{
+"id": "100947251441923",
+"mob": "RatKingTurnDash",
+"action": "Parry",
+"range": 64,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450",
+"delay": 0.38
+},
+{
+"id": "10104294736",
+"mob": "LinkstrikerLink",
+"action": "Parry",
+"range": 308,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "101420289979512",
+"mob": "Twinstrikes",
+"action": "Parry",
+"range": 27,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@600",
+"delay": 0.53
+},
+{
+"id": "101606363724786",
+"mob": "ImperatorsCrit",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "10168663111",
+"mob": "TacetDropKick",
+"action": "Parry",
+"range": 32,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"id": "101880653361558",
+"mob": "RisingStarMedSilentheart",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "10258479464",
+"mob": "DarksteelSwordCrit",
+"action": "Parry",
+"range": 29,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@850",
+"delay": 0.78
+},
+{
+"id": "102858834757078",
+"mob": "ToonsM1_1",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@533",
+"delay": 0.463
+},
+{
+"id": "102871290576312",
+"mob": "HiddenBlade",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@350",
+"delay": 0.28
+},
+{
+"id": "103325425676000",
+"mob": "ScalesplitterCrit",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "10357806593",
+"mob": "WindKick",
+"action": "Parry",
+"range": 36,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450",
+"delay": 0.38
+},
+{
+"id": "104003503692240",
+"mob": "PyreKeeperCritRunning",
+"action": "Parry",
+"range": 35,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"id": "10413822826",
+"mob": "IceGuyCombo",
+"action": "Parry",
+"range": 29,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450, Parry@1250",
+"hits": [
+0.38,
+1.18
+]
+},
+{
+"id": "10413826409",
+"mob": "IceGuyThrow",
+"action": "Parry",
+"range": 59,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@1050",
+"delay": 0.98
+},
+{
+"id": "10437902558",
+"mob": "IceGuyFlip",
+"action": "Parry",
+"range": 41,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@1000",
+"delay": 0.93
+},
+{
+"id": "104396998895690",
+"mob": "FangCoilCritical",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "10451129790",
+"mob": "BruteSlam",
+"action": "Dodge",
+"range": 29,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@780",
+"delay": 0.71
+},
+{
+"id": "10451138202",
+"mob": "BruteSwipe1",
+"action": "Dodge",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@400",
+"delay": 0.33
+},
+{
+"id": "10451145418",
+"mob": "BruteSwipe2",
+"action": "Dodge",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@400",
+"delay": 0.33
+},
+{
+"id": "104616759679357",
+"mob": "2Inferno3",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "105478410111896",
+"mob": "DukeNewStomp",
+"action": "Dodge",
+"source": "projectrain",
+"note": "Project Rain base.lua (their when minus 70 ms for ping lead). Untested here.",
+"hits": [
+0.58,
+0.73,
+0.93
+]
+},
+{
+"id": "106034159367447",
+"mob": "BloodtideRitualEnd",
+"action": "Parry",
+"range": 80,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@870",
+"delay": 0.8
+},
+{
+"id": "10622235550",
+"mob": "BlindingDawn",
+"action": "Parry",
+"source": "projectrain",
+"note": "Project Rain base.lua (their when minus 70 ms for ping lead). Untested here.",
+"delay": 0.43
+},
+{
+"id": "106306743037005",
+"mob": "WealnWoeRunningCrit",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "106608030834708",
+"mob": "ToonsM1_2",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@533",
+"delay": 0.463
+},
+{
+"id": "106711913879378",
+"mob": "Stoneknight kick",
+"action": "Dodge",
+"delay": 0.33,
+"note": "THE KICK (roll it). Logger: 7 hits (median 539 ms), 5 dodges, 1 parry. Hits -50/-38. Q about 200 ms before the hit; the user wants it early."
+},
+{
+"id": "106858298622632",
+"mob": "1_GenericGreatcannon1",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@533",
+"delay": 0.463
+},
+{
+"id": "106886961189983",
+"action": "Dodge",
+"delay": 0.55,
+"mob": "Golem",
+"note": "hit 693 ms, -40; Q at 534 dodged, 522 didn't (1 sample each)"
+},
+{
+"id": "10695391139",
+"mob": "BrachialSpear",
+"action": "Parry",
+"range": 79,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@1070",
+"delay": 1.0
+},
+{
+"id": "10739102450",
+"mob": "CoralSpear",
+"action": "Parry",
+"range": 79,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "107517860698953",
+"mob": "SliceNDice",
+"action": "Parry",
+"range": 40,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@350",
+"delay": 0.28
+},
+{
+"id": "107653610777693",
+"mob": "2_GenericTwinblade2",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@533",
+"delay": 0.463
+},
+{
+"id": "10768714710",
+"action": "Parry",
+"hits": [
+0.16,
+0.41,
+0.68,
+0.96
+],
+"mob": "4-hit flurry (PvP)",
+"note": "Chime 1v1 vs HCatsyD 2026-11-30, 2 samples: four -20/-21 hits at ~267, 507-532, 786, 1067 ms; no timing before. Weapon not identified. Press ~110 ms before each hit (the Dagger M1 parried from 65 to 213 ms before it)."
+},
+{
+"id": "10768748584",
+"mob": "EnforcersAxeCrit",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@875",
+"delay": 0.805
+},
+{
+"id": "107771611881875",
+"mob": "WealnWoeM1_3",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@533",
+"delay": 0.463
+},
+{
+"id": "108775350619127",
+"mob": "Updraft",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@370",
+"delay": 0.3
+},
+{
+"id": "10880473795",
+"mob": "EnforcerPullHuman",
+"action": "Parry",
+"range": 111,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@700",
+"delay": 0.63
+},
+{
+"id": "108989457380156",
+"mob": "ArkasidSpit",
+"action": "Parry",
+"delay": 0.83,
+"source": "projectrain",
+"note": "Project Rain base.lua module (their when minus 70 ms for ping lead). Untested here."
+},
+{
+"id": "10904625331",
+"mob": "LightningHb",
+"action": "Parry",
+"range": 48,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450",
+"delay": 0.38
+},
+{
+"id": "109065282160922",
+"mob": "Assassin",
+"action": "Parry",
+"pos": 0.42,
+"note": "Hit at animation position 0.58 (-13) while it was the only animation playing; 1 clean sample. len 0.68."
+},
+{
+"id": "109165501462354",
+"mob": "KyrsglaiveCrit",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@650",
+"delay": 0.58
+},
+{
+"id": "109488905019243",
+"mob": "TwinstrikesFollowup",
+"action": "Parry",
+"range": 27,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@600",
+"delay": 0.53
+},
+{
+"id": "10976633163",
+"mob": "BeastBurrow",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@950",
+"delay": 0.88
+},
+{
+"id": "109851130526576",
+"mob": "ENMITYNEWSLASH",
+"action": "Parry",
+"range": 108,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@1250",
+"delay": 1.18
+},
+{
+"id": "109984038425740",
+"mob": "RiteCrit",
+"action": "Parry",
+"range": 29,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@50",
+"delay": 0.0
+},
+{
+"id": "110164806111956",
+"mob": "AuthortyPunchFloruish",
+"action": "Parry",
+"range": 20,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@300",
+"delay": 0.23
+},
+{
+"id": "110510943038279",
+"mob": "MawbladesCrit",
+"action": "Parry",
+"range": 29,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@630, Parry@1100",
+"hits": [
+0.56,
+1.03
+]
+},
+{
+"id": "11095471496",
+"mob": "CroccoRam",
+"action": "Parry",
+"range": 85,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@550, Parry@1670",
+"hits": [
+0.48,
+1.6
+]
+},
+{
+"id": "111024000122473",
+"mob": "Stoneknight ranged",
+"action": "Dodge",
+"delay": 0.82,
+"range": 70,
+"note": "Ranged. Hit ~0.99-1.04 s in (-40/-20, 3 samples); Q about 190 ms before."
+},
+{
+"id": "11154914878",
+"action": "Parry",
+"delay": 0.66,
+"mob": "Heavy Crit",
+"note": "F at 682 ms parried (1 sample, speed unknown)"
+},
+{
+"id": "111647546998749",
+"mob": "RegentGrab",
+"action": "Parry",
+"range": 308,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450",
+"delay": 0.38
+},
+{
+"id": "111781160894259",
+"mob": "ToonsM1_3",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@533",
+"delay": 0.463
+},
+{
+"id": "11183196198",
+"mob": "IceHeroCrit",
+"action": "Parry",
+"range": 61,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "11186652658",
+"mob": "TollM1_1",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@275",
+"delay": 0.205
+},
+{
+"id": "11186654931",
+"mob": "TollM1_2",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@275",
+"delay": 0.205
+},
+{
+"id": "11186656574",
+"mob": "TollM1_3",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@275",
+"delay": 0.205
+},
+{
+"id": "112050896536834",
+"mob": "ENMITYDASH",
+"action": "Dodge",
+"range": 308,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@850, Parry@2620",
+"hits": [
+[
+0.78,
+"Dodge"
+],
+[
+2.55,
+"Parry"
+]
+]
+},
+{
+"id": "11219902982",
+"mob": "DreadBreath",
+"action": "Parry",
+"range": 93,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@550",
+"delay": 0.48
+},
+{
+"id": "112423929319383",
+"mob": "ShogunTripleFang",
+"action": "Parry",
+"range": 40,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@1350, Parry@1900",
+"hits": [
+1.28,
+1.83
+]
+},
+{
+"id": "11312302005",
+"mob": "WindHerCrit",
+"action": "Parry",
+"range": 35,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "11328614766",
+"mob": "ContractorPull",
+"action": "Parry",
+"range": 75,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450",
+"delay": 0.38
+},
+{
+"id": "113419264758259",
+"mob": "UmbriteSwing3",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "11363599835",
+"action": "Parry",
+"delay": 0.43,
+"mob": "M1 (11363599835)",
+"note": "Chime 1v1 vs Bloodfouler (FringleMeench) 2026-11-30: hits 535/548 ms (-20), 2 samples; no timing before. Press ~110 ms before the hit (fist/rapier/dagger parried 65-140 ms early; 145+ ms early failed here)."
+},
+{
+"id": "113791985784867",
+"mob": "TitusStormboundLoop",
+"action": "Parry",
+"range": 114,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"id": "114108670383026",
+"mob": "1_GenericTwinblade3",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@533",
+"delay": 0.463
+},
+{
+"id": "11438175479",
+"mob": "CrawlerSwipes",
+"action": "Parry",
+"range": 32,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400, Parry@1150",
+"hits": [
+0.33,
+1.08
+]
+},
+{
+"id": "11468287607",
+"mob": "ShadowHb",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "114805982806619",
+"mob": "RatKingGoldenSlamCombo",
+"action": "Parry",
+"range": 79,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@480, Parry@980, Parry@2400",
+"hits": [
+0.41,
+0.91,
+2.33
+]
+},
+{
+"id": "11493920418",
+"mob": "Scythe_1",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@300",
+"delay": 0.23
+},
+{
+"id": "11493923277",
+"mob": "Scythe_2",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "11493924588",
+"mob": "ScytheRunning",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@350",
+"delay": 0.28
+},
+{
+"id": "11508725111",
+"mob": "EthironPunch",
+"action": "Parry",
+"range": 233,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@1450",
+"delay": 1.38
+},
+{
+"id": "115289020018430",
+"mob": "DreadWhisper",
+"action": "Parry",
+"range": 27,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@350",
+"delay": 0.28
+},
+{
+"id": "11572468462",
+"action": "Dodge",
+"delay": 0.17,
+"mob": "Mudskipper",
+"group": "Mudskippers (explode/blaster/mini share these ids): hit ~300 ms, -4. F at 121-282 ms got hit 7 of 8 times, Q at 142-218 ms avoided it 4 of 5, so dodge rather than parry."
+},
+{
+"id": "11573034823",
+"action": "Dodge",
+"delay": 0.17,
+"mob": "Mudskipper"
+},
+{
+"id": "115757796989607",
+"mob": "WealnWoeM1_2",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@533",
+"delay": 0.463
+},
+{
+"id": "117058220308511",
+"mob": "2Inferno2",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "11710290503",
+"action": "Dodge",
+"delay": 0.48,
+"mob": "Sharko",
+"note": "Q at 335-523 ms dodged it 3 times | Alpha Sharko: hit 642-655 ms for -40 and Q at 416/417 failed (too early), so moved 0.40 -> 0.48 (inside the 335-523 ms that dodged the normal Sharko)",
+"byMob": {
+"mecha_megalodaunt": {
+"pos": 0.56,
+"mob": "Mech Sharko",
+"note": "Mech version hit at anim pos 0.72 (1.03 s, it holds mid-swing) for -14; Q at ~0.5 s was too early once and fine once."
+}
+}
+},
+{
+"id": "11710417615",
+"mob": "SharkoCoral",
+"action": "Parry",
+"range": 308,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "117160121128317",
+"mob": "GreatMaulCrit",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@350, Parry@950, Parry@2000",
+"hits": [
+0.28,
+0.88,
+1.93
+]
+},
+{
+"id": "117202493332843",
+"action": "Parry",
+"delay": 0.48,
+"mob": "Bloodfouler Running Crit",
+"note": "Chime 1v1 vs Bloodfouler (FringleMeench) 2026-11-30: 1 sample: hit 587 ms (-25). Overrides Lycoris 0.38 s: auto pressed 196 ms early and got hit. Press ~110 ms before the hit (fist/rapier/dagger parried 65-140 ms early; 145+ ms early failed here)."
+},
+{
+"id": "117389921732038",
+"mob": "RegentFinalHit",
+"action": "Parry",
+"range": 308,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@225",
+"delay": 0.155
+},
+{
+"id": "118154222392812",
+"mob": "ShogunAerialDoubleSwing",
+"action": "Parry",
+"range": 104,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@820, Parry@1620",
+"hits": [
+0.75,
+1.55
+]
+},
+{
+"id": "11834549387",
+"mob": "RogueConstructStomp",
+"action": "Parry",
+"range": 48,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@900",
+"delay": 0.83
+},
+{
+"id": "11834551880",
+"mob": "RogueConstructSwipe\r",
+"action": "Dodge",
+"range": 37,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@1200",
+"delay": 1.13
+},
+{
+"id": "118532593654437",
+"mob": "ChorusDivide",
+"action": "Dodge",
+"range": 130,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@1250",
+"delay": 1.18
+},
+{
+"id": "11862841821",
+"mob": "ContractorWhip",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "11867360757",
+"mob": "RogueConstructGroundPound",
+"action": "Parry",
+"range": 61,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@850",
+"delay": 0.78
+},
+{
+"id": "11876148070",
+"mob": "EthironBeam",
+"action": "Parry",
+"range": 808,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@1100",
+"delay": 1.03
+},
+{
+"id": "11889580367",
+"mob": "StormbreakerCrit",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@700",
+"delay": 0.63
+},
+{
+"id": "118932415770119",
+"mob": "TitusVault",
+"action": "Dodge",
+"range": 68,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@1450",
+"delay": 1.38
+},
+{
+"id": "118991358495157",
+"mob": "ForgeGHCrit",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@380, Parry@900",
+"hits": [
+0.31,
+0.83
+]
+},
+{
+"id": "11959603858",
+"mob": "EclipseKick",
+"action": "Parry",
+"range": 32,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@875",
+"delay": 0.805
+},
+{
+"id": "119672037814127",
+"mob": "UmbriteSwing2",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "119723009958796",
+"mob": "SeraphSpearCrit",
+"action": "Parry",
+"range": 22,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450",
+"delay": 0.38
+},
+{
+"id": "12071495751",
+"mob": "PetrasCritWindup",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@550",
+"delay": 0.48
+},
+{
+"id": "12071557016",
+"mob": "PetrasCritGo",
+"action": "Parry",
+"range": 39,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@200",
+"delay": 0.13
+},
+{
+"id": "12071942369",
+"mob": "PetrasCritFollowup",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@650",
+"delay": 0.58
+},
+{
+"id": "121003629056681",
+"action": "Parry",
+"delay": 0.43,
+"mob": "Bloodfouler M1 1",
+"note": "Chime 1v1 vs Bloodfouler (FringleMeench) 2026-11-30: hits 520/534/547 ms (-19/-22). Overrides Lycoris 0.38 s: auto pressed 145-170 ms early and got hit 3 of 3. Press ~110 ms before the hit (fist/rapier/dagger parried 65-140 ms early; 145+ ms early failed here)."
+},
+{
+"id": "121029419529086",
+"mob": "DeathFromAbove",
+"action": "Parry",
+"range": 31,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450, Parry@850, Parry@1550",
+"hits": [
+0.38,
+0.78,
+1.48
+]
+},
+{
+"id": "12108376249",
+"mob": "EclipseKick2",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@350",
+"delay": 0.28
+},
+{
+"id": "12138857946",
+"mob": "MaliceM1_1",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@330",
+"delay": 0.26
+},
+{
+"id": "12138860062",
+"mob": "MaliceM1_2",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@330",
+"delay": 0.26
+},
+{
+"id": "12138861998",
+"mob": "MaliceM1_3",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@330",
+"delay": 0.26
+},
+{
+"id": "12138863931",
+"mob": "MaliceM1_4",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@330",
+"delay": 0.26
+},
+{
+"id": "12138869158",
+"mob": "MaliceCrit",
+"action": "Parry",
+"range": 31,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "121688591791316",
+"mob": "LumensplitterCrit",
+"action": "Parry",
+"range": 53,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@950, Parry@1800, Parry@3100",
+"hits": [
+0.88,
+1.73,
+3.03
+]
+},
+{
+"id": "122173613929787",
+"mob": "ElderPrimaStompFeint",
+"action": "Parry",
+"range": 140,
+"source": "lycoris",
+"note": "From Lycoris module ElderPrimaStompFeint (delay 907; minus 70 ms). Untested.",
+"delay": 0.837
+},
+{
+"id": "122256431354649",
+"mob": "1_GenericGreatcannon2",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@533",
+"delay": 0.463
+},
+{
+"id": "122286859045617",
+"mob": "RazorBlitz",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "123056759322514",
+"mob": "SkyreapCrit",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500, Parry@1700",
+"hits": [
+0.43,
+1.63
+]
+},
+{
+"id": "123260957812568",
+"mob": "TitusGroundPound",
+"action": "Dodge",
+"range": 59,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@1020",
+"delay": 0.95
+},
+{
+"id": "123321475025790",
+"mob": "AraneaCrit",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500, Parry@1000, Parry@1400",
+"hits": [
+0.43,
+0.93,
+1.33
+]
+},
+{
+"id": "123456225328134",
+"mob": "2_GenericTwinblade1",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@533",
+"delay": 0.463
+},
+{
+"id": "123780310762764",
+"mob": "ToonsCrit",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@300",
+"delay": 0.23
+},
+{
+"id": "12378124969",
+"mob": "CeaselessSlashes",
+"action": "Parry",
+"range": 39,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@100",
+"delay": 0.03
+},
+{
+"id": "124963391435150",
+"mob": "ShogunDoubleSwing",
+"action": "Dodge",
+"range": 44,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@1020, Dodge@1700",
+"hits": [
+0.95,
+1.63
+]
+},
+{
+"id": "12496640760",
+"mob": "MaliceAerial",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "12496646061",
+"mob": "MaliceRunning",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450",
+"delay": 0.38
+},
+{
+"id": "125597902276670",
+"action": "Dodge",
+"delay": 0.05,
+"range": 32,
+"mob": "Golem flurry",
+"note": "Added 2026-11-26 from archive telemetry: golem3's sustained multi-hit flurry (bursts of ~6 hits ~120 ms apart, -8 each, extending to ~1.8 s). Was undefined -> 22 hits taken, never answered. The only no-hit outcomes were an early roll (Q near anim start), so dodge out immediately. Untested."
+},
+{
+"id": "12564120372",
+"mob": "GroundSlideSilentheart",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "125702527468447",
+"mob": "PyreKeeperCritRunningHit",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "125807467678893",
+"mob": "ToonsCrit2",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@300",
+"delay": 0.23
+},
+{
+"id": "126184250609926",
+"mob": "IronQuills",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@350",
+"delay": 0.28
+},
+{
+"id": "126513657913280",
+"mob": "RosenJumpCrit",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "12706574441",
+"mob": "PromDraw",
+"action": "Parry",
+"range": 70,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "12772036355",
+"mob": "Punishment",
+"action": "Parry",
+"range": 42,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@210",
+"delay": 0.14
+},
+{
+"id": "127741055541488",
+"mob": "KyrsgardeChampionFourHitCombo",
+"action": "Parry",
+"source": "projectrain",
+"note": "Project Rain base.lua (their when minus 70 ms for ping lead). Untested here.",
+"hits": [
+0.57,
+1.27,
+1.97,
+3.03
+]
+},
+{
+"id": "127907374073443",
+"mob": "ScoundrelCrit",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@1100",
+"delay": 1.03
+},
+{
+"id": "127923998122186",
+"mob": "RatKingTPSlash",
+"action": "Parry",
+"range": 58,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@50, Parry@500",
+"hits": [
+0.0,
+0.43
+]
+},
+{
+"id": "128613582420698",
+"mob": "TitusGrabDodge",
+"action": "Dodge",
+"range": 31,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@500",
+"delay": 0.43
+},
+{
+"id": "128614295452457",
+"mob": "IronRunningCrit",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"id": "12883012690",
+"mob": "GremorianLongSpearCrit",
+"action": "Parry",
+"range": 36,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "12921226261",
+"mob": "ClubCritical",
+"action": "Parry",
+"range": 20,
+"source": "lycoris",
+"note": "From Lycoris module SwordCritical (delay 650; minus 70 ms). Untested.",
+"delay": 0.58
+},
+{
+"id": "129221485664326",
+"mob": "Bounty Hunter strong left",
+"action": "Parry",
+"delay": 0.34,
+"note": "His strong left: the only 34.5 hit (the medium swings do ~13). Hit lands 0.517 s after the animation starts; Parry ~175 ms before. 1 sample, and no parry attempt was logged on it. It came right after a medium punch hit (he chains them)."
+},
+{
+"id": "129434390222986",
+"mob": "TitusGrab",
+"action": "Parry",
+"range": 27,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "12969986902",
+"mob": "ShadowEncircle",
+"action": "Parry",
+"range": 30,
+"source": "lycoris",
+"note": "From Lycoris module ShadowEncircle (delay 750; minus 70 ms). Untested.",
+"delay": 0.68
+},
+{
+"id": "129800120542781",
+"action": "Dodge",
+"delay": 0.42,
+"mob": "Golem",
+"note": "Q at 353 and 454 ms dodged; F at 573 parried once; hit time not seen",
+"group": "Golem (hits for 40, attacks from 14-23 studs). Dodge is used: its Q window looks wider than the parry one. 125597902276670 is left out on purpose: its hit lands anywhere from 1.41 to 1.63 s, so no fixed press time works."
+},
+{
+"id": "12990989418",
+"mob": "FlarebloodCrit",
+"action": "Parry",
+"range": 108,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@430",
+"delay": 0.36
+},
+{
+"id": "130566156191218",
+"mob": "ReverieCrit",
+"action": "Parry",
+"range": 29,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@630",
+"delay": 0.56
+},
+{
+"id": "130877926065710",
+"mob": "OwlPrimeExplosion",
+"action": "Dodge",
+"range": 148,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@1280",
+"delay": 1.21
+},
+{
+"id": "131207934895342",
+"mob": "SpectralCrit",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "131597866888761",
+"mob": "ENMITYEXECUTE",
+"action": "Dodge",
+"range": 112,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@800",
+"delay": 0.73
+},
+{
+"id": "13199310081",
+"mob": "CryptCrit",
+"action": "Parry",
+"range": 48,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "132164383275060",
+"mob": "SilentheartMediumMayhem",
+"action": "Parry",
+"range": 45,
+"source": "lycoris",
+"note": "From Lycoris module SilentheartMediumMayhem (delay 350, 400; minus 70 ms). Untested.",
+"hits": [
+0.28,
+0.33
+]
+},
+{
+"id": "132405692502171",
+"mob": "ScarletCyclone",
+"action": "Parry",
+"range": 31,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "13246809405",
+"mob": "NeedleBarrageBlast",
+"action": "Parry",
+"range": 79,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@470",
+"delay": 0.4
+},
+{
+"id": "132499670118034",
+"mob": "KyrsgardeChampionFiveHitCombo",
+"action": "Parry",
+"source": "projectrain",
+"note": "Project Rain base.lua (their when minus 70 ms for ping lead). Untested here.",
+"hits": [
+0.57,
+1.08,
+2.08,
+2.63,
+3.73
+]
+},
+{
+"id": "13253662736",
+"mob": "NeedleBarrage",
+"action": "Parry",
+"range": 83,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@350",
+"delay": 0.28
+},
+{
+"id": "13262891882",
+"mob": "MetalLegDrop",
+"action": "Parry",
+"range": 18,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@850",
+"delay": 0.78
+},
+{
+"id": "13269418897",
+"mob": "MetalDropKick",
+"action": "Parry",
+"range": 36,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "13277887570",
+"mob": "DualCurvedBladeCrit",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@290",
+"delay": 0.22
+},
+{
+"id": "132792155877270",
+"mob": "ChorusCrit",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@550, Parry@1250",
+"hits": [
+0.48,
+1.18
+]
+},
+{
+"id": "13290263661",
+"mob": "CurvedBladeCrit",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@550",
+"delay": 0.48
+},
+{
+"id": "132988395977398",
+"mob": "ParalyticDustAOE",
+"action": "Dodge",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@300",
+"delay": 0.23
+},
+{
+"id": "13319847815",
+"mob": "MetalRampart",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@430",
+"delay": 0.36
+},
+{
+"id": "133310040571072",
+"mob": "Heartwing",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@725",
+"delay": 0.655
+},
+{
+"id": "133484657892607",
+"mob": "CanorFangCrit",
+"action": "Parry",
+"range": 22,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "133763199472108",
+"mob": "KyrsgardeChampionSpikeCombo",
+"action": "Dodge",
+"source": "projectrain",
+"note": "Project Rain base.lua (their when minus 70 ms for ping lead). Untested here.",
+"hits": [
+0.83,
+1.48,
+2.03,
+3.18
+]
+},
+{
+"id": "13413457604",
+"mob": "RadiantDawn",
+"action": "Dodge",
+"range": 44,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@900",
+"delay": 0.83
+},
+{
+"id": "134454349271430",
+"mob": "StonesparkSwing1",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "134600514326413",
+"mob": "ShogunDazeSwing",
+"action": "Parry",
+"range": 40,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@880, Parry@2000",
+"hits": [
+0.81,
+1.93
+]
+},
+{
+"id": "134709369301367",
+"mob": "RegentUnreactableStrike",
+"action": "Parry",
+"range": 308,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"id": "13472893499",
+"mob": "IronSlam",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@530",
+"delay": 0.46
+},
+{
+"id": "134961845162650",
+"mob": "StonesparkHeavy",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "135226142279222",
+"mob": "1Inferno2",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "13529982886",
+"mob": "MetalHug",
+"action": "Parry",
+"range": 22,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@700",
+"delay": 0.63
+},
+{
+"id": "135403714043582",
+"action": "Parry",
+"delay": 0.34,
+"mob": "Bloodfouler (135403714043582)",
+"note": "Chime 1v1 vs Bloodfouler (FringleMeench) 2026-11-30: hits 454/454/455 ms (-18/-28), 3 of 3 plays; no timing before. Press ~110 ms before the hit (fist/rapier/dagger parried 65-140 ms early; 145+ ms early failed here)."
+},
+{
+"id": "13567686046",
+"mob": "MetalRush",
+"action": "Parry",
+"range": 35,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@350",
+"delay": 0.28
+},
+{
+"id": "13610101542",
+"mob": "StormseyeCrit",
+"action": "Parry",
+"range": 58,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@550, Parry@850, Parry@1150",
+"hits": [
+0.48,
+0.78,
+1.08
+]
+},
+{
+"id": "13643852843",
+"mob": "RocketLance",
+"action": "Parry",
+"range": 36,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "136701179709286",
+"mob": "RedDeathRunningCrit",
+"action": "Parry",
+"range": 35,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@350, Parry@2750",
+"hits": [
+0.28,
+2.68
+]
+},
+{
+"id": "137313477686049",
+"mob": "BloodOrb",
+"action": "Parry",
+"range": 38,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@520",
+"delay": 0.45
+},
+{
+"id": "137539842058795",
+"mob": "VeinTendrils",
+"action": "Parry",
+"range": 110,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@800",
+"delay": 0.73
+},
+{
+"id": "137565901647190",
+"mob": "SpectralM1_3",
+"action": "Parry",
+"range": 22,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@250",
+"delay": 0.18
+},
+{
+"id": "13763110977",
+"mob": "Alpha Sharko teleport",
+"action": "Dodge",
+"delay": 1.42,
+"range": 40,
+"note": "Alpha Sharko (ultimate trial). Hit lands 1.56-1.64 s in for -40 from 17-18 studs; Q at 1.32/1.40 s failed (too early), F at 0.39/0.46 s too early. Only 2 samples."
+},
+{
+"id": "137978211994071",
+"mob": "2Inferno1",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "13799614234",
+"mob": "SquidwardSlash1",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@250",
+"delay": 0.18
+},
+{
+"id": "13799655062",
+"mob": "SquidwardSlash2",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@250",
+"delay": 0.18
+},
+{
+"id": "13799693320",
+"mob": "SquidwardSlash3",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@250",
+"delay": 0.18
+},
+{
+"id": "138417702895229",
+"mob": "1_GenericTwinblade1",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@533",
+"delay": 0.463
+},
+{
+"id": "138936750616581",
+"mob": "Stoneknight",
+"action": "Parry",
+"pos": 0.3,
+"range": 60,
+"note": "A slash (not the kick). Plays at speed 0.9; hits ~0.51-0.55 s in (-40), animation position 0.45-0.49."
+},
+{
+"id": "139012331361882",
+"mob": "ElderPrimaDoubleHangSwing2",
+"action": "Dodge",
+"range": 140,
+"source": "lycoris",
+"note": "From Lycoris module ElderPrimaSlam (delay 1452; minus 70 ms). Untested.",
+"delay": 1.382
+},
+{
+"id": "139374497695456",
+"mob": "SquidwardTriple",
+"action": "Parry",
+"range": 48,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@300, Parry@800, Parry@1780",
+"hits": [
+0.23,
+0.73,
+1.71
+]
+},
+{
+"id": "139465383955578",
+"mob": "RisingStarSilentheart",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "139686454345909",
+"mob": "BellmarrowCrit",
+"action": "Parry",
+"source": "projectrain",
+"note": "Project Rain base.lua (their when minus 70 ms for ping lead). Untested here.",
+"delay": 0.88
+},
+{
+"id": "139770040216235",
+"mob": "RegentGrapplePull",
+"action": "Dodge",
+"range": 308,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@500",
+"delay": 0.43
+},
+{
+"id": "13989464729",
+"mob": "GransudaCrit",
+"action": "Parry",
+"range": 35,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@550",
+"delay": 0.48
+},
+{
+"id": "140594691648105",
+"mob": "ArkasidSleepSpin",
+"action": "Parry",
+"hits": [
+0.23,
+0.53
+],
+"source": "projectrain",
+"note": "Project Rain base.lua module (their when minus 70 ms for ping lead). Untested here."
+},
+{
+"id": "14181029595",
+"mob": "PrecisionCuts",
+"action": "Parry",
+"range": 27,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@300, Parry@600, Parry@900",
+"hits": [
+0.23,
+0.53,
+0.83
+]
+},
+{
+"id": "14181944470",
+"mob": "CloseShave",
+"action": "Parry",
+"range": 31,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "14428522483",
+"mob": "ViciousDescent",
+"action": "Parry",
+"range": 29,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@750",
+"delay": 0.68
+},
+{
+"id": "14428696078",
+"mob": "SoulflareSiphon",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@370",
+"delay": 0.3
+},
+{
+"id": "14428785439",
+"mob": "CrimsonSurge",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@550",
+"delay": 0.48
+},
+{
+"id": "14531935090",
+"action": "Parry",
+"hits": [
+0.43,
+0.92,
+1.72
+],
+"range": 60,
+"mob": "Chaser Slam",
+"note": "Added 2026-11-28 from archive telemetry (32 slams). 3-hit burst: impacts at 507-535 ms (8x, -41/-45), 1000-1015 ms (4x, -5..-45) and 1.79-1.84 s (4x, -41/-45). Lycoris' Parry@1000 (pressed 0.93 s) only ever covered impact 2. Press ~90 ms before each impact. The -5 chains every ~1 s past the 3 s anim are blood DoT, not parryable."
+},
+{
+"id": "14912083756",
+"mob": "AbyssalRidge",
+"action": "Parry",
+"source": "projectrain",
+"note": "Project Rain base.lua (their when minus 70 ms for ping lead). Untested here.",
+"delay": 0.705
+},
+{
+"id": "14953939237",
+"mob": "MetalBall",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"id": "14954130177",
+"mob": "Caltrops",
+"action": "Parry",
+"range": 31,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@200",
+"delay": 0.13
+},
+{
+"id": "14976640312",
+"mob": "WhirlingBlade",
+"action": "Parry",
+"range": 39,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@600",
+"delay": 0.53
+},
+{
+"id": "15104780537",
+"mob": "LFTCrit1",
+"action": "Parry",
+"range": 22,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450",
+"delay": 0.38
+},
+{
+"id": "15105011815",
+"mob": "LFTCrit2",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "15106225064",
+"mob": "LFTCrit3",
+"action": "Dodge",
+"range": 27,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@400",
+"delay": 0.33
+},
+{
+"id": "15121611060",
+"mob": "RisingFrost",
+"action": "Parry",
+"range": 58,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@300, Parry@600, Parry@1000",
+"hits": [
+0.23,
+0.53,
+0.93
+]
+},
+{
+"id": "15214200859",
+"mob": "RisingThunder",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "15229223629",
+"mob": "Onslaught",
+"action": "Parry",
+"range": 32,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@700",
+"delay": 0.63
+},
+{
+"id": "15238144593",
+"mob": "RelentlessFlames",
+"action": "Parry",
+"range": 29,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@430",
+"delay": 0.36
+},
+{
+"id": "15248806343",
+"mob": "DrakemawCrit",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@330",
+"delay": 0.26
+},
+{
+"id": "15250125394",
+"mob": "EdenstaffCrit",
+"action": "Parry",
+"range": 48,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@1500",
+"delay": 1.43
+},
+{
+"id": "15302935464",
+"mob": "FlashdrawStrike",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"id": "15309554958",
+"mob": "FlameBallista",
+"action": "Parry",
+"range": 50,
+"source": "lycoris",
+"note": "From Lycoris module FlameBallista (track position 1.18; minus 70 ms). Untested.",
+"pos": 1.11
+},
+{
+"id": "15310909825",
+"mob": "IceFissure",
+"action": "Parry",
+"range": 73,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "15331452847",
+"mob": "ElectroCarveBlast",
+"action": "Parry",
+"range": 59,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@800, Parry@1000, Parry@1200, Parry@1400, Parry@1600, Parry@1800, Parry@2000, Parry@2200",
+"hits": [
+0.73,
+0.93,
+1.13,
+1.33,
+1.53,
+1.73,
+1.93,
+2.13
+]
+},
+{
+"id": "15375131191",
+"mob": "FlameScourge",
+"action": "Parry",
+"range": 48,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "15382135299",
+"mob": "GolemHammer",
+"action": "Parry",
+"range": 30,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"id": "15420044707",
+"mob": "KaritaLeap",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@300",
+"delay": 0.23
+},
+{
+"id": "15433825224",
+"mob": "ElectroCarveMagnet",
+"action": "Parry",
+"range": 48,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "15449613429",
+"mob": "WindForge",
+"action": "Parry",
+"range": 126,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@1750",
+"delay": 1.68
+},
+{
+"id": "15577323908",
+"mob": "KaritaDiveBomb",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"id": "15714151635",
+"mob": "IceCarve",
+"action": "Dodge",
+"source": "projectrain",
+"note": "Project Rain base.lua (their when minus 70 ms for ping lead). Untested here.",
+"hits": [
+0.13,
+0.23
+]
+},
+{
+"id": "15787213583",
+"mob": "RandomWindMove",
+"action": "Parry",
+"range": 68,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@750",
+"delay": 0.68
+},
+{
+"id": "15789927733",
+"mob": "TempestBlitz",
+"action": "Parry",
+"range": 73,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@50",
+"delay": 0.0
+},
+{
+"id": "15881820093",
+"mob": "FlashfireSweep",
+"action": "Parry",
+"range": 37,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@300, Parry@600",
+"hits": [
+0.23,
+0.53
+]
+},
+{
+"id": "15941738769",
+"mob": "PermaFrostPrison",
+"action": "Parry",
+"range": 83,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "16021787986",
+"mob": "ShatteredKatanaCrit",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@350",
+"delay": 0.28
+},
+{
+"id": "16052265121",
+"mob": "FrozenServantsBlast",
+"action": "Parry",
+"range": 44,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@1000",
+"delay": 0.93
+},
+{
+"id": "16079914008",
+"mob": "IceFlock",
+"action": "Parry",
+"source": "projectrain",
+"note": "Project Rain base.lua (their when minus 70 ms for ping lead). Untested here.",
+"hits": [
+0.43,
+0.63
+]
+},
+{
+"id": "16213151807",
+"mob": "Twincleave",
+"action": "Parry",
+"range": 42,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400, Parry@750",
+"hits": [
+0.33,
+0.68
+]
+},
+{
+"id": "16214012662",
+"mob": "SkyshatterKick",
+"action": "Parry",
+"range": 48,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@1450, Parry@1750",
+"hits": [
+1.38,
+1.68
+]
+},
+{
+"id": "16261490439",
+"mob": "MaestroTripleSlash",
+"action": "Parry",
+"range": 51,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@600, Parry@1000, Parry@1750",
+"hits": [
+0.53,
+0.93,
+1.68
+]
+},
+{
+"id": "16372412925",
+"mob": "PurpleCloud1",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@325",
+"delay": 0.255
+},
+{
+"id": "16372422960",
+"mob": "PurpleCloud2",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@325",
+"delay": 0.255
+},
+{
+"id": "16372427756",
+"mob": "PurpleCloud3",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@325",
+"delay": 0.255
+},
+{
+"id": "16372476897",
+"mob": "1_GenericKarita1",
+"action": "Parry",
+"range": 32,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "16387878472",
+"mob": "PurpleCloudCrit",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"id": "16394277950",
+"mob": "TwisterKicks",
+"action": "Parry",
+"range": 40,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400, Parry@550",
+"hits": [
+0.33,
+0.48
+]
+},
+{
+"id": "16526843767",
+"mob": "QuartztoneCritAerial",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@550, Parry@1050",
+"hits": [
+0.48,
+0.98
+]
+},
+{
+"id": "16536580165",
+"mob": "QuartztoneCrit",
+"action": "Parry",
+"range": 27,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@490",
+"delay": 0.42
+},
+{
+"id": "16550960639",
+"mob": "MetalFakeout",
+"action": "Parry",
+"range": 39,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "16654099937",
+"mob": "ImperialM1_1",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@350",
+"delay": 0.28
+},
+{
+"id": "16654105888",
+"mob": "ImperialM1_2",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@350",
+"delay": 0.28
+},
+{
+"id": "16654113357",
+"mob": "ImperialM1_3",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@350",
+"delay": 0.28
+},
+{
+"id": "16707867563",
+"mob": "ImperialCrit",
+"action": "Parry",
+"range": 41,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450",
+"delay": 0.38
+},
+{
+"id": "16707905895",
+"mob": "ImperialVortexGo",
+"action": "Parry",
+"range": 20,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"id": "16746044904",
+"mob": "ImperialSlam",
+"action": "Parry",
+"range": 36,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@550",
+"delay": 0.48
+},
+{
+"id": "16873988732",
+"mob": "JetstrikerKick",
+"action": "Parry",
+"range": 37,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "16899875441",
+"mob": "FrostGrabWindup",
+"action": "Parry",
+"range": 36,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@550",
+"delay": 0.48
+},
+{
+"id": "16926301301",
+"mob": "JetstrikerFakeStrike",
+"action": "Parry",
+"range": 48,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@300, Parry@500, Parry@1000",
+"hits": [
+0.23,
+0.43,
+0.93
+]
+},
+{
+"id": "16955614856",
+"mob": "WyrmCrit",
+"action": "Parry",
+"range": 32,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "16961331275",
+"mob": "WyrmCritSlide",
+"action": "Parry",
+"range": 42,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "17108258606",
+"action": "Parry",
+"delay": 0.4,
+"mob": "Brute",
+"note": "other swing, hit 534-561 ms, -18..-20; never parried in data"
+},
+{
+"id": "17108275299",
+"action": "Parry",
+"delay": 0.4,
+"mob": "Brute",
+"note": "swing, hit 510-561 ms in 8 clean fights, -18..-20; never parried in data",
+"group": "Brute (3 sessions). 17109850607 = walking (plays at 40+ studs, hits scattered); 17113507939, 16915398670 never hit."
+},
+{
+"id": "17108566269",
+"action": "Dodge",
+"delay": 0.59,
+"mob": "Brute",
+"group": "Heavy, hit 759-787 ms, -29..-31. F at 616 and 696 ms both still hit (same lead that parries Sharko), so roll-only; Q at ~590 worked twice."
+},
+{
+"id": "17116756734",
+"mob": "PyreKeeperCrit",
+"action": "Parry",
+"range": 36,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450, Parry@1100, Parry@1300",
+"hits": [
+0.38,
+1.03,
+1.23
+]
+},
+{
+"id": "17119287814",
+"mob": "PyreKeeperCritAerial",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "17120101081",
+"mob": "CoralSmash",
+"action": "Parry",
+"range": 48,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@575",
+"delay": 0.505
+},
+{
+"id": "17134046321",
+"mob": "PyreKeeperCritSliding",
+"action": "Parry",
+"range": 50,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@330",
+"delay": 0.26
+},
+{
+"id": "17197593993",
+"mob": "PyreKeeperM1_1",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@300",
+"delay": 0.23
+},
+{
+"id": "17197704130",
+"mob": "PyreKeeperM1_2",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@300",
+"delay": 0.23
+},
+{
+"id": "17197732174",
+"mob": "PyreKeeperM1_3",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@300",
+"delay": 0.23
+},
+{
+"id": "17208601112",
+"mob": "PyreKeeperM1_Aerial",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@300",
+"delay": 0.23
+},
+{
+"id": "17292769123",
+"mob": "WardensBladeCrit",
+"action": "Parry",
+"range": 42,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@650",
+"delay": 0.58
+},
+{
+"id": "17293783110",
+"mob": "KrulianKnifeCrit",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@350",
+"delay": 0.28
+},
+{
+"id": "17293877605",
+"mob": "WardensBladeCrit2",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@250",
+"delay": 0.18
+},
+{
+"id": "17363185033",
+"mob": "TridentSpearCrit",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "17481282052",
+"mob": "SaintFire",
+"action": "Parry",
+"range": 32,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@800",
+"delay": 0.73
+},
+{
+"id": "17481286354",
+"mob": "SaintLightning",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "17481293842",
+"mob": "SaintGale",
+"action": "Parry",
+"range": 30,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"id": "17481296528",
+"mob": "SaintShadw",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@550",
+"delay": 0.48
+},
+{
+"id": "17481300369",
+"mob": "SaintIce",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@350",
+"delay": 0.28
+},
+{
+"id": "17481302463",
+"mob": "SaintIce2",
+"action": "Parry",
+"range": 32,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@100",
+"delay": 0.03
+},
+{
+"id": "17481307114",
+"mob": "ArdourSlicer",
+"action": "Parry",
+"range": 54,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@425",
+"delay": 0.355
+},
+{
+"id": "17665602554",
+"mob": "TacetKick",
+"action": "Parry",
+"range": 22,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@130",
+"delay": 0.06
+},
+{
+"id": "17665624417",
+"mob": "RhythmAdvance",
+"action": "Parry",
+"range": 39,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"id": "17758627105",
+"mob": "EmotionWave",
+"action": "Dodge",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@550",
+"delay": 0.48
+},
+{
+"id": "18129125142",
+"mob": "SkyshatterRound",
+"action": "Parry",
+"range": 41,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@480",
+"delay": 0.41
+},
+{
+"id": "18208445321",
+"mob": "DeepspindleCrit",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@650",
+"delay": 0.58
+},
+{
+"id": "18319686489",
+"mob": "KyrswynterCritRunning",
+"action": "Dodge",
+"range": 39,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@1300, Dodge@1850",
+"hits": [
+1.23,
+1.78
+]
+},
+{
+"id": "18322559443",
+"mob": "KyrswynterCrit",
+"action": "Parry",
+"range": 36,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "18441684191",
+"mob": "KanaboCritRunning",
+"action": "Parry",
+"range": 27,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@800, Parry@1280, Parry@2100",
+"hits": [
+0.73,
+1.21,
+2.03
+]
+},
+{
+"id": "18442438270",
+"mob": "FlamingScourgeReversal",
+"action": "Parry",
+"range": 136,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@600",
+"delay": 0.53
+},
+{
+"id": "18443883458",
+"mob": "KanaboCrit",
+"action": "Parry",
+"range": 37,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@50",
+"delay": 0.0
+},
+{
+"id": "18445489160",
+"mob": "WraithclawCritAerial",
+"action": "Parry",
+"range": 29,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "18445492872",
+"mob": "WraithclawCrit",
+"action": "Parry",
+"range": 37,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400, Parry@1600",
+"hits": [
+0.33,
+1.53
+]
+},
+{
+"id": "18510057229",
+"mob": "SoulthornCrit",
+"action": "Parry",
+"range": 80,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@850",
+"delay": 0.78
+},
+{
+"id": "18553734325",
+"mob": "NocturneCrit",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@650",
+"delay": 0.58
+},
+{
+"id": "18556305100",
+"mob": "NocturneCritFollowup",
+"action": "Parry",
+"range": 58,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450",
+"delay": 0.38
+},
+{
+"id": "18585956004",
+"mob": "Restrain_2",
+"action": "Parry",
+"range": 27,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@550",
+"delay": 0.48
+},
+{
+"id": "18589175041",
+"mob": "Restrain",
+"action": "Parry",
+"range": 27,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@550",
+"delay": 0.48
+},
+{
+"id": "18592047703",
+"mob": "Rupture",
+"action": "Parry",
+"range": 22,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "18592050844",
+"mob": "Rupture2",
+"action": "Parry",
+"range": 22,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "18675722274",
+"mob": "ChainFollowup",
+"action": "Parry",
+"range": 18,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "18742913661",
+"mob": "TableFlip",
+"action": "Parry",
+"range": 27,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "18866452701",
+"mob": "BoltcrusherCritRunning",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@700",
+"delay": 0.63
+},
+{
+"id": "18867175628",
+"mob": "BoltcrusherCrit",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@550",
+"delay": 0.48
+},
+{
+"id": "18939487172",
+"mob": "PalmStrike",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@380",
+"delay": 0.31
+},
+{
+"id": "18966790283",
+"mob": "ENMITYRIGHLEFT",
+"action": "Parry",
+"range": 117,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@900, Parry@1900",
+"hits": [
+0.83,
+1.83
+]
+},
+{
+"id": "18967389067",
+"mob": "ENMITYSTOMPSLICE",
+"action": "Parry",
+"range": 111,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@750, Parry@1950",
+"hits": [
+0.68,
+1.88
+]
+},
+{
+"id": "18967392881",
+"mob": "ENMITYAXETHROW",
+"action": "Dodge",
+"range": 308,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@660",
+"delay": 0.59
+},
+{
+"id": "18967397842",
+"mob": "ENMITYHOMERUN",
+"action": "Dodge",
+"range": 108,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@530",
+"delay": 0.46
+},
+{
+"id": "5052240252",
+"mob": "LightningBladeMagnet",
+"action": "Parry",
+"range": 19,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@200",
+"delay": 0.13
+},
+{
+"id": "5053295423",
+"mob": "DarkBladeSpin",
+"action": "Parry",
+"range": 31,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"id": "5063313656",
+"action": "Parry",
+"delay": 0.38,
+"mob": "Fist hit (494 ms)",
+"note": "Chime 1v1 2026-11-30: hits 494/494 ms (-23/-27), 2 of 2; no timing before. Possibly a running/heavy fist attack. Press ~110 ms before the hit (the Dagger M1 parried from 65 to 213 ms before it)."
+},
+{
+"id": "5064195992",
+"action": "Parry",
+"anim": 0.224,
+"mob": "Heavy M1",
+"note": "hit 520 ms, -20; F at 387-441 parried 4x",
+"group": "Heavy weapon M1s/crits (trainer dummy, swing speed 0.56; 9484850093 above is shared and its 0.175 → 312 ms matched the 320-336 ms parries). anim = real ms × 0.56."
+},
+{
+"id": "5067090007",
+"action": "Parry",
+"anim": 0.213,
+"mob": "Heavy M1",
+"note": "F at 334-456 parried 3x, no hit recorded"
+},
+{
+"id": "5067105317",
+"action": "Parry",
+"anim": 0.19,
+"mob": "Heavy M1",
+"note": "hit 534 ms, -20; F at 280-375 parried 3x"
+},
+{
+"id": "5074479705",
+"mob": "MiniCrabDoubleSwipe",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@650, Parry@1000",
+"hits": [
+0.58,
+0.93
+]
+},
+{
+"id": "5117879514",
+"action": "Parry",
+"delay": 0.36,
+"mob": "Sharko",
+"note": "Hit lands 0.52-0.57 s (-41). F at 405 ms parried; F at 433/446/452 ms was too late. Was 0.42 (on the edge, jitter made it miss about half the time), now 0.36 = ~170 ms before the hit.",
+"byMob": {
+"mecha_megalodaunt": {
+"range": 50,
+"mob": "Mech Sharko",
+"note": "Same timing as the normal Sharko (F at 375 ms parried 4 of 4), but it hit for -25 from 32-45 studs, past the 30 stud default."
+}
+}
+},
+{
+"id": "5121733951",
+"mob": "Sharko",
+"action": "Parry",
+"note": "Two hits: ~0.55 s (old sample, -22) and ~1.1 s (-36/-41). Lycoris DoubleSharkoSwipe presses at 450 and 950 ms. Was only the second press, so the first hit landed.",
+"byMob": {
+"mecha_megalodaunt": {
+"posHits": [
+0.4,
+0.95
+],
+"mob": "Mech Sharko swing",
+"note": "Two hits on the mech: anim pos ~0.55 and 1.10-1.15 (-25 each). F at ~0.40 parried the first; the second landed 5 times with one press."
+}
+},
+"hits": [
+0.38,
+0.92
+]
+},
+{
+"id": "5680585677",
+"action": "Parry",
+"mob": "Lionfish",
+"range": 60.0,
+"group": "Lionfish (ranged, attacks from 35-53 studs). Spine shot hit at 506/507/533 ms, -18; F at 378 parried, 473 too late.",
+"hits": [
+0.37,
+1.15,
+1.85
+],
+"note": "Lycoris calls this LionfishTripleBite (Parry@400/1250/1950). First bite hit at ~0.5 s (-18, F at 378 parried). The 2nd and 3rd bites are from their data, ~50-100 ms earlier to match our convention; unverified here."
+},
+{
+"id": "5750296638",
+"action": "Dodge",
+"delay": 0.54,
+"mob": "Shadow mantra",
+"note": "hit 693 ms, -20 (1 sample)"
+},
+{
+"id": "5769343416",
+"mob": "BurningServants",
+"action": "Parry",
+"range": 48,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@230, Parry@2000",
+"hits": [
+0.16,
+1.93
+]
+},
+{
+"id": "5774829118",
+"mob": "FlameRepulsion",
+"action": "Parry",
+"source": "projectrain",
+"note": "Project Rain base.lua (their when minus 70 ms for ping lead). Untested here.",
+"delay": 0.43
+},
+{
+"id": "5778357994",
+"mob": "FlameRepulsion",
+"action": "Parry",
+"range": 96,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@100",
+"delay": 0.03
+},
+{
+"id": "5786525661",
+"mob": "WardensBlade",
+"action": "Parry",
+"source": "projectrain",
+"note": "Project Rain base.lua (their when minus 70 ms for ping lead). Untested here.",
+"delay": 0.33
+},
+{
+"id": "5828315760",
+"mob": "AirForce",
+"action": "Parry",
+"range": 50,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"id": "5832842794",
+"mob": "MudskipperBlast",
+"action": "Dodge",
+"range": 98,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@50",
+"delay": 0.0
+},
+{
+"id": "5950080662",
+"action": "Parry",
+"delay": 0.24,
+"mob": "Dagger M1",
+"note": "hit 414 ms; F at 214-215 parried; misses at 228-336 look like parry cooldown"
+},
+{
+"id": "5953326460",
+"mob": "RisingFlameWindup",
+"action": "Parry",
+"range": 41,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "5963021481",
+"mob": "PhoenixSlam",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@425",
+"delay": 0.355
+},
+{
+"id": "5968282214",
+"mob": "LightningAssault",
+"action": "Parry",
+"range": 38,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450",
+"delay": 0.38
+},
+{
+"id": "5968288116",
+"mob": "LightningSlash",
+"action": "Parry",
+"range": 308,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "5968796999",
+"mob": "LightningStreamWindup",
+"action": "Parry",
+"range": 39,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"id": "6017393708",
+"mob": "GaleLungeWindup",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@410",
+"delay": 0.34
+},
+{
+"id": "6017418456",
+"mob": "GaleLungeGo",
+"action": "Parry",
+"range": 34,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@200",
+"delay": 0.13
+},
+{
+"id": "6030770341",
+"mob": "HeavenlyWind",
+"action": "Parry",
+"range": 48,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "6037773772",
+"action": "Dodge",
+"delay": 0.69,
+"mob": "Shadow mantra",
+"note": "hit 840 ms, -10 (1 sample)"
+},
+{
+"id": "6038858570",
+"mob": "DarkBlade\r",
+"action": "Parry",
+"range": 29,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@160",
+"delay": 0.09
+},
+{
+"id": "6039297365",
+"action": "Dodge",
+"delay": 0.46,
+"mob": "Shadow mantra",
+"note": "hit 614 ms, -10 (1 sample)",
+"group": "Ministry scout shadow mantras. Only HITS were logged (no parry/dodge attempts), so the action is a guess: Dodge, pressed ~150 ms before the hit like the other dodges. Left out: 8018953639 (hit at 134 ms) and 6038858570 (214 ms) are too fast to react to, 6385277192 only did 4 damage."
+},
+{
+"id": "6054920207",
+"mob": "CrystalImpaleWindup",
+"action": "Parry",
+"range": 27,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@350",
+"delay": 0.28
+},
+{
+"id": "6055558740",
+"mob": "IceLasers",
+"action": "Parry",
+"range": 35,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"id": "6063188218",
+"action": "Parry",
+"delay": 0.32,
+"mob": "Fist M1 swing 2",
+"note": "Chime 1v1 2026-11-30: hits 427/428/440 ms (-23/-27/-40), 3 of 3; no timing before. Press ~110 ms before the hit (the Dagger M1 parried from 65 to 213 ms before it)."
+},
+{
+"id": "6063195211",
+"action": "Parry",
+"delay": 0.33,
+"mob": "Fist M1 swing 3",
+"note": "Chime 1v1 2026-11-30: hits 437/440 ms (-23/-27), 2 of 2; no timing before. Press ~110 ms before the hit (the Dagger M1 parried from 65 to 213 ms before it)."
+},
+{
+"id": "6318273143",
+"mob": "Pirate Captain dash",
+"action": "Dodge",
+"delay": 0.53,
+"range": 30,
+"note": "Timing set to Project Rain's (their when minus 70 ms); overrides the earlier value."
+},
+{
+"id": "6356249386",
+"mob": "LethalInjection",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@600",
+"delay": 0.53
+},
+{
+"id": "6372560712",
+"action": "Dodge",
+"delay": 5.9,
+"mob": "Lionfish",
+"range": 60.0,
+"group": "Long charge (track 6.45 s), hit ~6.6 s, -65; Q at 5.81 and 6.30 s dodged, 6.27 s got hit. Few samples."
+},
+{
+"id": "6385078248",
+"action": "Dodge",
+"delay": 0.13,
+"mob": "Shadow mantra",
+"note": "hit 282 ms, -20 (1 sample, very fast)"
+},
+{
+"id": "6396523003",
+"mob": "CrystalKick",
+"action": "Parry",
+"range": 39,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "6428514850",
+"mob": "DeepSpiderRightSwing",
+"action": "Parry",
+"range": 48,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "6428519131",
+"mob": "DeepSpiderLeftSwing",
+"action": "Parry",
+"range": 48,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "6428525211",
+"mob": "DeepSpiderDoubleStab",
+"action": "Parry",
+"range": 48,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "6428530032",
+"mob": "DeepSpiderSpit",
+"action": "Dodge",
+"range": 48,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@600",
+"delay": 0.53
+},
+{
+"id": "6428533082",
+"mob": "DeepSpiderBite",
+"action": "Parry",
+"range": 48,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@600",
+"delay": 0.53
+},
+{
+"id": "6432260013",
+"action": "Parry",
+"posHits": [
+0.74,
+1.49,
+2.23
+],
+"range": 55,
+"mob": "Monky triple stomp",
+"note": "2026-11-28. PrimadonTripleStomp impacts at anim pos ~1.03 / 1.80 / 2.53 (866/1494/2107 ms normal; 2nd and 3rd at ~1230/1734 ms in rage mode, ~1.21x faster). Real-time 0.62/1.24/1.86 s went 11/11 clean before rage but the 2nd/3rd presses were late in rage. Anim-position timing keeps ~250 ms lead normal, ~205 ms in rage. Range 55: it hits from 40+ studs."
+},
+{
+"id": "6438111139",
+"action": "Dodge",
+"posHits": [
+0.88
+],
+"range": 55,
+"mob": "Monky kick",
+"note": "2026-11-28 from logger (.monky3090, 19 kicks at 39-43 studs). PrimadonKick lands at anim pos 1.00-1.04 (796-982 ms). Q only 6-52 ms ahead got hit 4x; earlier rolls dodged. Anim-position timing (pos 0.88 = ~110 ms ahead) also follows the half-HP rage speed-up. Overrides the Lycoris module (Dodge at 0.785 s real time)."
+},
+{
+"id": "6466993564",
+"mob": "WindCarve",
+"action": "Parry",
+"source": "projectrain",
+"note": "Project Rain base.lua (their when minus 70 ms for ping lead). Untested here.",
+"delay": 0.33
+},
+{
+"id": "6470684331",
+"mob": "AstralWind",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@330",
+"delay": 0.26
+},
+{
+"id": "6499077558",
+"mob": "GolemDoubleSlam",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450",
+"delay": 0.38
+},
+{
+"id": "6500291394",
+"mob": "LightningImpact",
+"action": "Parry",
+"range": 41,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "6500704554",
+"mob": "GolemSmack",
+"action": "Dodge",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@600",
+"delay": 0.53
+},
+{
+"id": "6501044846",
+"mob": "GolemStomp",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@550",
+"delay": 0.48
+},
+{
+"id": "6501497627",
+"mob": "GolemSpin",
+"action": "Parry",
+"source": "projectrain",
+"note": "Project Rain base.lua (their when minus 70 ms for ping lead). Untested here.",
+"hits": [
+0.73,
+2.63
+]
+},
+{
+"id": "6607538047",
+"mob": "1_GenericGreatsword2",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@533",
+"delay": 0.463
+},
+{
+"id": "6669352471",
+"action": "Parry",
+"delay": 0.47,
+"mob": "Bloodfouler ranged (6669352471)",
+"range": 45,
+"note": "Chime 1v1 vs Bloodfouler (FringleMeench) 2026-11-30: hits 561/586/587/587/599 ms (-19..-22), 5 of 7 plays, from 11-35 studs; no timing before. Press ~110 ms before the hit (fist/rapier/dagger parried 65-140 ms early; 145+ ms early failed here)."
+},
+{
+"id": "6675698010",
+"mob": "Pirate Captain",
+"action": "Parry",
+"delay": 0.4,
+"note": "His M1 chain, swing 1. Hits 0.53-0.60 s (median ~0.576), -21 in 6 of 7 samples. No parry attempts were logged, so Parry ~175 ms before is an assumption."
+},
+{
+"id": "6675703249",
+"mob": "Pirate Captain",
+"action": "Parry",
+"delay": 0.38,
+"note": "M1 chain, swing 2. Hits 0.544-0.581 s (median ~0.565), -21, 4 of 4."
+},
+{
+"id": "6728862735",
+"mob": "TerrapodStandSwipe",
+"action": "Parry",
+"range": 36,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "6728950754",
+"mob": "TerrapodTripleSwipe",
+"action": "Parry",
+"range": 39,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500, Parry@1150, Parry@1800",
+"hits": [
+0.43,
+1.08,
+1.73
+]
+},
+{
+"id": "6922042769",
+"mob": "SquibboSlide",
+"action": "Parry",
+"range": 48,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"id": "6922103707",
+"mob": "SquibboAxeKick",
+"action": "Parry",
+"range": 41,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@350",
+"delay": 0.28
+},
+{
+"id": "6922310516",
+"mob": "SquidwardEruption",
+"action": "Dodge",
+"range": 58,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@300",
+"delay": 0.23
+},
+{
+"id": "7003448248",
+"mob": "CrazyGS",
+"action": "Parry",
+"range": 49,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@600",
+"delay": 0.53
+},
+{
+"id": "7004327185",
+"mob": "CrazySword",
+"action": "Parry",
+"range": 27,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@350",
+"delay": 0.28
+},
+{
+"id": "7005236296",
+"mob": "CrazyDagger",
+"action": "Parry",
+"range": 48,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@480",
+"delay": 0.41
+},
+{
+"id": "7007372121",
+"mob": "CrazyAxe",
+"action": "Parry",
+"range": 35,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@1800",
+"delay": 1.73
+},
+{
+"id": "7007974914",
+"mob": "CrazyGuns",
+"action": "Parry",
+"range": 64,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@1300",
+"delay": 1.23
+},
+{
+"id": "7014172795",
+"mob": "KaidoDoubleSwipe",
+"action": "Parry",
+"range": 68,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450, Parry@850",
+"hits": [
+0.38,
+0.78
+]
+},
+{
+"id": "7014547998",
+"mob": "KaidoWhip",
+"action": "Parry",
+"range": 88,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450",
+"delay": 0.38
+},
+{
+"id": "7018046790",
+"action": "Parry",
+"pos": 0.36,
+"holdCap": 0.4,
+"mob": "Enforcer",
+"note": "hit ~534 ms; F at 349-390 parried 6x. holdCap added 2026-11-26: the mid-swing hold was pushing the pos-0.36 press to ~470 ms (only ~65 ms before the hit), hit ~40% in telemetry; cap fires the parry at ~0.40 s instead.",
+"group": "Enforcer (every hit is 35). Left out: 7019018522 and 7271659917 (parried from 25-30 studs, no hit time seen). The enforcer feints (stops the swing track at ~0.25-0.33 s) and holds mid-swing (speed 0 for ~0.1 s at ~0.32 s), so these press by animation position (`pos`, anim seconds), not by clock: a hold delays the press, a feint cancels it."
+},
+{
+"id": "7018083796",
+"action": "Parry",
+"pos": 0.36,
+"holdCap": 0.4,
+"mob": "Enforcer",
+"note": "hit 508-667 ms (hold varies); a feint cut it at 0.33. holdCap added 2026-11-26: the hold pushed the press to 469-629 ms (too late, hit ~40%); cap fires at ~0.40 s. Feint safety unchanged (track-stopped check at press)."
+},
+{
+"id": "7018294539",
+"action": "Dodge",
+"delay": 0.37,
+"mob": "Enforcer",
+"group": "7018294539 has three timing variants (hits at 160, 508 and 760 ms); 0.37 s is the middle one (Q at 376 dodged it), so the 160 ms and 760 ms variants will still get through."
+},
+{
+"id": "7018395288",
+"action": "Parry",
+"delay": 1.3,
+"mob": "Enforcer",
+"note": "slow: F at 1230 and 1335 parried, hit time not seen"
+},
+{
+"id": "7019018522",
+"mob": "EnforcerSpin",
+"action": "Dodge",
+"range": 108,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@400",
+"delay": 0.33
+},
+{
+"id": "7019686291",
+"action": "Parry",
+"pos": 0.34,
+"mob": "Enforcer",
+"note": "hit 507-533 ms; F at 323-362 parried 4x"
+},
+{
+"id": "70499364296634",
+"mob": "UmbralSlashMed",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "70906009312691",
+"mob": "ENMITYSLASHLEAP",
+"action": "Parry",
+"range": 108,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@1250",
+"delay": 1.18
+},
+{
+"id": "71282727175994",
+"mob": "PyreKeeperCritCrouch",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@280",
+"delay": 0.21
+},
+{
+"id": "72369061749089",
+"mob": "Stoneknight",
+"action": "Parry",
+"pos": 0.3,
+"note": "Fast slash, plays at speed 0.83. Hit at animation position 0.43-0.46 (real 0.52-0.55 s), 6 of 6 samples."
+},
+{
+"id": "72537613591894",
+"mob": "RatKingTPCombo",
+"action": "Parry",
+"range": 41,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@575, Parry@1200, Parry@1840",
+"hits": [
+0.505,
+1.13,
+1.77
+]
+},
+{
+"id": "7271659917",
+"mob": "EnforcerPullStart",
+"action": "Dodge",
+"range": 108,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@400",
+"delay": 0.33
+},
+{
+"id": "72778500832762",
+"mob": "RatKingLeapSlash",
+"action": "Parry",
+"range": 80,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@600",
+"delay": 0.53
+},
+{
+"id": "7318254065",
+"action": "Parry",
+"anim": 0.52,
+"mob": "Medium Crit",
+"note": "speed 1.0, hit 735 ms, -27; F at 468 ms parried (1 sample)"
+},
+{
+"id": "7350770431",
+"action": "Parry",
+"delay": 0.34,
+"mob": "Scout swing",
+"note": "hit 520-535 ms, -8/-28; parried on the dummy at F 495 (2 samples)"
+},
+{
+"id": "7351158603",
+"action": "Parry",
+"delay": 0.6,
+"mob": "Spear Crit",
+"note": "hit 788 ms, -53; F at 307 parried, 122 too early (2 samples)"
+},
+{
+"id": "73539621266914",
+"mob": "CrescendoCrit",
+"action": "Parry",
+"range": 40,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450, Parry@1550",
+"hits": [
+0.38,
+1.48
+]
+},
+{
+"id": "7367818208",
+"mob": "GreatswordCritical",
+"action": "Parry",
+"range": 29,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@800",
+"delay": 0.73
+},
+{
+"id": "73703637156475",
+"mob": "KaritaLeap",
+"action": "Parry",
+"source": "projectrain",
+"note": "Project Rain base.lua (their when minus 70 ms for ping lead). Untested here.",
+"delay": 0.43
+},
+{
+"id": "7388133473",
+"action": "Parry",
+"anim": 0.66,
+"mob": "Heavy Crit",
+"note": "speed 1.0; F at 682 ms parried (1 sample)"
+},
+{
+"id": "7391446645",
+"mob": "NavaeCritical",
+"action": "Parry",
+"range": 15,
+"source": "lycoris",
+"note": "From Lycoris module NavaeCritical (delay 700; minus 70 ms). Untested.",
+"delay": 0.63
+},
+{
+"id": "74422917176963",
+"mob": "BlooudFoulerM1_3",
+"action": "Parry",
+"range": 18,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450",
+"delay": 0.38
+},
+{
+"id": "74575549085897",
+"mob": "FractineCrit",
+"action": "Parry",
+"range": 35,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500, Parry@1300",
+"hits": [
+0.43,
+1.23
+]
+},
+{
+"id": "75119009295288",
+"mob": "OwlPrimeSwipe",
+"action": "Dodge",
+"range": 40,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@700",
+"delay": 0.63
+},
+{
+"id": "75216423575082",
+"mob": "DukeGolemPunch",
+"action": "Dodge",
+"source": "projectrain",
+"note": "Project Rain base.lua (their when minus 70 ms for ping lead). Untested here.",
+"delay": 0.83
+},
+{
+"id": "7542502881",
+"mob": "FlameLeap",
+"action": "Parry",
+"range": 39,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "7543558046",
+"mob": "FlameAssault",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@600",
+"delay": 0.53
+},
+{
+"id": "75485891279258",
+"mob": "NemitsSickleCrit",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@300",
+"delay": 0.23
+},
+{
+"id": "7585268054",
+"mob": "FlameBlind",
+"action": "Parry",
+"source": "projectrain",
+"note": "Project Rain base.lua (their when minus 70 ms for ping lead). Untested here.",
+"delay": 0.53
+},
+{
+"id": "75972447119162",
+"mob": "ChimecallerCrit",
+"action": "Dodge",
+"source": "projectrain",
+"note": "Project Rain base.lua (their when minus 70 ms for ping lead). Untested here.",
+"delay": 1.93
+},
+{
+"id": "7598898608",
+"mob": "IceSmashWindup",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "7599113567",
+"mob": "FleetingSparks",
+"action": "Parry",
+"source": "projectrain",
+"note": "Project Rain base.lua (their when minus 70 ms for ping lead). Untested here.",
+"delay": 0.23
+},
+{
+"id": "7599155704",
+"mob": "LightningBlade",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0, Parry@300",
+"hits": [
+0.0,
+0.23
+]
+},
+{
+"id": "7599175716",
+"mob": "StormcallerSlash",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@550",
+"delay": 0.48
+},
+{
+"id": "7599400319",
+"mob": "IceSmashFollowup",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@700",
+"delay": 0.63
+},
+{
+"id": "7600160919",
+"action": "Parry",
+"anim": 0.196,
+"mob": "Medium M1",
+"note": "hit 440-468 ms real, F at 227-387 ms parried 10x",
+"group": "Medium weapon M1s/crit (trainer dummy). Weapon swing speed is the track's Speed, so these use `anim` = seconds of animation time; the real wait is anim / track.Speed and faster weapons press earlier. Dummy M1s played at 0.675."
+},
+{
+"id": "7600224169",
+"action": "Parry",
+"anim": 0.196,
+"mob": "Medium M1",
+"note": "hit 440-454 ms real, F at 229-375 ms parried"
+},
+{
+"id": "76066030388144",
+"mob": "RatKingDoubleSlashDash",
+"action": "Parry",
+"range": 50,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@580, Parry@1390, Parry@2300",
+"hits": [
+0.51,
+1.32,
+2.23
+]
+},
+{
+"id": "7608480718",
+"mob": "FireForgeWindup",
+"action": "Parry",
+"range": 31,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@300",
+"delay": 0.23
+},
+{
+"id": "7608490737",
+"mob": "GaleTrap",
+"action": "Parry",
+"source": "projectrain",
+"note": "Project Rain base.lua (their when minus 70 ms for ping lead). Untested here.",
+"delay": 0.2
+},
+{
+"id": "7612116246",
+"mob": "IceSaber1",
+"action": "Parry",
+"range": 40,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@100",
+"delay": 0.03
+},
+{
+"id": "7612146010",
+"mob": "IceSaber2",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@200",
+"delay": 0.13
+},
+{
+"id": "7612564657",
+"mob": "IceSaber3",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@200",
+"delay": 0.13
+},
+{
+"id": "7616100008",
+"mob": "IceBeam",
+"action": "Parry",
+"range": 93,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@700",
+"delay": 0.63
+},
+{
+"id": "7616407967",
+"action": "Parry",
+"delay": 0.33,
+"mob": "Fist M1 swing 1",
+"note": "Chime 1v1 2026-11-30: hits 440/454 ms (-27), 2 of 2; no timing before, never pressed. Press ~110 ms before the hit (the Dagger M1 parried from 65 to 213 ms before it)."
+},
+{
+"id": "7617742471",
+"mob": "LightningBeam",
+"action": "Parry",
+"range": 95,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"id": "76185225375967",
+"mob": "BloodtideRitualStart",
+"action": "Parry",
+"range": 110,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@275",
+"delay": 0.205
+},
+{
+"id": "7618754583",
+"mob": "FirePalm",
+"action": "Parry",
+"range": 51,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@540",
+"delay": 0.47
+},
+{
+"id": "7620630583",
+"mob": "ShadowRoar",
+"action": "Parry",
+"range": 48,
+"source": "lycoris",
+"note": "Timing set to Project Rain's (their when minus 70 ms); overrides the earlier value.",
+"delay": 0.38
+},
+{
+"id": "7620633231",
+"mob": "ShadowRoarWindup",
+"action": "Parry",
+"range": 48,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450",
+"delay": 0.38
+},
+{
+"id": "7626771915",
+"mob": "1_GenericSpear1",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@533",
+"delay": 0.463
+},
+{
+"id": "7627049402",
+"mob": "1_GenericSpear2",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@533",
+"delay": 0.463
+},
+{
+"id": "7627372304",
+"action": "Parry",
+"delay": 0.34,
+"mob": "Spear M1",
+"note": "hit 559 ms, -26; F at 256-403 parried 6x, 548 too late",
+"group": "Angel / medium spear. Spear swing speed wasn't captured, so these are real-time delays. Left out for lack of hit data: 7002644475, 5769290839, 5773977536, 124427542103562, 8091917207 (parried/dodged but never landed a hit)."
+},
+{
+"id": "7627558238",
+"action": "Parry",
+"delay": 0.34,
+"mob": "Spear M1",
+"note": "hit 559-560 ms, -26; F at 216 parried (1 sample)"
+},
+{
+"id": "7627854272",
+"action": "Parry",
+"delay": 0.26,
+"mob": "Dagger M1",
+"note": "hit 400 ms, -12; F at 214-335 parried 10x, 187 early, 482 late",
+"group": "Dagger M1s (trainer dummy). Real-time delays: the dummy's dagger swing speed wasn't captured yet."
+},
+{
+"id": "7627889074",
+"action": "Parry",
+"delay": 0.25,
+"mob": "Dagger M1",
+"note": "hit 401-413 ms; F at 214-322 parried, 402 late"
+},
+{
+"id": "7639648215",
+"mob": "DeepOwlSwipe1",
+"action": "Parry",
+"range": 39,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450",
+"delay": 0.38
+},
+{
+"id": "7639988883",
+"mob": "DeepOwlSwipe2",
+"action": "Parry",
+"range": 39,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@750",
+"delay": 0.68
+},
+{
+"id": "7666455222",
+"mob": "WindBlade",
+"action": "Parry",
+"range": 41,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@100",
+"delay": 0.03
+},
+{
+"id": "7667146179",
+"mob": "TempestWind",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "7673097597",
+"mob": "OwlCharge",
+"action": "Parry",
+"range": 49,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450",
+"delay": 0.38
+},
+{
+"id": "7675544287",
+"mob": "DeepOwlGrab",
+"action": "Dodge",
+"range": 77,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@350",
+"delay": 0.28
+},
+{
+"id": "76782656543761",
+"mob": "ShogunShadowFold",
+"action": "Parry",
+"range": 44,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@525, Dodge@1375, Parry@2275, Parry@2650",
+"hits": [
+[
+0.455,
+"Parry"
+],
+[
+1.305,
+"Dodge"
+],
+[
+2.205,
+"Parry"
+],
+[
+2.58,
+"Parry"
+]
+]
+},
+{
+"id": "76842464533258",
+"mob": "RedDeathCrit",
+"action": "Parry",
+"range": 37,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@660",
+"delay": 0.59
+},
+{
+"id": "77160956516659",
+"mob": "UmbriteSwing1",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "77591888013193",
+"mob": "BloodStakes",
+"action": "Parry",
+"range": 98,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "7774139807",
+"mob": "PortalsKick",
+"action": "Dodge",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@0",
+"delay": 0.0
+},
+{
+"id": "7794268358",
+"mob": "RisingWind",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"id": "77966503093128",
+"mob": "VigillongswordCrit",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "7830946229",
+"mob": "ShotelCrit",
+"action": "Parry",
+"range": 22,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@430",
+"delay": 0.36
+},
+{
+"id": "7861135817",
+"mob": "LightningKick",
+"action": "Parry",
+"range": 29,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@550",
+"delay": 0.48
+},
+{
+"id": "7938093143",
+"action": "Parry",
+"delay": 0.48,
+"mob": "Crabbo",
+"note": "hit ~630 ms, -8; F at 526 ms parried and cancelled the follow-up"
+},
+{
+"id": "7938161290",
+"action": "Parry",
+"delay": 0.33,
+"mob": "Crabbo",
+"note": "combo follow-up, hit ~505 ms, -29; never parried in data"
+},
+{
+"id": "7942002115",
+"action": "Parry",
+"delay": 0.42,
+"mob": "Crabbo",
+"note": "hit ~600 ms, -13; F at 402 ms parried",
+"group": "Crabbo (one long fight). 7902520794 = walking, 7960934455 never hit, 16469593535 = spawn: left out."
+},
+{
+"id": "7961577198",
+"action": "Dodge",
+"delay": 0.7,
+"mob": "Crabbo",
+"range": 70.0,
+"note": "leap, lands ~1.23 s, -25; Q at 604/804 ms worked, 1059 ms too late"
+},
+{
+"id": "7961600084",
+"mob": "CrabboRexFall",
+"action": "Dodge",
+"range": 58,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@200",
+"delay": 0.13
+},
+{
+"id": "7968088101",
+"mob": "Headbutt",
+"action": "Parry",
+"range": 18,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@200",
+"delay": 0.13
+},
+{
+"id": "8018881257",
+"action": "Dodge",
+"delay": 0.36,
+"mob": "Shadow mantra",
+"note": "hit 507 ms, -20 (1 sample)"
+},
+{
+"id": "8018953639",
+"mob": "ShadowEruptionCast",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@50",
+"delay": 0.0
+},
+{
+"id": "80367812090420",
+"mob": "RatKingDashCombo",
+"action": "Parry",
+"range": 39,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@475, Parry@1175, Parry@1990, Parry@2300, Parry@3025",
+"hits": [
+0.405,
+1.105,
+1.92,
+2.23,
+2.955
+]
+},
+{
+"id": "8041947316",
+"mob": "TerrapodStampede",
+"action": "Parry",
+"range": 49,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500, Parry@1200, Parry@1800",
+"hits": [
+0.43,
+1.13,
+1.73
+]
+},
+{
+"id": "80463427840633",
+"mob": "LordRegentRightHook",
+"action": "Parry",
+"range": 308,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "8046864635",
+"action": "Parry",
+"delay": 0.57,
+"mob": "FireBlade",
+"range": 40,
+"note": "Chime 1v1 vs Bloodfouler (FringleMeench) 2026-11-30: 1 sample: hit 681 ms (-32) from 28 studs. Overrides Lycoris 0.43 s: auto pressed 250 ms early and got hit. Press ~110 ms before the hit (fist/rapier/dagger parried 65-140 ms early; 145+ ms early failed here)."
+},
+{
+"id": "80513922848003",
+"mob": "1Inferno1",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "8066909599",
+"mob": "Assassin mantra",
+"action": "Parry",
+"pos": 0.4,
+"note": "Spawns the 'RevengeTest' effect 0.42-0.58 s in. Hits landed at animation position 0.53-0.60 (-12, -15), 2 samples; press ~150-200 ms before."
+},
+{
+"id": "80709298050884",
+"mob": "PastryPasterCrit",
+"action": "Parry",
+"range": 22,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@570",
+"delay": 0.5
+},
+{
+"id": "80723899174789",
+"mob": "RatKingSpinStart",
+"action": "Parry",
+"range": 39,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@640",
+"delay": 0.57
+},
+{
+"id": "80841795666744",
+"mob": "EdenbrandCrit",
+"action": "Dodge",
+"range": 39,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@1900",
+"delay": 1.83
+},
+{
+"id": "8085349676",
+"mob": "StrongLeft",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "80865399851806",
+"mob": "TitusKick",
+"action": "Dodge",
+"range": 76,
+"source": "lycoris",
+"note": "Timing set to Project Rain's (their when minus 70 ms); overrides the earlier value.",
+"delay": 0.23
+},
+{
+"id": "80910993304950",
+"action": "Parry",
+"hits": [
+0.41,
+0.585,
+0.77,
+0.96,
+1.145
+],
+"mob": "SkullPiercer Crit",
+"note": "Chime 1v1 vs rapier 2026-11-30, 1 sample: hits at 521 ms (-17) then -10 every ~186 ms (695/881/1068/1254). Overrides Lycoris 0.33 s, whose press landed 238 ms before the first hit and still got hit. Later presses only fire while the track still plays. Press ~110 ms before each hit (the Dagger M1 parried from 65 to 213 ms before it)."
+},
+{
+"id": "8095864854",
+"mob": "SerpentCrit1",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "8095869307",
+"mob": "SerpentCrit2",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@150",
+"delay": 0.08
+},
+{
+"id": "8095873745",
+"mob": "SerpentCrit3",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@150",
+"delay": 0.08
+},
+{
+"id": "81062541535552",
+"mob": "MayhemSilentheart",
+"action": "Parry",
+"range": 38,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@700",
+"delay": 0.63
+},
+{
+"id": "8150828674",
+"mob": "Bounty Hunter rapid punch",
+"action": "Parry",
+"delay": 0.38,
+"note": "Rapid punch 1 (0.4 s animation). The user parried it with F at ~390 ms every time (3 of 3), so no hit time was seen; delay is that press time."
+},
+{
+"id": "8150846354",
+"mob": "Bounty Hunter rapid punch",
+"action": "Parry",
+"delay": 0.3,
+"note": "Rapid punch 2, starts ~0.47 s after punch 1. The user's F presses were at 216 and 390 ms; 0.30 is the middle. No hit time seen, low confidence."
+},
+{
+"id": "8169914770",
+"mob": "Grappler",
+"action": "Parry",
+"range": 22,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "8172871094",
+"mob": "RifleSpearCrit",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@370",
+"delay": 0.3
+},
+{
+"id": "8176091986",
+"action": "Dodge",
+"delay": 0.8,
+"mob": "Crabbo",
+"note": "hit ~1.2 s, -17; Q at 790-910 ms avoided it 4/4"
+},
+{
+"id": "81791470214091",
+"mob": "RiteCritSlam",
+"action": "Parry",
+"range": 48,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"id": "8183996606",
+"mob": "GrandJavelin",
+"action": "Parry",
+"delay": 0.33,
+"range": 27,
+"source": "projectrain",
+"note": "Project Rain base.lua module (their when minus 70 ms for ping lead). Untested here. Close stab only (PR: 0.4 s minus ping when inside the 35-stud box). The thrown spear is the SpearPart trigger."
+},
+{
+"id": "8198492537",
+"action": "Parry",
+"delay": 0.33,
+"mob": "Angel",
+"note": "hit 521 ms, -24; F at 148 too early (1 sample, delay is a guess)"
+},
+{
+"id": "8199600822",
+"mob": "AshSlam",
+"action": "Parry",
+"range": 51,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400, Parry@600",
+"hits": [
+0.33,
+0.53
+]
+},
+{
+"id": "82036457304798",
+"mob": "TitusVent",
+"action": "Parry",
+"range": 38,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "8204924934",
+"mob": "BrainsuckerKick",
+"action": "Parry",
+"range": 29,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@440",
+"delay": 0.37
+},
+{
+"id": "8205670183",
+"mob": "BrainsuckerDive",
+"action": "Parry",
+"range": 41,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@1650",
+"delay": 1.58
+},
+{
+"id": "8215751569",
+"mob": "FlameLeapReversal",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@575",
+"delay": 0.505
+},
+{
+"id": "8226933122",
+"mob": "Crocco burst bite",
+"action": "Parry",
+"hits": [
+0.37,
+0.89,
+1.32
+],
+"note": "THE BURST BITE: 3 bites at ~0.55, ~1.07 and ~1.50 s (10 of 10 runs, -24/-26). Presses ~180 ms before each (the server confirms a parry ~175 ms after F). Was only 2 presses (0.36, 0.90) so the 3rd always landed. A successful parry clears ParryCool at once, so the next F works."
+},
+{
+"id": "8227032002",
+"action": "Parry",
+"hits": [
+1.36,
+1.92
+],
+"mob": "Crocco",
+"note": "F at 1362 parried; hit at 2107 ms got through (2nd hit)"
+},
+{
+"id": "8227035716",
+"mob": "Crocco underground",
+"action": "Dodge",
+"delay": 0.91,
+"minDist": 25,
+"range": 60,
+"note": "No confirmed hits come from this animation up close (it is usually cut at 0.1-1.0 s), so no presses there. From more than 25 studs it is the underground move: Q at 910 ms dodged it at 29 and 45 studs."
+},
+{
+"id": "8227583745",
+"mob": "Crocco",
+"action": "Parry",
+"hits": [
+0.37,
+1.02
+],
+"note": "Hits at ~0.55 (-26) and ~1.20 (-24); small -2 chip hits in between at 0.67-0.90 are ignored."
+},
+{
+"id": "8227878518",
+"action": "Parry",
+"delay": 0.55,
+"mob": "Crocco",
+"note": "F at 390-656 all parried; hit time not seen"
+},
+{
+"id": "8228293862",
+"mob": "KingCroccoPoisonBreath",
+"action": "Dodge",
+"range": 39,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@600",
+"delay": 0.53
+},
+{
+"id": "8229000378",
+"action": "Dodge",
+"delay": 0.79,
+"mob": "Crocco underground",
+"range": 60.0,
+"note": "Q at 789 ms dodged it at 46 studs"
+},
+{
+"id": "8230353450",
+"action": "Parry",
+"delay": 0.0,
+"mob": "Crocco",
+"range": 40.0,
+"note": "hit lands 186 ms in (-20): the press has to be immediate"
+},
+{
+"id": "82315723491864",
+"mob": "ElderPrimaUltimateStomp",
+"action": "Parry",
+"range": 159,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@2550",
+"delay": 2.48
+},
+{
+"id": "82335285372711",
+"action": "Dodge",
+"delay": 0.5,
+"mob": "Golem",
+"note": "hit 613-641 ms, -40; Q at 455 too early, 574 too late"
+},
+{
+"id": "8249175106",
+"action": "Parry",
+"delay": 0.34,
+"mob": "Rapier M1 A",
+"note": "Chime 1v1 vs rapier 2026-11-30: hits 441-481 ms (-23..-26), 8 of 8; no timing before, never pressed. Press ~110 ms before each hit (the Dagger M1 parried from 65 to 213 ms before it)."
+},
+{
+"id": "8249177669",
+"action": "Parry",
+"delay": 0.35,
+"mob": "Rapier M1 B",
+"note": "Chime 1v1 vs rapier 2026-11-30: hits 454-466 ms (-24/-25), 4 of 4 (alternates with M1 A); no timing before. Press ~110 ms before each hit (the Dagger M1 parried from 65 to 213 ms before it)."
+},
+{
+"id": "8249271040",
+"mob": "RapierCritical",
+"action": "Parry",
+"range": 31,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "8265980703",
+"mob": "IceLance",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@350",
+"delay": 0.28
+},
+{
+"id": "8285321158",
+"mob": "DukeGrasp",
+"action": "Parry",
+"range": 80,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@1100",
+"delay": 1.03
+},
+{
+"id": "8286153000",
+"mob": "DukeWindBlast",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@550",
+"delay": 0.48
+},
+{
+"id": "82898164556000",
+"mob": "TitusStormbound",
+"action": "Dodge",
+"range": 97,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@150",
+"delay": 0.08
+},
+{
+"id": "8290626574",
+"mob": "DukeStomp",
+"action": "Dodge",
+"range": 58,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@750",
+"delay": 0.68
+},
+{
+"id": "8295145565",
+"mob": "JusKaritaCritical",
+"action": "Parry",
+"range": 20,
+"source": "lycoris",
+"note": "From Lycoris module JusKaritaCritical (delay 500; minus 70 ms). Untested.",
+"delay": 0.43
+},
+{
+"id": "8310877920",
+"mob": "Windgun",
+"action": "Parry",
+"range": 48,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "83123470732503",
+"mob": "NightAxeCrit",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "83367609184503",
+"mob": "CrimsonRain",
+"action": "Parry",
+"range": 40,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "8365199156",
+"action": "Parry",
+"posHits": [
+0.62
+],
+"range": 30,
+"mob": "Monky mid punch",
+"note": "2026-11-28 from logger (.monky3090, 2 hits for 100/125 dmg at 9-15 studs). PrimadonMidPunch lands at anim pos 0.81 both times but at 655 vs 1188 ms real, so its speed varies a lot: the Lycoris real-time 0.602 s press missed both. Anim-position timing fixes that. Close-range move, so range 30. Only 2 samples: tune if it misses."
+},
+{
+"id": "8375086403",
+"mob": "MastersFlourish",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@350, Parry@800",
+"hits": [
+0.28,
+0.73
+]
+},
+{
+"id": "8378263543",
+"mob": "FireEruption",
+"action": "Parry",
+"range": 49,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@380, Parry@1150",
+"hits": [
+0.31,
+1.08
+]
+},
+{
+"id": "8379406836",
+"mob": "RapidSlashes",
+"action": "Parry",
+"range": 68,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@420",
+"delay": 0.35
+},
+{
+"id": "83860645704906",
+"action": "Parry",
+"hits": [
+0.35,
+0.8,
+1.2
+],
+"range": 30,
+"mob": "Stoneknight combo",
+"note": "Added 2026-11-26 from archive telemetry: stoneknight8's multi-swing combo (hits spread ~0.43/0.9/1.3 s). Was undefined -> 23 hits taken. A parry at ~0.35 s landed clean (349F -> no hit), so it is parryable per swing; multi-hit parry covers the follow-ups (parry has no cooldown on success). Untested."
+},
+{
+"id": "84010010955504",
+"action": "Parry",
+"delay": 0.83,
+"mob": "Bloodfouler Crit",
+"note": "Chime 1v1 vs Bloodfouler (FringleMeench) 2026-11-30: hits 934/960 ms. Overrides Lycoris 0.73 s: auto pressed 197 ms early and got hit (-23). Press ~110 ms before the hit (fist/rapier/dagger parried 65-140 ms early; 145+ ms early failed here)."
+},
+{
+"id": "84099118348290",
+"mob": "SanguineDive",
+"action": "Parry",
+"range": 27,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@200",
+"delay": 0.13
+},
+{
+"id": "84773513700650",
+"mob": "BloodCurdle",
+"action": "Parry",
+"range": 80,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@900",
+"delay": 0.83
+},
+{
+"id": "85186188251021",
+"mob": "AuthorityOppressive",
+"action": "Parry",
+"range": 20,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@300",
+"delay": 0.23
+},
+{
+"id": "85298007288557",
+"mob": "RockmallerCrit",
+"action": "Parry",
+"range": 25,
+"source": "lycoris",
+"note": "From Lycoris module Rockmaller (delay 350; minus 70 ms). Untested.",
+"delay": 0.28
+},
+{
+"id": "85401018793125",
+"mob": "Stoneknight ranged",
+"action": "Dodge",
+"delay": 0.55,
+"range": 85,
+"note": "Ranged from 54-74 studs. Hit lands 0.65-1.08 s in (-26/-40), varying with the projectile, so Q at 0.55 covers the middle of that."
+},
+{
+"id": "86527092652774",
+"mob": "ShogunUpsweep",
+"action": "Parry",
+"range": 40,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@700",
+"delay": 0.63
+},
+{
+"id": "87039001813522",
+"mob": "WealnWoeM1_1",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@533",
+"delay": 0.463
+},
+{
+"id": "87084893315096",
+"mob": "ShogunEightHeavens",
+"action": "Parry",
+"range": 59,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@530, Parry@950, Parry@1600, Parry@1980",
+"hits": [
+0.46,
+0.88,
+1.53,
+1.91
+]
+},
+{
+"id": "87085678581483",
+"mob": "MirrorIllusion",
+"action": "Dodge",
+"range": 58,
+"source": "lycoris",
+"note": "Timing set to Project Rain's (their when minus 70 ms); overrides the earlier value.",
+"delay": 0.53
+},
+{
+"id": "87546275535152",
+"mob": "Veinbreaker",
+"action": "Dodge",
+"range": 32,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@0",
+"delay": 0.0
+},
+{
+"id": "87962259614393",
+"mob": "ParalyticDust",
+"action": "Dodge",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@300",
+"delay": 0.23
+},
+{
+"id": "88057174463397",
+"mob": "HailbreakerCrit",
+"action": "Parry",
+"range": 40,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@340, Parry@1300",
+"hits": [
+0.27,
+1.23
+]
+},
+{
+"id": "8857099063",
+"mob": "StrikeIndicator",
+"action": "Parry",
+"source": "projectrain",
+"note": "Project Rain base.lua (their when minus 70 ms for ping lead). Untested here.",
+"delay": 0.28
+},
+{
+"id": "88620745767944",
+"mob": "SpectralM1_2",
+"action": "Parry",
+"range": 22,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@250",
+"delay": 0.18
+},
+{
+"id": "89448051861345",
+"mob": "Lumberaxe",
+"action": "Parry",
+"range": 22,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "89507864905366",
+"mob": "TitusWarCry",
+"action": "Parry",
+"range": 79,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@700",
+"delay": 0.63
+},
+{
+"id": "89895614231097",
+"mob": "RatKingGoldenSlam",
+"action": "Parry",
+"range": 160,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@2000",
+"delay": 1.93
+},
+{
+"id": "90021911048794",
+"mob": "ToonsCritAerial",
+"action": "Parry",
+"range": 29,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@300",
+"delay": 0.23
+},
+{
+"id": "90136907973692",
+"mob": "BloodtideRitual",
+"action": "Parry",
+"range": 108,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@600, Parry@1350, Parry@2100, Parry@2800, Parry@3550, Parry@4250",
+"hits": [
+0.53,
+1.28,
+2.03,
+2.73,
+3.48,
+4.18
+]
+},
+{
+"id": "90936075863505",
+"mob": "ArkasidSpin",
+"action": "Parry",
+"hits": [
+0.23,
+0.53
+],
+"source": "projectrain",
+"note": "Project Rain base.lua module (their when minus 70 ms for ping lead). Untested here."
+},
+{
+"id": "91060638385027",
+"mob": "DuskguardAxeCrit",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@480",
+"delay": 0.41
+},
+{
+"id": "91389074160755",
+"mob": "SharkoBeam",
+"action": "Dodge",
+"range": 150,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@2920, Dodge@4850",
+"hits": [
+2.85,
+4.78
+]
+},
+{
+"id": "9149348937",
+"mob": "RisingShadow",
+"action": "Parry",
+"source": "projectrain",
+"note": "Project Rain base.lua (their when minus 70 ms for ping lead). Untested here.",
+"hits": [
+0.33,
+0.53,
+0.83
+]
+},
+{
+"id": "91712846887182",
+"mob": "HullwreckerCrit",
+"action": "Dodge",
+"range": 29,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@880",
+"delay": 0.81
+},
+{
+"id": "9209255758",
+"mob": "WhalingCrit",
+"action": "Parry",
+"range": 23,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@430",
+"delay": 0.36
+},
+{
+"id": "rbxassetod://92111402670314",
+"mob": "ENMITYFLYSMASH",
+"action": "Parry",
+"range": 308,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@1300",
+"delay": 1.23
+},
+{
+"id": "92111402678314",
+"mob": "ENMITYLEAP",
+"action": "Parry",
+"range": 308,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@1280",
+"delay": 1.21
+},
+{
+"id": "9212883524",
+"mob": "HalbertCrit",
+"action": "Parry",
+"range": 54,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@650",
+"delay": 0.58
+},
+{
+"id": "9224920648",
+"action": "Dodge",
+"posHits": [
+1.1
+],
+"range": 60,
+"mob": "Monky (unnamed attack)",
+"note": "2026-11-28 from logger (.monky3090, 8 at 39-50 studs). No def existed; manual Q dodged 6/8. Lands at anim pos 1.20-1.26 (1121-1240 ms). Q 171 and 317 ms early still got hit, so roll ~100-150 ms ahead: pos 1.10."
+},
+{
+"id": "9225081967",
+"action": "Parry",
+"posHits": [
+0.64
+],
+"range": 55,
+"mob": "Monky punch",
+"note": "2026-11-28 from logger (.monky3090, 1 hit for 50 dmg at 49 studs). PrimadonPunch lands at anim pos 0.84 (974 ms); the Lycoris real-time 0.665 s press (F 563 ms) was early. Anim-position timing, ~0.2 anim-s ahead like the stomps. 1 sample: tune if it misses."
+},
+{
+"id": "9225098544",
+"action": "Parry",
+"posHits": [
+0.72
+],
+"range": 55,
+"mob": "Monky stomp",
+"note": "2026-11-28. PrimadonStomp lands at anim pos 1.02-1.04 (774-819 ms normal; 651 ms in rage mode below half HP, ~1.21x faster). Timed by anim position so rage speeds the press up too: pos 0.72 = ~560 ms normal, ~460 ms rage (~240/190 ms lead). Real-time 0.60 s parried normal stomps but was late in rage (F 627, hit 651). Overrides the Lycoris module time (0.837 s), which pressed after every hit."
+},
+{
+"id": "9234812388",
+"mob": "Iceberg",
+"action": "Parry",
+"delay": 0.93,
+"source": "projectrain",
+"note": "Project Rain base.lua module (their when minus 70 ms for ping lead). Untested here."
+},
+{
+"id": "9236612216",
+"mob": "ShardBowWindup",
+"action": "Parry",
+"range": 45,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "92562352733890",
+"mob": "UntrainedFistCrit",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@850",
+"delay": 0.78
+},
+{
+"id": "9356892933",
+"mob": "Mech Sharko minigun",
+"action": "Parry",
+"range": 70,
+"hits": [
+[
+0.36,
+"Parry"
+],
+[
+0.56,
+"Parry"
+],
+[
+0.76,
+"Parry"
+],
+[
+0.94,
+"Parry"
+]
+],
+"note": "Lycoris calls this SharkoGun (Parry@460). 8 bullets of -14 every 67 ms from 0.52 to 0.99 s. User's F at 363 ms parried it 3 of 3; Q at 311 let all 8 through. Spam F every ~0.19 s, forced Parry."
+},
+{
+"id": "9357410713",
+"mob": "SharkoLaser",
+"action": "Parry",
+"range": 88,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@1550",
+"delay": 1.48
+},
+{
+"id": "9359720148",
+"mob": "ShadeDevour",
+"action": "Parry",
+"range": 37,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0, Parry@250",
+"hits": [
+0.0,
+0.18
+]
+},
+{
+"id": "9366093103",
+"mob": "ShadeBringerSpring",
+"action": "Parry",
+"range": 39,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@320",
+"delay": 0.25
+},
+{
+"id": "93803643628347",
+"mob": "TitusLariat",
+"action": "Dodge",
+"range": 68,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@740",
+"delay": 0.67
+},
+{
+"id": "93913813469029",
+"mob": "PyreKeeperCritRunningWindup",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@300",
+"delay": 0.23
+},
+{
+"id": "9400896040",
+"mob": "ShoulderBashGo",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"id": "9422278968",
+"mob": "Carbuncle combo",
+"action": "Parry",
+"posHits": [
+0.84,
+1.4,
+1.9,
+2.37
+],
+"note": "Multi-hit combo (2.55 s track). Hits at anim pos ~1.02 (sometimes 0.82 for -22), 1.57-1.60 (the one that kept landing, 6 of 8) and 2.55. One press per hit, read off the animation position so parry hit-stop doesn't shift the later presses. A whiffed press turns the next into a roll. | Lycoris CarbuncleFlail presses at 900/1500/2000/2400 ms; added the 2.0 s one (~1.90)."
+},
+{
+"id": "9422296675",
+"mob": "Carbuncle heavy",
+"action": "Parry",
+"pos": 0.81,
+"note": "Hits at anim pos 0.97-1.00 for -32. F at 815 ms parried it 3 times."
+},
+{
+"id": "9422599069",
+"mob": "ShoulderBashWindup",
+"action": "Parry",
+"range": 22,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@350",
+"delay": 0.28
+},
+{
+"id": "94401200412230",
+"mob": "RatKingStabSlash",
+"action": "Parry",
+"range": 59,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@180, Parry@1050",
+"hits": [
+0.11,
+0.98
+]
+},
+{
+"id": "9461033190",
+"mob": "AscensionWindup",
+"action": "Dodge",
+"range": 59,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@1200",
+"delay": 1.13
+},
+{
+"id": "94626092299428",
+"mob": "SpectralM1_1",
+"action": "Parry",
+"range": 22,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@250",
+"delay": 0.18
+},
+{
+"id": "9470822568",
+"mob": "ShadeBringer2",
+"action": "Parry",
+"range": 44,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@180",
+"delay": 0.11
+},
+{
+"id": "9470857690",
+"mob": "ShadeBringer",
+"action": "Parry",
+"range": 40,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@180",
+"delay": 0.11
+},
+{
+"id": "9474993606",
+"mob": "CroccoPoison",
+"action": "Dodge",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@1000",
+"delay": 0.93
+},
+{
+"id": "9474995715",
+"mob": "CroccoPoisonThrow",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@300",
+"delay": 0.23
+},
+{
+"id": "9481398449",
+"mob": "ArcBeam (aerial)",
+"action": "Parry",
+"delay": 0.28,
+"range": 60,
+"far": {
+"dist": 20,
+"delay": 0.48
+},
+"source": "projectrain",
+"note": "Project Rain base.lua module (their when minus 70 ms for ping lead). Untested here. PR times by distance: 0.35 (<20), 0.5 (20-35), 0.6 (35+). 20+ uses the middle of the last two."
+},
+{
+"id": "9481400792",
+"mob": "ArcBeam",
+"action": "Parry",
+"delay": 0.155,
+"range": 60,
+"far": {
+"dist": 15,
+"delay": 0.38
+},
+"source": "projectrain",
+"note": "Project Rain base.lua module (their when minus 70 ms for ping lead). Untested here. PR times by distance in front: 0.225 (<15), 0.4 (15-30), 0.5 (30+). Our far tier is one step, so 15+ uses the middle of the last two."
+},
+{
+"id": "9484850093",
+"action": "Parry",
+"anim": 0.175,
+"mob": "Medium M1",
+"note": "hit 440-467 ms real, F at 149-308 parried, 417 late"
+},
+{
+"id": "9536688585",
+"mob": "ArcWave",
+"action": "Parry",
+"range": 68,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450",
+"delay": 0.38
+},
+{
+"id": "9544183744",
+"mob": "BounderSwing2",
+"action": "Parry",
+"range": 37,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "9544192782",
+"mob": "BounderSwing1",
+"action": "Parry",
+"range": 37,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"id": "9544203895",
+"mob": "BounderChargePrep",
+"action": "Dodge",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@1000",
+"delay": 0.93
+},
+{
+"id": "9544205634",
+"mob": "BounderCharge",
+"action": "Dodge",
+"range": 35,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@0",
+"delay": 0.0
+},
+{
+"id": "95605722077074",
+"mob": "FangRunningCrit",
+"action": "Parry",
+"range": 29,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "9597289518",
+"mob": "Pirate Captain",
+"action": "Parry",
+"delay": 0.37,
+"note": "M1 chain, swing 3 (or a variant). Hits 0.536-0.547 s, -21, 2 of 2."
+},
+{
+"id": "96251946143797",
+"mob": "1Inferno3",
+"action": "Parry",
+"range": 24,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "96265399948947",
+"mob": "TitusKickWindup",
+"action": "Dodge",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@400",
+"delay": 0.33
+},
+{
+"id": "9629695751",
+"mob": "ChampionsWhirlthrow",
+"action": "Parry",
+"range": 22,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@600",
+"delay": 0.53
+},
+{
+"id": "96388262269233",
+"mob": "HailbreakerCritHit",
+"action": "Parry",
+"range": 40,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@600, Parry@1600",
+"hits": [
+0.53,
+1.53
+]
+},
+{
+"id": "96446374278412",
+"mob": "RatKingGiantSlash",
+"action": "Parry",
+"range": 58,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@325",
+"delay": 0.255
+},
+{
+"id": "9657469282",
+"mob": "Vent",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"id": "96701006735071",
+"mob": "OwlPrimeStomp",
+"action": "Parry",
+"range": 68,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@820",
+"delay": 0.75
+},
+{
+"id": "96751478415634",
+"mob": "WealnWoeCrit",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@600",
+"delay": 0.53
+},
+{
+"id": "9680583253",
+"action": "Dodge",
+"delay": 0.65,
+"mob": "Boneboy",
+"range": 40.0,
+"group": "Boneboy (hits for 39 and 100). His main attack 9680583253 has several timing variants (hits at 308, 600 and 1001 ms); 0.65 s is the one most dodges landed on (Q at 562-736 ms, 7 of 8), so the other variants will still get through."
+},
+{
+"id": "9681421310",
+"action": "Parry",
+"delay": 0.53,
+"mob": "Boneboy",
+"note": "Timing set to Project Rain's (their when minus 70 ms); overrides the earlier value."
+},
+{
+"id": "9681472252",
+"action": "Dodge",
+"delay": 0.63,
+"mob": "Boneboy",
+"note": "Q at 588 and 683 both dodged; hit time not seen"
+},
+{
+"id": "9681905891",
+"mob": "BoneBoyRushWindup",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@800",
+"delay": 0.73
+},
+{
+"id": "9681921812",
+"action": "Dodge",
+"delay": 0.36,
+"mob": "Boneboy",
+"note": "hit 520 ms, -100; no attempts logged, delay is a guess"
+},
+{
+"id": "9690822091",
+"mob": "BoneBoyRushGo",
+"action": "Parry",
+"range": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@150",
+"delay": 0.08
+},
+{
+"id": "96971457742631",
+"mob": "WSRoar",
+"action": "Parry",
+"range": 308,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@5350",
+"delay": 5.28
+},
+{
+"id": "9710538334",
+"action": "Dodge",
+"delay": 0.72,
+"mob": "Boneboy",
+"note": "hit 907 ms, -39; Q at 697 dodged, 615 didn't"
+},
+{
+"id": "9717753391",
+"mob": "FireBladeStarkindred",
+"action": "Parry",
+"range": 53,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@900, Parry@1050, Parry@1200, Parry@1350, Parry@1500, Parry@1650",
+"hits": [
+0.83,
+0.98,
+1.13,
+1.28,
+1.43,
+1.58
+]
+},
+{
+"id": "9726608174",
+"mob": "ContractorGrab",
+"action": "Parry",
+"range": 117,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450",
+"delay": 0.38
+},
+{
+"id": "97269504567525",
+"mob": "SharkoQuadSwipe",
+"action": "Parry",
+"range": 39,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450, Parry@950, Parry@1450, Parry@2050",
+"hits": [
+0.38,
+0.88,
+1.38,
+1.98
+]
+},
+{
+"id": "97570885662399",
+"mob": "LegionKataMasteryCrit",
+"action": "Parry",
+"range": 22,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "98206272834105",
+"mob": "WSRoll",
+"action": "Parry",
+"range": 308,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@6400",
+"delay": 6.33
+},
+{
+"id": "9832721746",
+"mob": "RailbladeM1_1",
+"action": "Parry",
+"range": 27,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "9832724876",
+"mob": "RailbladeM1_2",
+"action": "Parry",
+"range": 27,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "9832727905",
+"mob": "RailbladeM1_3",
+"action": "Parry",
+"range": 27,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "98357653035720",
+"mob": "TantoCrit",
+"action": "Parry",
+"range": 26,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@580",
+"delay": 0.51
+},
+{
+"id": "98485831363157",
+"mob": "OfficerSaberCrit",
+"action": "Parry",
+"range": 33,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"id": "9863424290",
+"mob": "RailbladeCrit",
+"action": "Parry",
+"range": 25,
+"source": "lycoris",
+"note": "From Lycoris module RailbladeCrit (track position 0.5; minus 70 ms). Untested.",
+"pos": 0.43
+},
+{
+"id": "98679832505566",
+"mob": "TitusGroundStomp",
+"action": "Dodge",
+"range": 83,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@980",
+"delay": 0.91
+},
+{
+"id": "9893133020",
+"mob": "RailbladeCritAerial",
+"action": "Parry",
+"range": 25,
+"source": "lycoris",
+"note": "From Lycoris module RailbladeCrit (track position 0.5; minus 70 ms). Untested.",
+"pos": 0.43
+},
+{
+"id": "9903097211",
+"mob": "SharkoDropKick",
+"action": "Dodge",
+"range": 50,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@420",
+"delay": 0.35
+},
+{
+"id": "9903304018",
+"mob": "SharkoGrab",
+"action": "Dodge",
+"range": 108,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Dodge@400",
+"delay": 0.33
+},
+{
+"id": "99308528426034",
+"mob": "UmbriteCrit",
+"action": "Parry",
+"range": 27,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@500, Parry@950",
+"hits": [
+0.43,
+0.88
+]
+},
+{
+"id": "9941118927",
+"mob": "CelestialAssault",
+"action": "Parry",
+"range": 36,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@340, Parry@870",
+"hits": [
+0.27,
+0.8
+]
+},
+{
+"id": "99450771029342",
+"mob": "BloodFoulerM1_2",
+"action": "Parry",
+"range": 18,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@450",
+"delay": 0.38
+},
+{
+"id": "99685895455082",
+"mob": "RatKingTripleFeint",
+"action": "Parry",
+"range": 39,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database (press = their time minus 70 ms). Untested. Their actions: Parry@680",
+"delay": 0.61
+},
+{
+"id": "99884262476386",
+"mob": "ArkasidJump",
+"action": "Parry",
+"delay": 0.58,
+"source": "projectrain",
+"note": "Project Rain base.lua module (their when minus 70 ms for ping lead). Untested here."
+},
+{
+"effect": "DodgePlsIndicator",
+"mob": "DodgePlsIndicator",
+"action": "Dodge",
+"reach": 18,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Dodge@450",
+"delay": 0.38
+},
+{
+"effect": "GolemLaserCharge",
+"mob": "GolemBeam",
+"action": "Dodge",
+"reach": 18,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Dodge@2300",
+"delay": 2.23
+},
+{
+"effect": "ManiWindup",
+"mob": "ManiWindup",
+"action": "Parry",
+"reach": 60,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"effect": "MetalArmaSwing",
+"mob": "MetalArmament",
+"action": "Parry",
+"reach": 22,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"effect": "StringClusterIndicator",
+"mob": "StringClusterIndicator",
+"action": "Parry",
+"reach": 18,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"part": "ArdourBall2",
+"mob": "TrialOrbs",
+"action": "Parry",
+"reach": 14,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "Ball",
+"mob": "FlameSentinel",
+"action": "Parry",
+"reach": 14,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "BloodSlash",
+"mob": "CrimsonSurge",
+"action": "Parry",
+"reach": 35,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "BloodTendrilBeam",
+"mob": "Chaser Beam",
+"action": "Parry",
+"delay": 0.55,
+"reach": 300,
+"await": "spawn",
+"source": "aztubhub",
+"note": "Trial of One Chaser beam: AztubHub blocks 0.55 s after the beam part spawns, regardless of distance. Untested here."
+},
+{
+"part": "BlueBall",
+"mob": "FlameSentinelAzure",
+"action": "Parry",
+"reach": 14,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "BluePart",
+"mob": "FlameBallistaBlue",
+"action": "Parry",
+"reach": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "BombCharge",
+"mob": "EthironBomb",
+"action": "Parry",
+"reach": 38,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0, Parry@200, Parry@400, Parry@600, Parry@800, Parry@1000, Parry@1200, Parry@1400, Parry@1600, Parry@1800, Parry@2000",
+"hits": [
+0.0,
+0.13,
+0.33,
+0.53,
+0.73,
+0.93,
+1.13,
+1.33,
+1.53,
+1.73,
+1.93
+]
+},
+{
+"part": "BoneSpear",
+"mob": "BoneSpear",
+"action": "Parry",
+"reach": 60,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "BoulderProjectile",
+"mob": "BoulderProjectile",
+"action": "Dodge",
+"reach": 42,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Dodge@0",
+"delay": 0.0
+},
+{
+"part": "Bubble",
+"mob": "Bubble",
+"action": "Parry",
+"reach": 14,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "Bullet",
+"mob": "Bullet",
+"action": "Parry",
+"reach": 14,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "CBNormal",
+"mob": "CurvedBlade",
+"action": "Parry",
+"reach": 19,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "CENTER",
+"mob": "GroundBones",
+"action": "Dodge",
+"reach": 14,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Dodge@800",
+"delay": 0.73
+},
+{
+"part": "CannonBullet",
+"mob": "FiringLineBlast",
+"action": "Parry",
+"reach": 50,
+"delay": 0.03,
+"source": "projectrain",
+"note": "Project Rain projectile_timings.lua (press this long after the part comes within reach; their when minus 70 ms). Untested here."
+},
+{
+"part": "Cannonball",
+"mob": "Cannonball",
+"action": "Dodge",
+"reach": 48,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Dodge@0",
+"delay": 0.0
+},
+{
+"part": "CrystalLaser",
+"mob": "CrystalLaser",
+"action": "Parry",
+"reach": 14,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "Cyclone",
+"mob": "BloodCyclone",
+"action": "Parry",
+"reach": 14,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "DukeBlast",
+"mob": "DukeBlast",
+"action": "Parry",
+"reach": 14,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@100",
+"delay": 0.03
+},
+{
+"part": "EruptPlacement",
+"mob": "EruptPlacement",
+"action": "Parry",
+"reach": 25,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "ExplosionPartPhoenix",
+"mob": "ExplosionPartPhoenix",
+"action": "Parry",
+"reach": 35,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "FireBullet",
+"mob": "FireBullet",
+"action": "Parry",
+"reach": 14,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "ForgedBlade",
+"mob": "WindForgeMultiplying",
+"action": "Parry",
+"reach": 14,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "GrabPart",
+"mob": "Avatar Blind Ball",
+"action": "Dodge",
+"delay": 0,
+"reach": 20,
+"source": "aztubhub",
+"note": "Trial of One Avatar blind ball: AztubHub dodges once it is within ~20 studs. Untested here."
+},
+{
+"part": "Gun",
+"mob": "MetalTurret",
+"action": "Parry",
+"reach": 22,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@300",
+"delay": 0.23
+},
+{
+"part": "Hitb",
+"mob": "FlameBallista",
+"action": "Parry",
+"reach": 28,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "IceBird",
+"mob": "IceBird",
+"action": "Parry",
+"reach": 22,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "IceBirdRed",
+"mob": "IceBirdRed",
+"action": "Parry",
+"reach": 20,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "IceCircle",
+"mob": "IceSpike",
+"action": "Parry",
+"reach": 14,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@300",
+"delay": 0.23
+},
+{
+"part": "IceSlash",
+"mob": "IceSlash",
+"action": "Parry",
+"reach": 47,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@200",
+"delay": 0.13
+},
+{
+"part": "IceSpear",
+"mob": "IceSpear",
+"action": "Parry",
+"reach": 14,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "ImpactIndicator",
+"mob": "ShadowMetero",
+"action": "Parry",
+"reach": 15,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@500",
+"delay": 0.43
+},
+{
+"part": "MetalGatling2",
+"mob": "MetalGatling",
+"action": "Parry",
+"reach": 14,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"part": "MoonRing",
+"mob": "Trance",
+"action": "Parry",
+"reach": 50,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@800, Parry@1100, Parry@1400, Parry@1700, Parry@2000, Parry@2300, Parry@2600, Parry@2900, Parry@3200, Parry@3500",
+"hits": [
+0.73,
+1.03,
+1.33,
+1.63,
+1.93,
+2.23,
+2.53,
+2.83,
+3.13,
+3.43
+]
+},
+{
+"part": "PerilousAttack",
+"mob": "PerilousAttack",
+"action": "Dodge",
+"reach": 60,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Dodge@585",
+"delay": 0.515
+},
+{
+"part": "PhoenixFlash",
+"mob": "FlameBlind",
+"action": "Parry",
+"reach": 60,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@400",
+"delay": 0.33
+},
+{
+"part": "Rock",
+"mob": "Rock",
+"action": "Parry",
+"reach": 38,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "STREAMPART",
+"mob": "LightningStream",
+"action": "Parry",
+"reach": 30,
+"delay": 0.13,
+"source": "projectrain",
+"note": "Project Rain projectile_timings.lua (press this long after the part comes within reach; their when minus 70 ms). Untested here. PR parries 0.2 s after the homing part is within 22.5-32 studs of you."
+},
+{
+"part": "SeekerOrb",
+"mob": "ShadowSeekers",
+"action": "Parry",
+"reach": 25,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@300",
+"delay": 0.23
+},
+{
+"part": "ShadowShot",
+"mob": "DeepspindleProjectile",
+"action": "Parry",
+"reach": 50,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "Slash",
+"mob": "ArdourSlice",
+"action": "Parry",
+"reach": 35,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "SlotBall",
+"mob": "SlotBall",
+"action": "Parry",
+"reach": 20,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "SnareTrap",
+"mob": "SnareTrap",
+"action": "Parry",
+"reach": 14,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@630",
+"delay": 0.56
+},
+{
+"part": "SoulBeamPart",
+"mob": "SoulBeamPart",
+"action": "Parry",
+"reach": 19,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@550",
+"delay": 0.48
+},
+{
+"part": "SpearPart",
+"mob": "GrandJavelin",
+"action": "Parry",
+"reach": 40,
+"delay": 0.0,
+"source": "projectrain",
+"note": "Project Rain projectile_timings.lua (press this long after the part comes within reach; their when minus 70 ms). Untested here."
+},
+{
+"part": "SpearPart2",
+"mob": "SpearPart2",
+"action": "Parry",
+"reach": 56,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "SpearPartSplinter",
+"mob": "GrandSpark",
+"action": "Parry",
+"reach": 50,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "Spike",
+"mob": "PermaFrostSparks",
+"action": "Parry",
+"reach": 14,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@800",
+"delay": 0.73
+},
+{
+"part": "StarHail",
+"mob": "PaleBriarCrit",
+"action": "Parry",
+"reach": 34,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@120, Parry@250, Parry@500, Parry@750, Parry@1000, Parry@1250, Parry@1500, Parry@1750, Parry@2000, Parry@2250, Parry@2500, Parry@2750, Parry@3000, Parry@3250, Parry@3500",
+"hits": [
+0.05,
+0.18,
+0.43,
+0.68,
+0.93,
+1.18,
+1.43,
+1.68,
+1.93,
+2.18,
+2.43,
+2.68,
+2.93,
+3.18,
+3.43
+]
+},
+{
+"part": "StaticBall",
+"mob": "StaticBall",
+"action": "Parry",
+"reach": 14,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "TRACKER",
+"mob": "RisingShadow",
+"action": "Parry",
+"reach": 50,
+"delay": 0.43,
+"source": "projectrain",
+"note": "Project Rain projectile_timings.lua (press this long after the part comes within reach; their when minus 70 ms). Untested here."
+},
+{
+"part": "VengefulSlashes",
+"mob": "VengefulSlashes",
+"action": "Parry",
+"reach": 18,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "WaterComing",
+"mob": "AbyssalRidge",
+"action": "Dodge",
+"reach": 14,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Dodge@50",
+"delay": 0.0
+},
+{
+"part": "WaveMesh",
+"mob": "WaveMesh",
+"action": "Dodge",
+"reach": 17,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Dodge@0",
+"delay": 0.0
+},
+{
+"part": "WindKickBrick",
+"mob": "WindKickBrick",
+"action": "Parry",
+"reach": 32,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "WindSlashProjectile",
+"mob": "WindBlade",
+"action": "Parry",
+"reach": 36,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "WindSlashProjectileBig",
+"mob": "WindSlashProjectile",
+"action": "Parry",
+"reach": 20,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@150",
+"delay": 0.08
+},
+{
+"part": "WindSlashProjectileBigSnow",
+"mob": "SnowWindSlashProjectile",
+"action": "Parry",
+"reach": 29,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@0",
+"delay": 0.0
+},
+{
+"part": "indicator",
+"mob": "Mech Sharko AoE",
+"action": "Dodge",
+"delay": 0.65,
+"radius": "size",
+"margin": 3,
+"note": "The AoE has no animation for its hit: the charge-up (9357410713, ~0.75 s) ends, then a disc named 'indicator' (size 0,68,68) appears in workspace.Thrown and the blast hits for -60 about 0.90 s later (0.892/0.906/0.919 s in 3 of 3). Rolls ~228-244 ms before the hit dodged it; ~370 ms and ~200 ms before did not. 0.65 s after the disc appears is ~250 ms before. Only rolls if you are inside the disc (radius 34 + 3)."
+},
+{
+"part": "windyp",
+"mob": "windyp",
+"action": "Parry",
+"reach": 56,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@250",
+"delay": 0.18
+},
+{
+"sound": "108039156843653",
+"mob": "GrandWardensAxe",
+"action": "Parry",
+"reach": 20,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@200",
+"delay": 0.13
+},
+{
+"sound": "127506023368507",
+"mob": "Bluster",
+"action": "Parry",
+"reach": 60,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@900",
+"delay": 0.83
+},
+{
+"sound": "18591199355",
+"mob": "RuptureChained",
+"action": "Parry",
+"reach": 50,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@460",
+"delay": 0.39
+},
+{
+"sound": "186130717",
+"mob": "SpecialistStormStrike",
+"action": "Parry",
+"reach": 14,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@850",
+"delay": 0.78
+},
+{
+"sound": "2198217232",
+"mob": "Iceberg",
+"action": "Parry",
+"reach": 42,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@280",
+"delay": 0.21
+},
+{
+"sound": "4953084421",
+"mob": "Glare",
+"action": "Parry",
+"reach": 35,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@300",
+"delay": 0.23
+},
+{
+"sound": "81227290036586",
+"mob": "GoldenSnapFire",
+"action": "Parry",
+"reach": 60,
+"source": "lycoris",
+"note": "From the Lycoris Dec 2025 truth database. Untested. Their actions: Parry@100",
+"delay": 0.03
+}
+]
