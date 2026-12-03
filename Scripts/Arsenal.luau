@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.3.0
+-- xanhub | Arsenal | Release 1.4.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -6,6 +6,12 @@
 -- Triggerbot uses the executor's OS-level mouse1press, never VirtualInputManager.
 local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/PPainez/UILibs/f692e951a8b78a1f09b46a268c26bc6b1de4665a/XHlib.lua"))()
 library:SetTitle("Arsenal")
+-- Configs and autoload live in workspace/XHlib/Arsenal instead of the shared xanhub_configs folder.
+pcall(function()
+	if not isfolder("XHlib") then makefolder("XHlib") end
+	if not isfolder("XHlib/Arsenal") then makefolder("XHlib/Arsenal") end
+	library.foldername = "XHlib/Arsenal"
+end)
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -45,6 +51,63 @@ end
 
 local espToggle
 local binds = {}
+
+-- Skin catalog from the game's own item data: thumbnail, rarity and its color, sorted best first.
+local skinUi = {}
+local RARITY_ORDER = {"Admin", "Mythic", "Remains of a Comet", "Legendary", "Legendary-Old", "Epic", "Rare",
+	"Common", "Bundle", "Promo", "Retired", "Quest Item", "Default", "Unknown"}
+local catalog = {}
+do
+	local okUtil, ItemUtil = pcall(require, ReplicatedStorage.Modules.ItemUtil)
+	local images = ReplicatedStorage.ItemData.Images.WeaponSkins
+	local quality = ReplicatedStorage.ItemData.Quality
+	for _, skin in ipairs(ReplicatedStorage.Skins:GetChildren()) do
+		local info = okUtil and select(2, pcall(function()
+			return ItemUtil.GetInfo(skin.Name, "WeaponSkins"):unwrapOr(nil)
+		end)) or nil
+		local rarity = type(info) == "table" and (info.DisplayRarity or info.Rarity) or "Unknown"
+		local qv = quality:FindFirstChild(rarity)
+		local img = images:FindFirstChild(skin.Name)
+		table.insert(catalog, {
+			name = skin.Name,
+			display = type(info) == "table" and info.DisplayName or skin.Name,
+			rarity = rarity,
+			color = qv and qv.Value or Color3.fromRGB(120, 120, 120),
+			image = type(info) == "table" and info.Image or (img and img.Value) or "",
+			rank = table.find(RARITY_ORDER, rarity) or #RARITY_ORDER + 1,
+		})
+	end
+	table.sort(catalog, function(a, b)
+		if a.rank ~= b.rank then return a.rank < b.rank end
+		return a.display < b.display
+	end)
+end
+
+local function rarityFilter()
+	local seen, list = {}, {"All"}
+	for _, s in ipairs(catalog) do
+		if not seen[s.rarity] then seen[s.rarity] = true table.insert(list, s.rarity) end
+	end
+	return list
+end
+
+-- Guns with a viewmodel rig that has an inspect animation; gold guns never take skins in game.
+local function rigFor(gunName)
+	local gun = ReplicatedStorage.Weapons:FindFirstChild(gunName)
+	local vm = gun and gun:FindFirstChild("Viewmodel")
+	return ReplicatedStorage.Viewmodels:FindFirstChild("v_" .. (vm and vm.Value or gunName))
+end
+
+local function previewGuns()
+	local list = {}
+	for _, gun in ipairs(ReplicatedStorage.Weapons:GetChildren()) do
+		local rig = rigFor(gun.Name)
+		if rig and rig:FindFirstChild("inspect") and not gun.Name:find("Gold") then table.insert(list, gun.Name) end
+	end
+	table.sort(list)
+	table.insert(list, 1, "Current Weapon")
+	return list
+end
 do
 	local combat = library:AddTab("Combat")
 	local left, right = combat:AddColumn(), combat:AddColumn()
@@ -126,15 +189,28 @@ do
 	end
 	local skins = library:AddTab("Skins")
 	local sl, sr = skins:AddColumn(), skins:AddColumn()
-	local weapon = sl:AddSection("Weapon Skin")
-	weapon:AddToggle({text = "Skin Changer", tip = "Only you see it. Switch weapons to apply"})
-	weapon:AddList({text = "Weapon Skin", values = names(ReplicatedStorage.Skins)})
-	weapon:AddList({text = "Skin Effect", values = names(ReplicatedStorage.ItemUnusuals.WeaponSkins, "None"),
-		tip = "Particle effect on the gun's muzzle"})
-	local arms = sr:AddSection("Arms")
-	arms:AddToggle({text = "Sleeve Changer", tip = "Only you see it. Switch weapons or respawn to apply"})
-	arms:AddList({text = "Sleeves", values = names(ReplicatedStorage.Viewmodels.Arms)})
-	sr:AddSection("Info"):AddLabel("Knives can't be swapped: the game\nstops your swings if the knife model\ndoesn't match the server's.")
+	local inspect = sl:AddSection("Inspect")
+	skinUi.view = inspect:AddViewport({text = "nil", height = 240, placeholder = "Pick a skin on the right",
+		tip = "Drag to turn the gun"})
+	inspect:AddList({text = "Preview Weapon", values = previewGuns()})
+	inspect:AddList({text = "Preview Animation", values = {"Inspect", "Idle", "Equip", "Reload", "Fire"}})
+
+	local loadout = sl:AddSection("Loadout")
+	loadout:AddToggle({text = "Skin Changer", tip = "Puts the selected skin on every gun. Only you see it; switch weapons to apply"})
+	skinUi.equipped = loadout:AddLabel("Selected: none")
+	loadout:AddList({text = "Skin Effect", values = names(ReplicatedStorage.ItemUnusuals.WeaponSkins, "None"),
+		tip = "Particle effect on the muzzle (not shown in the preview)"})
+	loadout:AddToggle({text = "Sleeve Changer", tip = "Only you see it. Switch weapons or respawn to apply"})
+	loadout:AddList({text = "Sleeves", values = names(ReplicatedStorage.Viewmodels.Arms)})
+	loadout:AddLabel("Knives can't be swapped: the game stops your swings if the knife model doesn't match the server's.")
+
+	local browse = sr:AddSection("Skins")
+	browse:AddBox({text = "Search", flag = "Skin Search", tip = "Filters by name; press Enter"})
+	browse:AddList({text = "Rarity", flag = "Skin Rarity", values = rarityFilter()})
+	-- Placeholder row; the card grid takes its slot in the section after Init.
+	skinUi.slot = browse:AddLabel(" ")
+	-- Hidden field holding the selected skin, so configs save and restore it like any other control.
+	skinUi.saved = browse:AddBox({text = "Weapon Skin", flag = "Weapon Skin"})
 
 	local world = library:AddTab("World"):AddColumn():AddSection("Lighting")
 	world:AddToggle({text = "Fullbright"})
@@ -143,7 +219,9 @@ end
 
 local container = Instance.new("Folder")
 container.Name = "XHAsESP"
-container.Parent = (gethui and gethui()) or game:GetService("CoreGui")
+-- Potassium's gethui can throw during a reload; CoreGui is the fallback.
+local okHui, hui = pcall(function() return gethui and gethui() end)
+container.Parent = (okHui and hui) or game:GetService("CoreGui")
 
 local FONT = Drawing.Fonts and Drawing.Fonts.Plex or 2
 
@@ -645,12 +723,236 @@ local function updateSkins()
 	end
 end
 
+-- Preview skinning mirrors the game's mapSkin: the same part names get a skin Texture on all six faces,
+-- with its Shade/Multiplier tint, Neon/Colored/Material overrides and scroll speed for animated skins.
+local SKIN_PARTS = {["Handle."] = true, Handle2 = true, ["2Handle"] = true, Handle1 = true, Handle = true, Part = true, Model = true}
+local FACES = {"Top", "Bottom", "Right", "Left", "Front", "Back"}
+
+local function applySkin(model, skin)
+	local scale = tonumber(skin.Scale.Value) or 1
+	local shade = skin.Shade.Value
+	local mult = skin:FindFirstChild("Multiplier") and (skin.Multiplier.Value or 1) or 1
+	local template = ReplicatedStorage:FindFirstChild("Common") and ReplicatedStorage.Common:FindFirstChild("Skin")
+	local animated = skin:FindFirstChild("Animated")
+	local speed = animated and (animated:FindFirstChild("Speed") and animated.Speed.Value or 0.01)
+	for _, part in ipairs(model:GetDescendants()) do
+		local name = part.Name
+		if part:IsA("BasePart") and part.Transparency <= 0 and part.Material ~= Enum.Material.Wood
+			and (SKIN_PARTS[name] or (name:lower():find("barrel") and name ~= "Barrel")) then
+			for _, face in ipairs(FACES) do
+				local t = template and template:Clone() or Instance.new("Texture")
+				t.Texture = skin.Value
+				t.Color3 = Color3.new(shade.R * mult, shade.G * mult, shade.B * mult)
+				t.StudsPerTileU, t.StudsPerTileV = scale, scale
+				t.Face = Enum.NormalId[face]
+				t.OffsetStudsV = -(part.Size.Y + (part.Position.Y - part.Size.Y / 2) % scale)
+				t.OffsetStudsU = part.Position.Z - part.Size.Z / 2 % scale
+				if speed then
+					t:SetAttribute("XHSpeed", speed)
+					t:SetAttribute("XHHorz", animated:FindFirstChild("Horz") ~= nil)
+				end
+				t.Parent = part
+			end
+			local neon = skin:FindFirstChild("Neon")
+			if neon then
+				part.Material = Enum.Material.Neon
+				if neon:IsA("BrickColorValue") then part.BrickColor = neon.Value else part.Color = neon.Value end
+			end
+			if skin:FindFirstChild("Colored") then part.BrickColor = skin.Colored.Value end
+			if skin:FindFirstChild("Material") then part.Material = skin.Material.Value end
+		end
+	end
+end
+
+local previewHolder = Instance.new("Folder")
+previewHolder.Name = "Preview"
+previewHolder.Parent = container
+local preview = {key = nil, model = nil, textures = {}}
+
+local function previewGunName()
+	local name = flags["Preview Weapon"]
+	if name == "Current Weapon" or not name then name = stat(LocalPlayer, "EquippedTool") end
+	local rig = name and rigFor(name)
+	if rig and rig:FindFirstChild("inspect") then return name, rig end
+	return "G36", rigFor("G36")
+end
+
+local function refreshPreview()
+	local view = skinUi.view
+	local entry = skinUi.selected
+	if not (view and entry) then return end
+	local gunName, rig = previewGunName()
+	local animName = (flags["Preview Animation"] or "Inspect"):lower()
+	local key = gunName .. "|" .. entry.name .. "|" .. animName
+	if key == preview.key or not rig then return end
+	preview.key = key
+	local copy = rig:Clone()
+	applySkin(copy, ReplicatedStorage.Skins[entry.name])
+	copy.Parent = previewHolder
+	view:SetModel(copy)
+	if preview.model then preview.model:Destroy() end
+	preview.model = copy
+	local anim = rig:FindFirstChild(animName) or rig:FindFirstChild("idle")
+	if anim then view:Play(anim.AnimationId) end
+	view:SetCaption(string.format("%s  ·  %s  ·  %s", entry.display, entry.rarity, gunName))
+	-- The viewport shows its own clone; animate that clone's textures.
+	preview.textures = {}
+	local world = view.frame:FindFirstChildOfClass("WorldModel")
+	for _, t in ipairs(world and world:GetDescendants() or {}) do
+		if t:IsA("Texture") and t:GetAttribute("XHSpeed") then table.insert(preview.textures, t) end
+	end
+end
+
+local function animatePreview(dt)
+	for _, t in ipairs(preview.textures) do
+		local step = t:GetAttribute("XHSpeed") * dt * 60
+		t.OffsetStudsU -= step
+		if not t:GetAttribute("XHHorz") then t.OffsetStudsV += step end
+	end
+end
+
+-- CS:GO-style card grid: thumbnail, name, rarity bar. Clicks only record the choice; the render loop does the work.
+local cards = {}
+local CARD_BG, CARD_HOVER, CARD_STROKE = Color3.fromRGB(30, 35, 46), Color3.fromRGB(43, 49, 64), Color3.fromRGB(90, 99, 120)
+
+local function selectCard(entry)
+	skinUi.selected = entry
+	if skinUi.saved and skinUi.saved.SetValue and flags["Weapon Skin"] ~= entry.name then
+		pcall(skinUi.saved.SetValue, skinUi.saved, entry.name)
+	end
+	flags["Weapon Skin"] = entry.name
+	for e, card in pairs(cards) do
+		local on = e == entry
+		card.stroke.Color = on and library:GetAccent() or CARD_STROKE
+		card.stroke.Thickness = on and 2 or 1
+	end
+	if skinUi.equipped then skinUi.equipped.Text = string.format("Selected: %s (%s)", entry.display, entry.rarity) end
+end
+
+local function buildGrid()
+	local slot = skinUi.slot and skinUi.slot.main
+	if not slot or not slot.Parent then return end
+	local grid = Instance.new("ScrollingFrame")
+	grid.Name = "SkinGrid"
+	grid.LayoutOrder = slot.LayoutOrder
+	grid.Size = UDim2.new(1, -12, 0, 440)
+	grid.BackgroundTransparency = 1
+	grid.BorderSizePixel = 0
+	grid.ScrollBarThickness = 3
+	grid.ScrollingDirection = Enum.ScrollingDirection.Y
+	grid.CanvasSize = UDim2.new()
+	grid.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	local layout = Instance.new("UIGridLayout")
+	layout.CellSize = UDim2.new(0.5, -4, 0, 104)
+	layout.CellPadding = UDim2.fromOffset(4, 4)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = grid
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop, pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 2), UDim.new(0, 2), UDim.new(0, 6)
+	pad.Parent = grid
+
+	for i, entry in ipairs(catalog) do
+		local card = Instance.new("TextButton")
+		card.Name = entry.name
+		card.LayoutOrder = i
+		card.AutoButtonColor = false
+		card.Text = ""
+		card.BackgroundColor3 = CARD_BG
+		card.BorderSizePixel = 0
+		local stroke = Instance.new("UIStroke")
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Color = CARD_STROKE
+		stroke.Parent = card
+		-- Faint rarity glow from the bottom, like the CS:GO inventory.
+		local glow = Instance.new("UIGradient")
+		glow.Rotation = 90
+		glow.Color = ColorSequence.new(CARD_BG, CARD_BG:Lerp(entry.color, 0.35))
+		glow.Parent = card
+		local img = Instance.new("ImageLabel")
+		img.BackgroundTransparency = 1
+		img.Position = UDim2.fromOffset(4, 4)
+		img.Size = UDim2.new(1, -8, 0, 68)
+		img.ScaleType = Enum.ScaleType.Fit
+		img.Image = entry.image
+		img.Parent = card
+		local name = Instance.new("TextLabel")
+		name.BackgroundTransparency = 1
+		name.Position = UDim2.new(0, 4, 0, 76)
+		name.Size = UDim2.new(1, -8, 0, 20)
+		name.Font = Enum.Font.Code
+		name.TextSize = 12
+		name.TextColor3 = Color3.fromRGB(245, 247, 255)
+		name.TextTruncate = Enum.TextTruncate.AtEnd
+		name.Text = entry.display
+		name.Parent = card
+		local bar = Instance.new("Frame")
+		bar.BorderSizePixel = 0
+		bar.BackgroundColor3 = entry.color
+		bar.Position = UDim2.new(0, 0, 1, -3)
+		bar.Size = UDim2.new(1, 0, 0, 3)
+		bar.Parent = card
+		card.MouseEnter:Connect(function() card.BackgroundColor3 = CARD_HOVER end)
+		card.MouseLeave:Connect(function() card.BackgroundColor3 = CARD_BG end)
+		card.MouseButton1Click:Connect(function()
+			skinUi.pending = entry
+			pcall(library.PlaySound, library, "click")
+		end)
+		card.Parent = grid
+		cards[entry] = {card = card, stroke = stroke}
+	end
+	grid.Parent = slot.Parent
+	slot.Visible = false
+	if skinUi.saved and skinUi.saved.main then skinUi.saved.main.Visible = false end
+	skinUi.grid = grid
+
+	-- Start on the autoloaded config's skin, else the one the account already has equipped.
+	local saved = flags["Weapon Skin"]
+	local current = (saved and saved ~= "" and saved)
+		or (LocalPlayer:FindFirstChild("Equipped") and string.split(LocalPlayer.Equipped.Value, "_")[1])
+	for _, entry in ipairs(catalog) do
+		if entry.name == current then skinUi.pending = entry break end
+	end
+	skinUi.pending = skinUi.pending or catalog[1]
+end
+
+local lastFilter
+local function filterGrid()
+	if not skinUi.grid then return end
+	local search = tostring(flags["Skin Search"] or ""):lower()
+	local rarity = flags["Skin Rarity"] or "All"
+	local key = search .. "|" .. rarity
+	if key == lastFilter then return end
+	lastFilter = key
+	for entry, card in pairs(cards) do
+		card.card.Visible = (rarity == "All" or entry.rarity == rarity)
+			and (search == "" or entry.display:lower():find(search, 1, true) ~= nil)
+	end
+end
+
+local function updateSkinMenu(dt)
+	-- A loaded config wrote a different skin into the hidden field: select its card.
+	local want = flags["Weapon Skin"]
+	if not skinUi.pending and skinUi.selected and want and want ~= skinUi.selected.name then
+		for _, entry in ipairs(catalog) do
+			if entry.name == want then skinUi.pending = entry break end
+		end
+	end
+	if skinUi.pending then
+		local entry = skinUi.pending
+		skinUi.pending = nil
+		selectCard(entry)
+	end
+	refreshPreview()
+	animatePreview(dt)
+end
+
 connect(Players.PlayerRemoving, function(player)
 	dropEsp(player)
 	if state.lock and state.lock.player == player then state.lock = nil end
 end)
 
 library:Init()
+pcall(buildGrid)
 
 -- Roblox never sees mouse buttons 4/5; side-buttons.ahk sends F13/F14 for them while Roblox is
 -- focused. Init defines SetKey, so the label swap wraps it afterwards.
@@ -683,6 +985,7 @@ end)
 local espAcc, slowAcc = 0, 0
 connect(RunService.RenderStepped, function(dt)
 	espAcc += dt
+	pcall(updateSkinMenu, dt)
 	slowAcc += dt
 	if espAcc >= 1 / 30 then
 		espAcc = 0
@@ -692,6 +995,7 @@ connect(RunService.RenderStepped, function(dt)
 		slowAcc = 0
 		pcall(updateWorld)
 		pcall(updateSkins)
+		pcall(filterGrid)
 	end
 end)
 
