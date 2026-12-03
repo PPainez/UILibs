@@ -14,7 +14,7 @@
       core ....................... Create, connections, branding, accent, unload
       configs .................... save/load/delete + per-place autoload
       helpers .................... tooltip, hover, popups, fields
-      controls ................... label, divider, toggle, button, bind, slider, list, box, color
+      controls ................... label, divider, viewport, toggle, button, bind, slider, list, box, color
       structure .................. tabs, columns, sections, warnings
       window ..................... open/close, layout, Init
       settings tab + notifications
@@ -68,7 +68,7 @@ local TEXT_SIZE = 15
 local library = {
 	__xanhub = true,
 	brand = "xanhub",
-	version = "4.1.3",
+	version = "4.2.0",
 	design = "xanhub",
 	tabs = {},
 	draggable = true,
@@ -1178,6 +1178,181 @@ library.createDivider = function(option, parent)
 		end
 	end})
 	option.Text = option.text
+end
+
+-- A framed 3D preview, e.g. a mob playing one of its animations. SetModel clones the model (scripts, sounds and GUIs
+-- stripped, root anchored) and frames it, Play loops an animation on the clone, and dragging across the frame turns the
+-- camera around it. The hint fills an empty frame; the caption is one status line in the corner.
+library.createViewport = function(option, parent)
+	local height = math.max(80, tonumber(option.height) or 190)
+	local top = option.text ~= "nil" and 20 or 2
+	option.main = library:Create("Frame", {
+		LayoutOrder = option.position,
+		Size = UDim2.new(1, 0, 0, top + height + 4),
+		BackgroundTransparency = 1,
+		Parent = parent,
+	})
+	if option.text ~= "nil" then
+		option.title = label({Position = UDim2.fromOffset(6, 0), Size = UDim2.new(1, -12, 0, 18), Text = option.text, Parent = option.main})
+	end
+	local frame, outline = field("ViewportFrame", {
+		Position = UDim2.fromOffset(6, top),
+		Size = UDim2.new(1, -12, 0, height),
+		BackgroundColor3 = PALETTE.surfaceRaised,
+		Ambient = Color3.fromRGB(150, 155, 170),
+		LightColor = Color3.new(1, 1, 1),
+		LightDirection = Vector3.new(-1, -1.4, -0.8),
+		Parent = option.main,
+	})
+	option.frame, option.outline = frame, outline
+	local world = library:Create("WorldModel", {Parent = frame})
+	local camera = library:Create("Camera", {FieldOfView = 35, Parent = frame})
+	frame.CurrentCamera = camera
+	option.hint = label({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, -24, 0, 40),
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextColor3 = PALETTE.textOff,
+		Text = option.placeholder or "Nothing to preview yet",
+		ZIndex = 2,
+		Parent = frame,
+	})
+	option.caption = label({
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 8, 1, -4),
+		Size = UDim2.new(1, -16, 0, 18),
+		TextSize = TEXT_SIZE - 2,
+		TextColor3 = PALETTE.textMuted,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Text = "",
+		ZIndex = 2,
+		Parent = frame,
+	})
+
+	local yaw, radius, lift, focus = 0.6, 8, 2, Vector3.zero
+	local function aim()
+		camera.CFrame = CFrame.lookAt(focus + Vector3.new(math.sin(yaw) * radius, lift, math.cos(yaw) * radius), focus)
+	end
+	aim()
+	local dragging, lastX = false, 0
+	frame.InputBegan:Connect(function(input)
+		if isClick(input) then
+			dragging, lastX = true, input.Position.X
+			fadeColor(outline, "Color", library:GetAccent(), 0.1)
+		end
+	end)
+	library:AddConnection(inputService.InputChanged, function(input)
+		if dragging and isDrag(input) then
+			yaw -= (input.Position.X - lastX) * 0.012
+			lastX = input.Position.X
+			aim()
+		end
+	end)
+	library:AddConnection(inputService.InputEnded, function(input)
+		if dragging and isClick(input) then
+			dragging = false
+			fadeColor(outline, "Color", PALETTE.controlStroke, 0.15)
+		end
+	end)
+	bindTooltip(option, frame)
+
+	local clone, source, track, animation
+	local function stopTrack()
+		if track then
+			pcall(track.Stop, track, 0)
+			track = nil
+		end
+	end
+
+	function option:Clear(text)
+		stopTrack()
+		if clone then
+			clone:Destroy()
+		end
+		clone, source = nil, nil
+		self.hint.Text = text or self.placeholder or "Nothing to preview yet"
+		self.hint.Visible = true
+	end
+
+	-- Returns true once the model is showing. The same model twice keeps the existing clone (and its framing).
+	function option:SetModel(model)
+		if model == source and clone and clone.Parent then
+			return true
+		end
+		self:Clear()
+		if typeof(model) ~= "Instance" or not model.Parent then
+			self.hint.Text = "That model is gone"
+			return false
+		end
+		local was = model.Archivable
+		local ok, copy = pcall(function()
+			model.Archivable = true -- Clone() returns nil for non-archivable models
+			return model:Clone()
+		end)
+		pcall(function() model.Archivable = was end)
+		if not (ok and copy) then
+			self.hint.Text = "Couldn't copy that model"
+			return false
+		end
+		for _, item in ipairs(copy:GetDescendants()) do
+			if item:IsA("LuaSourceContainer") or item:IsA("Sound") or item:IsA("BillboardGui") or item:IsA("SurfaceGui") then
+				item:Destroy()
+			elseif item:IsA("BasePart") then
+				item.Anchored, item.CanCollide = false, false
+			end
+		end
+		local root = copy.PrimaryPart or copy:FindFirstChild("HumanoidRootPart") or copy:FindFirstChildWhichIsA("BasePart", true)
+		if root then
+			root.Anchored = true
+		end
+		copy:PivotTo(CFrame.new())
+		copy.Parent = world
+		local box, size = copy:GetBoundingBox()
+		focus = box.Position
+		radius = math.max(size.X, size.Y, size.Z) * 1.4 + 2
+		lift = size.Y * 0.2
+		aim()
+		clone, source = copy, model
+		self.hint.Visible = false
+		return true
+	end
+
+	-- Loops the animation on the shown model; returns the track, or nil when there is nothing to play it on.
+	function option:Play(animationId)
+		stopTrack()
+		if not clone then
+			return nil
+		end
+		local animator = clone:FindFirstChildWhichIsA("Animator", true)
+		if not animator then
+			local host = clone:FindFirstChildWhichIsA("Humanoid", true) or clone:FindFirstChildWhichIsA("AnimationController", true)
+			if not host then
+				return nil
+			end
+			animator = library:Create("Animator", {Parent = host})
+		end
+		for _, playing in ipairs(animator:GetPlayingAnimationTracks()) do
+			pcall(playing.Stop, playing, 0)
+		end
+		if animation then
+			animation:Destroy()
+		end
+		animation = library:Create("Animation", {AnimationId = tostring(animationId)})
+		local ok, loaded = pcall(animator.LoadAnimation, animator, animation)
+		if not ok or not loaded then
+			return nil
+		end
+		loaded.Looped = true
+		loaded:Play(0)
+		track = loaded
+		return loaded
+	end
+
+	function option:SetCaption(text)
+		self.caption.Text = tostring(text or "")
+	end
 end
 
 library.createToggle = function(option, parent)
@@ -2341,6 +2516,14 @@ function library:AddTab(title, pos)
 
 			function section:AddDivider(text)
 				return register(self, {text = text}, "divider", library.createDivider, false)
+			end
+
+			-- option: text (title, or "nil" for none), height (px, default 190), placeholder, tip.
+			-- Returns the viewport: SetModel(model), Play(animationId), SetCaption(text), Clear(hint).
+			function section:AddViewport(option)
+				option = prepare(option)
+				register(self, option, "viewport", library.createViewport, false)
+				return option
 			end
 
 			function section:AddToggle(option)
