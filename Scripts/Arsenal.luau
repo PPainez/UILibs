@@ -1,9 +1,21 @@
--- xanhub | Arsenal | Release 1.5.0
+-- xanhub | Arsenal | Release 1.6.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
 -- Health lives in player.NRPBS.Health; dead players stay in workspace with Health <= 0.
 -- Triggerbot uses the executor's OS-level mouse1press, never VirtualInputManager.
+-- Arsenal's own Input/NewMouse modules read every click and wheel tick straight from UserInputService
+-- and never check whether a GUI took it, so menu clicks fired the gun and scrolling switched weapons.
+-- Listeners that exist before XHlib loads belong to the game and Roblox; they are paused (client side
+-- only, nothing is sent anywhere) while the menu is open. InputEnded stays live so no button sticks down.
+local gameInput = {}
+pcall(function()
+	local uis = game:GetService("UserInputService")
+	for _, signal in ipairs({uis.InputBegan, uis.InputChanged}) do
+		for _, c in ipairs(getconnections(signal)) do table.insert(gameInput, c) end
+	end
+end)
+
 local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/PPainez/UILibs/f692e951a8b78a1f09b46a268c26bc6b1de4665a/XHlib.lua"))()
 library:SetTitle("Arsenal")
 -- Configs and autoload live in workspace/XHlib/Arsenal instead of the shared xanhub_configs folder.
@@ -96,10 +108,10 @@ end
 
 local images = ReplicatedStorage.ItemData.Images
 local shops = {
-	skin = {kind = "skin", flag = "Weapon Skin", search = "Skin Search", rarityFlag = "Skin Rarity", noun = "skin",
+	skin = {kind = "skin", flag = "Weapon Skin",
 		catalog = buildCatalog(ReplicatedStorage.Skins:GetChildren(), "WeaponSkins", images:FindFirstChild("WeaponSkins")),
 		cards = {}},
-	knife = {kind = "knife", flag = "Knife", search = "Knife Search", rarityFlag = "Knife Rarity", noun = "knife",
+	knife = {kind = "knife", flag = "Knife",
 		catalog = buildCatalog(knifeItems, "Melees", images:FindFirstChild("Melees")),
 		cards = {}},
 }
@@ -230,14 +242,22 @@ do
 	loadout:AddToggle({text = "Sleeve Changer", tip = "Only you see it. Switch weapons or respawn to apply"})
 	loadout:AddList({text = "Sleeves", values = names(ReplicatedStorage.Viewmodels.Arms)})
 
-	-- Each grid section: search, rarity filter, a placeholder row the grid replaces after Init, and a
-	-- hidden field holding the pick so configs save and restore it like any other control.
-	for _, info in ipairs({{shops.skin, "Weapon Skins"}, {shops.knife, "Knives"}}) do
-		local shop, title = info[1], info[2]
-		local browse = sr:AddSection(title)
-		browse:AddBox({text = "Search", flag = shop.search, tip = "Filters by name; press Enter"})
-		browse:AddList({text = "Rarity", flag = shop.rarityFlag, values = rarityFilter(shop)})
-		shop.slot = browse:AddLabel(" ")
+	-- One inventory section with a category switch, sized to fit the column so only the card grid
+	-- scrolls (two stacked grids inside a scrolling column fought over the mouse wheel).
+	-- The placeholder row is replaced by the grids after Init; the hidden fields hold each pick so
+	-- configs save and restore it like any other control.
+	local browse = sr:AddSection("Inventory")
+	browse:AddList({text = "Category", flag = "Inventory Category", values = {"Weapon Skins", "Knives"}})
+	browse:AddBox({text = "Search", flag = "Inventory Search", tip = "Filters by name; press Enter"})
+	local rarities, seen = {"All"}, {}
+	for _, shop in ipairs({shops.skin, shops.knife}) do
+		for _, r in ipairs(rarityFilter(shop)) do
+			if r ~= "All" and not seen[r] then seen[r] = true table.insert(rarities, r) end
+		end
+	end
+	browse:AddList({text = "Rarity", flag = "Inventory Rarity", values = rarities})
+	shops.skin.slot = browse:AddLabel(" ")
+	for _, shop in ipairs({shops.skin, shops.knife}) do
 		shop.saved = browse:AddBox({text = shop.flag, flag = shop.flag})
 	end
 
@@ -933,7 +953,7 @@ local function selectCard(shop, entry)
 end
 
 local function buildGrid(shop, height, current)
-	local slot = shop.slot and shop.slot.main
+	local slot = shops.skin.slot and shops.skin.slot.main
 	if not slot or not slot.Parent then return end
 	local grid = Instance.new("ScrollingFrame")
 	grid.Name = shop.kind == "skin" and "SkinGrid" or "KnifeGrid"
@@ -941,15 +961,21 @@ local function buildGrid(shop, height, current)
 	grid.Size = UDim2.new(1, -12, 0, height)
 	grid.BackgroundTransparency = 1
 	grid.BorderSizePixel = 0
-	grid.ScrollBarThickness = 3
+	grid.ScrollBarThickness = 6
+	grid.ScrollBarImageColor3 = CARD_STROKE
 	grid.ScrollingDirection = Enum.ScrollingDirection.Y
-	grid.CanvasSize = UDim2.new()
-	grid.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	grid.ElasticBehavior = Enum.ElasticBehavior.Never
+	grid.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
 	local layout = Instance.new("UIGridLayout")
 	layout.CellSize = UDim2.new(0.5, -4, 0, 104)
 	layout.CellPadding = UDim2.fromOffset(4, 4)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = grid
+	-- Explicit canvas: AutomaticCanvasSize under-measures grid layouts, which cut off the last rows.
+	local function fitCanvas()
+		grid.CanvasSize = UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + 8)
+	end
+	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fitCanvas)
 	local pad = Instance.new("UIPadding")
 	pad.PaddingTop, pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 2), UDim.new(0, 2), UDim.new(0, 6)
 	pad.Parent = grid
@@ -1003,7 +1029,9 @@ local function buildGrid(shop, height, current)
 		card.Parent = grid
 		shop.cards[entry] = {card = card, stroke = stroke}
 	end
+	grid.Visible = shop.kind == "skin"
 	grid.Parent = slot.Parent
+	fitCanvas()
 	slot.Visible = false
 	if shop.saved and shop.saved.main then shop.saved.main.Visible = false end
 	shop.grid = grid
@@ -1018,15 +1046,23 @@ end
 
 local function buildGrids()
 	local equipped = LocalPlayer:FindFirstChild("Equipped")
-	buildGrid(shops.skin, 330, equipped and string.split(equipped.Value, "_")[1])
-	buildGrid(shops.knife, 330, realKnife())
+	buildGrid(shops.skin, 350, equipped and string.split(equipped.Value, "_")[1])
+	buildGrid(shops.knife, 350, realKnife())
 end
 
 local function filterGrid()
+	local category = flags["Inventory Category"] == "Knives" and shops.knife or shops.skin
 	for _, shop in pairs(shops) do
 		if shop.grid then
-			local search = tostring(flags[shop.search] or ""):lower()
-			local rarity = flags[shop.rarityFlag] or "All"
+			shop.grid.Visible = shop == category
+			if shop == category and shop.shownBefore ~= true then
+				-- Switching category also switches the preview to that category's pick.
+				shops.skin.shownBefore, shops.knife.shownBefore = false, false
+				shop.shownBefore = true
+				preview.focus = shop
+			end
+			local search = tostring(flags["Inventory Search"] or ""):lower()
+			local rarity = flags["Inventory Rarity"] or "All"
 			local key = search .. "|" .. rarity
 			if key ~= shop.filterKey then
 				shop.filterKey = key
@@ -1039,7 +1075,17 @@ local function filterGrid()
 	end
 end
 
+local inputBlocked = false
+local function blockGameInput(on)
+	if on == inputBlocked then return end
+	inputBlocked = on
+	for _, c in ipairs(gameInput) do
+		pcall(on and c.Disable or c.Enable, c)
+	end
+end
+
 local function updateSkinMenu(dt)
+	blockGameInput(library.open == true and not unloaded)
 	for _, shop in pairs(shops) do
 		-- A loaded config wrote a different pick into the hidden field: select its card.
 		local want = picked(shop)
@@ -1119,6 +1165,7 @@ end)
 
 library:AddCleanup(function()
 	unloaded = true
+	pcall(blockGameInput, false)
 	for _, c in ipairs(connections) do c:Disconnect() end
 	RunService:UnbindFromRenderStep("XHAsAim")
 	RunService:UnbindFromRenderStep("XHAsDraw")
