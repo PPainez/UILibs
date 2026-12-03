@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.1.0
+-- xanhub | Arsenal | Release 1.2.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -44,13 +44,15 @@ local function isEnemy(player)
 end
 
 local espToggle
+local binds = {}
 do
 	local combat = library:AddTab("Combat")
 	local left, right = combat:AddColumn(), combat:AddColumn()
 
 	local aim = left:AddSection("Aimbot")
 	aim:AddToggle({text = "Aimbot", tip = "Turns your view toward the target"})
-	aim:AddBind({text = "Aimbot Key", key = Enum.UserInputType.MouseButton2, mode = "hold"})
+	table.insert(binds, aim:AddBind({text = "Aimbot Key", key = Enum.UserInputType.MouseButton2, mode = "hold",
+		tip = "Side buttons need side-buttons.ahk running; they show as M4/M5"}))
 	aim:AddList({text = "Activation", values = {"Hold Key", "Always"}, tip = "Always tracks whenever a target is in the circle"})
 	aim:AddList({text = "Aim Part", values = {"Head", "UpperTorso", "Closest", "Mixed"}, tip = "Mixed rolls head or body once per target using Head Chance"})
 	aim:AddSlider({text = "Head Chance", min = 0, max = 100, value = 60, suffix = "%", tip = "Only used by Mixed"})
@@ -88,9 +90,9 @@ do
 	local vl, vr = visuals:AddColumn(), visuals:AddColumn()
 	local esp = vl:AddSection("Players")
 	espToggle = esp:AddToggle({text = "Enabled", flag = "ESP Enabled"})
-	esp:AddBind({text = "ESP Key", mode = "toggle", callback = function()
+	table.insert(binds, esp:AddBind({text = "ESP Key", mode = "toggle", callback = function()
 		espToggle:SetState(not flags["ESP Enabled"])
-	end})
+	end}))
 	esp:AddToggle({text = "Outline", state = true, tip = "See-through highlight on the whole body"})
 	esp:AddToggle({text = "Boxes"})
 	esp:AddToggle({text = "Health Bars", state = true})
@@ -559,6 +561,18 @@ connect(Players.PlayerRemoving, function(player)
 end)
 
 library:Init()
+
+-- Roblox never sees mouse buttons 4/5; side-buttons.ahk sends F13/F14 for them while Roblox is
+-- focused. Init defines SetKey, so the label swap wraps it afterwards.
+local SIDE_LABEL = {F13 = "[M4]", F14 = "[M5]"}
+for _, bind in ipairs(binds) do
+	local setKey = bind.SetKey
+	function bind:SetKey(key)
+		setKey(self, key)
+		if SIDE_LABEL[self.key] and self.bindinput then self.bindinput.Text = SIDE_LABEL[self.key] end
+	end
+	bind:SetKey()
+end
 
 -- Every frame callback is pcall'd: an uncaught error from injected code must never surface.
 -- Right after the game's own aim-assist apply step (Camera + 1).
