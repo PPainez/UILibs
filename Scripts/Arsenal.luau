@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.8.0
+-- xanhub | Arsenal | Release 1.9.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -275,9 +275,49 @@ do
 		shop.saved = browse:AddBox({text = shop.flag, flag = shop.flag})
 	end
 
-	local world = library:AddTab("World"):AddColumn():AddSection("Lighting")
+	local worldTab = library:AddTab("World")
+	local wl, wr = worldTab:AddColumn(), worldTab:AddColumn()
+	local world = wl:AddSection("Lighting")
 	world:AddToggle({text = "Fullbright"})
 	world:AddToggle({text = "No Fog"})
+	world:AddToggle({text = "Time Of Day", tip = "Locks the clock; Day Cycle overrides it"})
+	world:AddSlider({text = "Clock Time", min = 0, max = 24, value = 0, float = 0.1, suffix = " h"})
+	world:AddToggle({text = "Day Cycle", tip = "Runs the sun and moon around the sky"})
+	world:AddSlider({text = "Cycle Speed", min = 0.05, max = 3, value = 0.4, float = 0.05, suffix = " h/s"})
+
+	local grade = wl:AddSection("Color Grading")
+	local gradeToggle = grade:AddToggle({text = "Color Grading", tip = "Tints and grades the whole screen"})
+	gradeToggle:AddColor({text = "World Tint", color = Color3.fromRGB(255, 210, 255)})
+	grade:AddSlider({text = "Saturation", min = -1, max = 2, value = 0.3, float = 0.05})
+	grade:AddSlider({text = "Contrast", min = -1, max = 1, value = 0.15, float = 0.05})
+	grade:AddSlider({text = "Exposure", min = -1, max = 1, value = 0, float = 0.05})
+	grade:AddToggle({text = "Rainbow World", tip = "Cycles the tint through every color"})
+	grade:AddSlider({text = "Rainbow World Speed", min = 0.02, max = 1, value = 0.1, float = 0.02, suffix = " /s"})
+
+	local fx = wl:AddSection("Effects")
+	fx:AddToggle({text = "Bloom"})
+	fx:AddSlider({text = "Bloom Intensity", min = 0, max = 3, value = 1, float = 0.05})
+	fx:AddSlider({text = "Bloom Size", min = 0, max = 56, value = 24})
+	fx:AddSlider({text = "Bloom Threshold", min = 0, max = 3, value = 0.9, float = 0.05, tip = "Lower makes more things glow"})
+	fx:AddToggle({text = "Sun Rays"})
+	fx:AddSlider({text = "Sun Rays Intensity", min = 0, max = 1, value = 0.25, float = 0.01})
+	fx:AddToggle({text = "Blur"})
+	fx:AddSlider({text = "Blur Size", min = 0, max = 24, value = 4})
+
+	local skySec = wr:AddSection("Sky")
+	skySec:AddToggle({text = "Sky Preset", flag = "Sky Preset On", tip = "Colors the sky and horizon haze, sets the time of day"})
+	skySec:AddList({text = "Preset", flag = "Sky Preset", values = {"Synthwave", "Sunset", "Blood Moon", "Arctic", "Toxic", "Dreamy", "Void"}})
+	skySec:AddToggle({text = "Rainbow Sky", tip = "Cycles the haze color"})
+	skySec:AddBox({text = "Skybox ID", tip = "A decal/texture asset id put on all six faces. Empty keeps the map's sky"})
+	skySec:AddToggle({text = "Spin Sky", tip = "Turns the skybox slowly"})
+	skySec:AddSlider({text = "Spin Speed", min = 0.5, max = 30, value = 3, float = 0.5, suffix = " deg/s"})
+	skySec:AddToggle({text = "Hide Sun & Moon"})
+	skySec:AddSlider({text = "Stars", min = 0, max = 5000, value = 3000, tip = "Shown at night"})
+
+	local amb = wr:AddSection("Ambience")
+	amb:AddToggle({text = "Particles", flag = "Ambient Particles", tip = "Weather around you; only you see it"})
+	amb:AddList({text = "Particle Type", values = {"Snow", "Rain", "Fireflies", "Embers", "Sakura"}})
+	amb:AddSlider({text = "Particle Amount", min = 0.1, max = 3, value = 1, float = 0.1, suffix = "x"})
 end
 
 local container = Instance.new("Folder")
@@ -760,6 +800,145 @@ local function updateWorld()
 	if atmosphere then override("Density", atmosphere, "Density", noFog, 0) end
 end
 
+-- World vibes: our own Lighting effects (made while on, destroyed when off), skybox/atmosphere/clock
+-- overrides through override() so the map's values come back, and a weather emitter over the camera.
+local SKY_PRESETS = {
+	Synthwave = {clock = 0, color = Color3.fromRGB(255, 70, 200), decay = Color3.fromRGB(70, 20, 160), density = 0.35, haze = 2.6, glare = 1.2, offset = 0.1, ambient = Color3.fromRGB(110, 50, 150)},
+	Sunset = {clock = 17.7, color = Color3.fromRGB(255, 165, 110), decay = Color3.fromRGB(255, 80, 60), density = 0.3, haze = 2, glare = 2, offset = 0.2, ambient = Color3.fromRGB(150, 90, 70)},
+	["Blood Moon"] = {clock = 0, color = Color3.fromRGB(210, 30, 30), decay = Color3.fromRGB(60, 0, 0), density = 0.4, haze = 2.2, glare = 0.5, offset = 0, ambient = Color3.fromRGB(120, 20, 20)},
+	Arctic = {clock = 10, color = Color3.fromRGB(200, 232, 255), decay = Color3.fromRGB(120, 170, 225), density = 0.35, haze = 1.6, glare = 0.3, offset = 0.1, ambient = Color3.fromRGB(150, 170, 200)},
+	Toxic = {clock = 20, color = Color3.fromRGB(120, 255, 80), decay = Color3.fromRGB(20, 80, 20), density = 0.4, haze = 2.5, glare = 0.8, offset = 0.05, ambient = Color3.fromRGB(60, 120, 40)},
+	Dreamy = {clock = 6.5, color = Color3.fromRGB(255, 200, 240), decay = Color3.fromRGB(150, 200, 255), density = 0.3, haze = 3, glare = 1.5, offset = 0.25, ambient = Color3.fromRGB(170, 150, 190)},
+	Void = {clock = 0, color = Color3.fromRGB(10, 10, 20), decay = Color3.fromRGB(0, 0, 0), density = 0.5, haze = 0, glare = 0, offset = 0, ambient = Color3.fromRGB(40, 40, 60)},
+}
+local PARTICLES = {
+	Snow = {color = Color3.fromRGB(255, 255, 255), size = 0.25, speed = NumberRange.new(4, 8), rate = 150, life = 9, spread = 35, light = 0.3},
+	Rain = {color = Color3.fromRGB(170, 200, 255), size = 0.08, speed = NumberRange.new(70, 90), rate = 450, life = 1.3, spread = 4, light = 0.2, squash = 4},
+	Fireflies = {color = Color3.fromRGB(200, 255, 90), size = 0.3, speed = NumberRange.new(0.5, 2), rate = 70, life = 6, spread = 180, light = 1, low = true},
+	Embers = {color = Color3.fromRGB(255, 120, 40), size = 0.18, speed = NumberRange.new(1, 3), rate = 90, life = 5, spread = 60, light = 1, low = true, rise = 5},
+	Sakura = {color = Color3.fromRGB(255, 170, 210), size = 0.3, speed = NumberRange.new(3, 6), rate = 80, life = 9, spread = 50, light = 0.1, spin = true},
+}
+local owned = {}
+local function own(class, name, parent, active)
+	local inst = owned[name]
+	if active then
+		if not (inst and inst.Parent) then
+			inst = Instance.new(class)
+			inst.Name = name
+			inst.Parent = parent
+			owned[name] = inst
+		end
+		return inst
+	elseif inst then
+		inst:Destroy()
+		owned[name] = nil
+	end
+end
+
+local vibe = {spin = 0, clock = nil, particle = nil}
+local function updateVibes(dt)
+	local on = function(flag) return not unloaded and flags[flag] == true end
+	local hue = os.clock()
+
+	-- color grading
+	local cc = own("ColorCorrectionEffect", "XHGrade", Lighting, on("Color Grading") or on("Rainbow World"))
+	if cc then
+		cc.TintColor = on("Rainbow World") and Color3.fromHSV((hue * (flags["Rainbow World Speed"] or 0.1)) % 1, 0.35, 1)
+			or (on("Color Grading") and flags["World Tint"]) or Color3.new(1, 1, 1)
+		cc.Saturation = flags["Saturation"] or 0
+		cc.Contrast = flags["Contrast"] or 0
+		cc.Brightness = flags["Exposure"] or 0
+	end
+	local bloom = own("BloomEffect", "XHBloom", Lighting, on("Bloom"))
+	if bloom then
+		bloom.Intensity, bloom.Size, bloom.Threshold = flags["Bloom Intensity"] or 1, flags["Bloom Size"] or 24, flags["Bloom Threshold"] or 0.9
+	end
+	local rays = own("SunRaysEffect", "XHRays", Lighting, on("Sun Rays"))
+	if rays then rays.Intensity, rays.Spread = flags["Sun Rays Intensity"] or 0.25, 1 end
+	local blur = own("BlurEffect", "XHBlur", Lighting, on("Blur"))
+	if blur then blur.Size = flags["Blur Size"] or 4 end
+
+	-- sky preset: our Atmosphere when the map has none, else the map's own one overridden
+	local preset = on("Sky Preset On") and SKY_PRESETS[flags["Sky Preset"]]
+	local skyColored = preset or on("Rainbow Sky")
+	local mapAtmo = Lighting:FindFirstChildOfClass("Atmosphere")
+	if mapAtmo == owned.XHAtmo then mapAtmo = nil end
+	local atmo = mapAtmo or own("Atmosphere", "XHAtmo", Lighting, skyColored)
+	if not skyColored then own("Atmosphere", "XHAtmo", Lighting, false) end
+	if atmo then
+		local base = preset or SKY_PRESETS.Synthwave
+		local color = on("Rainbow Sky") and Color3.fromHSV((hue * 0.08) % 1, 0.75, 1) or base.color
+		local decay = on("Rainbow Sky") and Color3.fromHSV((hue * 0.08 + 0.15) % 1, 0.8, 0.6) or base.decay
+		for prop, value in pairs({Color = color, Decay = decay, Density = base.density, Haze = base.haze, Glare = base.glare, Offset = base.offset}) do
+			override("Atmo" .. prop, atmo, prop, skyColored and true or false, value)
+		end
+	else
+		-- our Atmosphere is gone with its values; forget them so the next one saves fresh originals
+		for _, prop in ipairs({"Color", "Decay", "Density", "Haze", "Glare", "Offset"}) do saved["Atmo" .. prop] = nil end
+	end
+	override("SkyAmbient", Lighting, "OutdoorAmbient", preset and not on("Fullbright"), preset and preset.ambient)
+
+	-- clock: day cycle, else fixed time, else the preset's time
+	local clock
+	if on("Day Cycle") then
+		vibe.clock = ((vibe.clock or Lighting.ClockTime) + dt * (flags["Cycle Speed"] or 0.4)) % 24
+		clock = vibe.clock
+	else
+		vibe.clock = nil
+		clock = on("Time Of Day") and (flags["Clock Time"] or 0) or (preset and preset.clock)
+	end
+	override("ClockTime", Lighting, "ClockTime", clock ~= nil, clock)
+
+	-- skybox: custom texture, spin, stars, celestial bodies
+	local id = tostring(flags["Skybox ID"] or ""):match("%d+")
+	local wantSky = id or on("Spin Sky") or on("Hide Sun & Moon") or skyColored
+	local sky = Lighting:FindFirstChildOfClass("Sky") or own("Sky", "XHSky", Lighting, wantSky and true or false)
+	if sky then
+		for _, face in ipairs({"SkyboxBk", "SkyboxDn", "SkyboxFt", "SkyboxLf", "SkyboxRt", "SkyboxUp"}) do
+			override("Sky" .. face, sky, face, id ~= nil, id and ("rbxassetid://" .. id))
+		end
+		if on("Spin Sky") then vibe.spin = (vibe.spin + dt * (flags["Spin Speed"] or 3)) % 360 end
+		pcall(override, "SkySpin", sky, "SkyboxOrientation", on("Spin Sky"), Vector3.new(0, vibe.spin, 0))
+		override("SkyBodies", sky, "CelestialBodiesShown", on("Hide Sun & Moon"), false)
+		override("SkyStars", sky, "StarCount", skyColored and true or false, flags["Stars"] or 3000)
+	end
+	if not wantSky then own("Sky", "XHSky", Lighting, false) end
+
+	-- weather: an invisible, unqueryable part over (or around) the camera
+	local kind = on("Ambient Particles") and PARTICLES[flags["Particle Type"]]
+	local part = own("Part", "XHAmbience", workspace.CurrentCamera, kind and true or false)
+	if part then
+		local emitter = part:FindFirstChild("Emitter")
+		if not emitter then
+			part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
+			part.Transparency, part.Size = 1, Vector3.new(90, 1, 90)
+			emitter = Instance.new("ParticleEmitter")
+			emitter.Name = "Emitter"
+			emitter.Parent = part
+		end
+		if vibe.particle ~= flags["Particle Type"] then
+			vibe.particle = flags["Particle Type"]
+			emitter.Color = ColorSequence.new(kind.color)
+			emitter.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, kind.size), NumberSequenceKeypoint.new(1, kind.size * 0.6)})
+			emitter.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.1), NumberSequenceKeypoint.new(0.85, 0.2), NumberSequenceKeypoint.new(1, 1)})
+			emitter.Speed, emitter.Lifetime = kind.speed, NumberRange.new(kind.life * 0.7, kind.life)
+			emitter.SpreadAngle = Vector2.new(kind.spread, kind.spread)
+			emitter.LightEmission, emitter.LightInfluence = kind.light, 1 - kind.light
+			emitter.EmissionDirection = kind.rise and Enum.NormalId.Top or Enum.NormalId.Bottom
+			emitter.Acceleration = Vector3.new(0, kind.rise or 0, 0)
+			emitter.Rotation = NumberRange.new(0, 360)
+			emitter.RotSpeed = kind.spin and NumberRange.new(-90, 90) or NumberRange.new(0, 0)
+			emitter.Orientation = kind.squash and Enum.ParticleOrientation.VelocityParallel or Enum.ParticleOrientation.FacingCamera
+			pcall(function() emitter.Squash = NumberSequence.new(kind.squash or 0) end)
+		end
+		emitter.Rate = kind.rate * (flags["Particle Amount"] or 1)
+		local cam = workspace.CurrentCamera.CFrame.Position
+		part.CFrame = CFrame.new(cam + Vector3.new(0, kind.low and -2 or 30, 0))
+	else
+		vibe.particle = nil
+	end
+end
+
 -- Holds a player value at the chosen cosmetic while its toggle is on (the server rewrites these on
 -- respawn and loadout changes), and puts back what the server had once it is off.
 local originals = {}
@@ -998,6 +1177,56 @@ local function updateSkinHue()
 	end
 end
 
+-- makearms/colorarm: regular (not thin) arms get your skin tone, team-colorable parts your team color.
+local function colorSleeves(arms, thin)
+	local body = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Body Colors")
+	if not thin and not arms:FindFirstChild("IgnoreColorPass") and body then
+		for _, side in ipairs({"Right Arm", "Left Arm"}) do
+			if arms:FindFirstChild(side) then arms[side].Color = body.HeadColor3 end
+		end
+	end
+	for _, d in ipairs(arms:GetDescendants()) do
+		if d:IsA("BasePart") and (d:FindFirstChild("Colorable") or d.BrickColor == BrickColor.new("Hot pink")
+			or d.BrickColor == BrickColor.new("Bright red")) and not d:FindFirstChild("NoColor") then
+			d.Color = teamColor()
+		elseif d.Name == "teamoverlay" and d:IsA("Decal") then
+			d.Color3 = teamColor()
+		end
+	end
+end
+
+-- Card picture for a sleeve: the arm model itself in a small 3D view, seen side-on along its length.
+local function sleeveThumb(holder, name)
+	local source = ReplicatedStorage.Viewmodels.Arms:FindFirstChild(name)
+	if not source then return end
+	local view = Instance.new("ViewportFrame")
+	view.Name = "Thumb"
+	view.BackgroundTransparency = 1
+	view.Size = UDim2.fromScale(1, 1)
+	view.Ambient = Color3.fromRGB(170, 170, 180)
+	view.LightColor = Color3.fromRGB(255, 255, 255)
+	view.LightDirection = Vector3.new(-1, -1, -1)
+	local model = source:Clone()
+	local right = model:FindFirstChild("Right Arm")
+	colorSleeves(model, right and right.Size.X < 1 and right.Size.Y < 1 and right.Size.Z > 4)
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("LuaSourceContainer") or d:IsA("Sound") then d:Destroy() end
+	end
+	model.Parent = view
+	local box, size = model:GetBoundingBox()
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 35
+	-- look across the longest side so the whole sleeve fits
+	local across = size.Z >= size.X and box.RightVector or box.LookVector
+	local reach = math.max(size.X, size.Y, size.Z)
+	local dist = reach / (2 * math.tan(math.rad(cam.FieldOfView / 2))) * 0.9 + reach * 0.4
+	cam.CFrame = CFrame.lookAt(box.Position + (across + box.UpVector * 0.35).Unit * dist, box.Position)
+	cam.Parent = view
+	view.CurrentCamera = cam
+	view.Parent = holder
+	return view
+end
+
 -- Puts a sleeve model on a viewmodel rig's arms, the way the game's makearms does: thin long arm models
 -- get a -90 X turn, regular ones -90 Y / 90 Z, welded at the game's default offsets.
 local function attachSleeves(rig, sleeveName)
@@ -1027,20 +1256,8 @@ local function attachSleeves(rig, sleeveName)
 	elseif left then
 		left:Destroy()
 	end
-	-- makearms paints regular (not thin) arms with your skin tone; the viewmodel then hides its own right arm.
-	local body = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Body Colors")
-	if not thin and not arms:FindFirstChild("IgnoreColorPass") and body then
-		right.Color = body.HeadColor3
-		if left and left.Parent then left.Color = body.HeadColor3 end
-	end
-	for _, d in ipairs(arms:GetDescendants()) do
-		if d:IsA("BasePart") and (d:FindFirstChild("Colorable") or d.BrickColor == BrickColor.new("Hot pink")
-			or d.BrickColor == BrickColor.new("Bright red")) and not d:FindFirstChild("NoColor") then
-			d.Color = teamColor()
-		elseif d.Name == "teamoverlay" and d:IsA("Decal") then
-			d.Color3 = teamColor()
-		end
-	end
+	colorSleeves(arms, thin)
+	-- the viewmodel hides its own right arm once the sleeves are on
 	rig["Right Arm"].Transparency = 1
 	arms.Name = "CSSArms"
 	arms.Parent = rig
@@ -1195,7 +1412,7 @@ local function buildGrid(shop, height, current)
 		img.Position = UDim2.fromOffset(4, 4)
 		img.Size = UDim2.new(1, -8, 0, 68)
 		img.ScaleType = Enum.ScaleType.Fit
-		img.Image = entry.image
+		img.Image = shop.kind == "sleeve" and "" or entry.image
 		img.Parent = card
 		local name = Instance.new("TextLabel")
 		name.BackgroundTransparency = 1
@@ -1220,7 +1437,30 @@ local function buildGrid(shop, height, current)
 			pcall(library.PlaySound, library, "click")
 		end)
 		card.Parent = grid
-		shop.cards[entry] = {card = card, stroke = stroke}
+		shop.cards[entry] = {card = card, stroke = stroke, img = img}
+	end
+	-- 3D thumbs are made for cards within a screen of the visible rows and dropped further out,
+	-- so a few dozen viewports exist at once instead of 500.
+	if shop.kind == "sleeve" then
+		local acc = 0
+		connect(RunService.RenderStepped, function(dt)
+			acc += dt
+			if acc < 0.1 or not (grid.Visible and library.open) then return end
+			acc = 0
+			local top, bottom = grid.AbsolutePosition.Y, grid.AbsolutePosition.Y + grid.AbsoluteSize.Y
+			local built = 0
+			for entry, info in pairs(shop.cards) do
+				local y = info.card.AbsolutePosition.Y
+				local near = info.card.Visible and y > top - grid.AbsoluteSize.Y and y < bottom + grid.AbsoluteSize.Y
+				local thumb = info.img:FindFirstChild("Thumb")
+				if near and not thumb and built < 6 then
+					built += 1
+					pcall(sleeveThumb, info.img, entry.name)
+				elseif not near and thumb then
+					thumb:Destroy()
+				end
+			end
+		end)
 	end
 	grid.Visible = shop.kind == "skin"
 	grid.Parent = slot.Parent
@@ -1344,6 +1584,7 @@ local espAcc, slowAcc = 0, 0
 connect(RunService.RenderStepped, function(dt)
 	espAcc += dt
 	pcall(updateSkinMenu, dt)
+	pcall(updateVibes, dt)
 	slowAcc += dt
 	if espAcc >= 1 / 30 then
 		espAcc = 0
@@ -1367,6 +1608,7 @@ library:AddCleanup(function()
 	RunService:UnbindFromRenderStep("XHAsDraw")
 	pcall(releaseTrigger)
 	pcall(updateWorld)
+	pcall(updateVibes, 0)
 	pcall(updateSkins)
 	pcall(fixKnifePart)
 	pcall(updateEffectColor)
