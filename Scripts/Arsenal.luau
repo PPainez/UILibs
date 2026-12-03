@@ -1,0 +1,605 @@
+-- xanhub | Arsenal | Release 1.1.0
+-- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
+-- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
+-- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
+-- Health lives in player.NRPBS.Health; dead players stay in workspace with Health <= 0.
+-- Triggerbot uses the executor's OS-level mouse1press, never VirtualInputManager.
+local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/PPainez/UILibs/f692e951a8b78a1f09b46a268c26bc6b1de4665a/XHlib.lua"))()
+library:SetTitle("Arsenal")
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+local LocalPlayer = Players.LocalPlayer
+local flags = library.flags
+
+local state = {target = nil, lock = nil, rolls = {}, baseFov = 0, trigger = {since = nil, down = false, lastTap = 0}}
+
+local connections = {}
+local function connect(signal, fn)
+	local c = signal:Connect(fn)
+	table.insert(connections, c)
+	return c
+end
+
+local function stat(player, name)
+	local n = player:FindFirstChild("NRPBS")
+	local v = n and n:FindFirstChild(name)
+	return v and v.Value
+end
+
+local function isAlive(player)
+	local char = player.Character
+	return char and char.Parent == workspace and char:FindFirstChild("HumanoidRootPart") ~= nil
+		and (stat(player, "Health") or 0) > 0
+end
+
+-- NoTeam is set by free-for-all modes; otherwise Team decides.
+local function isEnemy(player)
+	if not flags["Team Check"] then return true end
+	local noTeam = ReplicatedStorage:FindFirstChild("NoTeam")
+	return (noTeam and noTeam.Value) or LocalPlayer.Team == nil or player.Team ~= LocalPlayer.Team
+end
+
+local espToggle
+do
+	local combat = library:AddTab("Combat")
+	local left, right = combat:AddColumn(), combat:AddColumn()
+
+	local aim = left:AddSection("Aimbot")
+	aim:AddToggle({text = "Aimbot", tip = "Turns your view toward the target"})
+	aim:AddBind({text = "Aimbot Key", key = Enum.UserInputType.MouseButton2, mode = "hold"})
+	aim:AddList({text = "Activation", values = {"Hold Key", "Always"}, tip = "Always tracks whenever a target is in the circle"})
+	aim:AddList({text = "Aim Part", values = {"Head", "UpperTorso", "Closest", "Mixed"}, tip = "Mixed rolls head or body once per target using Head Chance"})
+	aim:AddSlider({text = "Head Chance", min = 0, max = 100, value = 60, suffix = "%", tip = "Only used by Mixed"})
+	aim:AddToggle({text = "Body Fallback", state = true, tip = "If the chosen part is hidden, aim at whatever body part is visible"})
+	aim:AddList({text = "Priority", values = {"Crosshair", "Distance", "Lowest Health"}, tip = "How a new target is picked inside the circle"})
+
+	local checks = left:AddSection("Checks")
+	checks:AddToggle({text = "Team Check", state = true, tip = "Ignore teammates (free-for-all is detected automatically)"})
+	checks:AddToggle({text = "Visible Check", state = true})
+	checks:AddToggle({text = "Ignore Spawn Shield", state = true, tip = "Skip players still inside their spawn force field"})
+	checks:AddSlider({text = "Max Distance", flag = "Aim Max Distance", min = 25, max = 2000, value = 800, suffix = " studs"})
+	checks:AddSlider({text = "Prediction", min = 0, max = 0.3, value = 0, float = 0.01, suffix = " s",
+		tip = "Arsenal counts hits where you see them; raise only for slow projectile weapons"})
+
+	local human = right:AddSection("Humanize")
+	human:AddSlider({text = "Smoothing", min = 1, max = 20, value = 5, float = 0.5, tip = "1 snaps instantly; higher eases in slower"})
+	human:AddSlider({text = "Max Turn Speed", min = 30, max = 1500, value = 500, suffix = " deg/s", tip = "Caps how fast your view can swing, so no instant flicks"})
+	human:AddSlider({text = "Reaction Time", min = 0, max = 500, value = 120, suffix = " ms", tip = "Pause before tracking a new target, randomized a little each time"})
+	human:AddToggle({text = "Target Lock", state = true, tip = "Stay on the current target instead of switching to whoever is closest"})
+
+	local fov = right:AddSection("FOV")
+	fov:AddSlider({text = "FOV Radius", min = 20, max = 800, value = 120, suffix = " px"})
+	fov:AddToggle({text = "Scale With Zoom", state = true, tip = "Shrinks the circle's world size back to normal while scoped"})
+	fov:AddToggle({text = "Show FOV", state = true}):AddColor({text = "FOV Color", color = Color3.fromRGB(255, 255, 255)})
+	fov:AddToggle({text = "Target Line"})
+	fov:AddToggle({text = "Target Info", state = true, tip = "Name, health and distance of the current target under the circle"})
+
+	local trig = right:AddSection("Triggerbot")
+	trig:AddToggle({text = "Triggerbot", tip = "Fires when your crosshair is on an enemy"})
+	trig:AddList({text = "Trigger Activation", values = {"Always", "With Aim Key"}})
+	trig:AddList({text = "Fire Mode", values = {"Hold", "Tap"}, tip = "Hold suits automatics; Tap re-clicks for semi-autos"})
+	trig:AddSlider({text = "Trigger Delay", min = 0, max = 300, value = 60, suffix = " ms"})
+
+	local visuals = library:AddTab("Visuals")
+	local vl, vr = visuals:AddColumn(), visuals:AddColumn()
+	local esp = vl:AddSection("Players")
+	espToggle = esp:AddToggle({text = "Enabled", flag = "ESP Enabled"})
+	esp:AddBind({text = "ESP Key", mode = "toggle", callback = function()
+		espToggle:SetState(not flags["ESP Enabled"])
+	end})
+	esp:AddToggle({text = "Outline", state = true, tip = "See-through highlight on the whole body"})
+	esp:AddToggle({text = "Boxes"})
+	esp:AddToggle({text = "Health Bars", state = true})
+	esp:AddToggle({text = "Tracers"})
+	esp:AddList({text = "Tracer Origin", values = {"Bottom", "Center", "Top"}})
+	esp:AddToggle({text = "Hide Teammates", flag = "ESP Hide Team", state = true})
+	esp:AddSlider({text = "Max Distance", flag = "ESP Max Distance", min = 50, max = 3000, value = 1500, suffix = " studs"})
+	esp:AddSlider({text = "Fill Transparency", min = 0, max = 1, value = 0.8, float = 0.05})
+
+	local text = vr:AddSection("Text")
+	text:AddToggle({text = "Names", flag = "ESP Names", state = true})
+	text:AddToggle({text = "Health Text", state = true, tip = "Number beside the health bar"})
+	text:AddToggle({text = "Weapon", flag = "ESP Weapon", state = true})
+	text:AddToggle({text = "Distance", flag = "ESP Distance", state = true})
+	text:AddSlider({text = "Text Size", min = 10, max = 20, value = 13})
+
+	local colors = vr:AddSection("Colors")
+	colors:AddColor({text = "Enemy Color", color = Color3.fromRGB(235, 60, 60)})
+	colors:AddToggle({text = "Visibility Colors", state = true, tip = "Enemies in line of sight get their own color"})
+	colors:AddColor({text = "Visible Color", color = Color3.fromRGB(255, 150, 40)})
+	colors:AddColor({text = "Team Color", color = Color3.fromRGB(70, 160, 255)})
+	colors:AddColor({text = "Target Color", color = Color3.fromRGB(255, 255, 0), tip = "Current aimbot target"})
+
+	local world = library:AddTab("World"):AddColumn():AddSection("Lighting")
+	world:AddToggle({text = "Fullbright"})
+	world:AddToggle({text = "No Fog"})
+end
+
+local container = Instance.new("Folder")
+container.Name = "XHAsESP"
+container.Parent = (gethui and gethui()) or game:GetService("CoreGui")
+
+local FONT = Drawing.Fonts and Drawing.Fonts.Plex or 2
+
+local function newDrawing(kind, props)
+	local d = Drawing.new(kind)
+	for k, v in pairs(props) do d[k] = v end
+	return d
+end
+
+local function newText(center)
+	return newDrawing("Text", {Center = center, Outline = true, Font = FONT, Visible = false})
+end
+
+-- Drawing text width; some executors lack TextBounds, so estimate from the size.
+local function textWidth(t)
+	local ok, b = pcall(function() return t.TextBounds end)
+	return ok and b and b.X or #t.Text * t.Size * 0.5
+end
+
+local fovCircle = newDrawing("Circle", {Thickness = 1, NumSides = 64, Filled = false, Visible = false})
+local targetLine = newDrawing("Line", {Thickness = 1, Visible = false})
+local targetInfo = newText(true)
+
+local esp = {}
+
+local function makeEsp(player)
+	local hl = Instance.new("Highlight")
+	hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	hl.Parent = container
+	-- Drawing Transparency is opacity: 1 is solid.
+	local e = {
+		hl = hl,
+		box = newDrawing("Square", {Thickness = 1, Filled = false, Transparency = 0.8}),
+		boxOutline = newDrawing("Square", {Thickness = 3, Filled = false, Color = Color3.new(0, 0, 0), Transparency = 0.5}),
+		tracer = newDrawing("Line", {Thickness = 1, Transparency = 0.5}),
+		barBack = newDrawing("Square", {Filled = true, Color = Color3.new(0, 0, 0), Transparency = 0.6}),
+		bar = newDrawing("Square", {Filled = true, Transparency = 0.9}),
+		name = newText(true),
+		info = newText(true),
+		hp = newText(false),
+	}
+	esp[player] = e
+	return e
+end
+
+local DRAWINGS = {"box", "boxOutline", "tracer", "barBack", "bar", "name", "info", "hp"}
+
+local function hideEsp(e)
+	e.active = false
+	e.hl.Enabled = false
+	for _, k in ipairs(DRAWINGS) do e[k].Visible = false end
+end
+
+local function dropEsp(player)
+	local e = esp[player]
+	if not e then return end
+	e.hl:Destroy()
+	for _, k in ipairs(DRAWINGS) do e[k]:Remove() end
+	esp[player] = nil
+end
+
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+
+local function setRayFilter()
+	rayParams.FilterDescendantsInstances = {LocalPlayer.Character, workspace.CurrentCamera,
+		workspace:FindFirstChild("Ray_Ignore"), workspace:FindFirstChild("Debris")}
+end
+
+-- Weapon models (HWRAP_*) have CanQuery off, so rays already pass through them.
+local function lineOfSight(part, char)
+	setRayFilter()
+	local origin = workspace.CurrentCamera.CFrame.Position
+	local hit = workspace:Raycast(origin, part.Position - origin, rayParams)
+	return not hit or hit.Instance:IsDescendantOf(char)
+end
+
+local function drawPlayer(player, camera)
+	local char = player.Character
+	local enemy = isEnemy(player)
+	local root = isAlive(player) and char.HumanoidRootPart
+	local dist = root and (camera.CFrame.Position - root.Position).Magnitude
+	local show = flags["ESP Enabled"] and root and dist <= flags["ESP Max Distance"]
+		and not (not enemy and flags["ESP Hide Team"])
+	local e = esp[player]
+	if not show then
+		if e then hideEsp(e) end
+		return
+	end
+	e = e or makeEsp(player)
+	local isTarget = state.target and state.target.player == player
+	local seen = enemy and flags["Visibility Colors"] and not isTarget
+		and lineOfSight(char:FindFirstChild("HeadHB") or root, char)
+	local color = flags[isTarget and "Target Color" or seen and "Visible Color" or enemy and "Enemy Color" or "Team Color"]
+	e.hl.Adornee = char
+	e.hl.OutlineColor = color
+	e.hl.FillColor = color
+	e.hl.FillTransparency = flags["Fill Transparency"]
+	e.hl.Enabled = flags["Outline"] == true
+	local extra = {}
+	local weapon = stat(player, "EquippedTool")
+	if flags["ESP Weapon"] and weapon and weapon ~= "" then table.insert(extra, weapon) end
+	if flags["ESP Distance"] then table.insert(extra, string.format("%dm", dist)) end
+	-- Screen geometry is placed every frame by placeDrawings; this records what to draw.
+	e.nameText = flags["ESP Names"] and player.Name or ""
+	e.infoText = table.concat(extra, "  ·  ")
+	e.char, e.player, e.color, e.active = char, player, color, true
+end
+
+local BODY_PARTS = {"Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand",
+	"RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
+	"RightUpperLeg", "RightLowerLeg", "RightFoot"}
+
+local function screenBounds(camera, char)
+	local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
+	local any = false
+	for _, name in ipairs(BODY_PARTS) do
+		local part = char:FindFirstChild(name)
+		if part then
+			local cf, half = part.CFrame, part.Size.Y / 2
+			for _, point in ipairs({cf.Position + cf.UpVector * half, cf.Position - cf.UpVector * half}) do
+				local p, onScreen = camera:WorldToViewportPoint(point)
+				-- Points behind the camera project mirrored; skip them.
+				if p.Z > 0 then
+					if onScreen then any = true end
+					minX, minY = math.min(minX, p.X), math.min(minY, p.Y)
+					maxX, maxY = math.max(maxX, p.X), math.max(maxY, p.Y)
+				end
+			end
+		end
+	end
+	if not any then return nil end
+	local h = maxY - minY
+	local w = math.max(maxX - minX, h * 0.45) + 4
+	local cx = (minX + maxX) / 2
+	-- Whole pixels keep 1px box lines crisp.
+	return math.floor(cx - w / 2), math.floor(minY - 2), math.floor(w), math.floor(h + 4)
+end
+
+-- Layout, all anchored to the box: name centered above, weapon · distance centered below,
+-- health bar 4px left of the box, health number left of the bar at the fill line.
+local function placeOne(e, camera, viewport)
+	local x, y, w, h
+	if e.active and e.char and e.char.Parent then
+		x, y, w, h = screenBounds(camera, e.char)
+	end
+	if not x then
+		for _, k in ipairs(DRAWINGS) do e[k].Visible = false end
+		return
+	end
+	local size = flags["Text Size"]
+	local color = e.color
+
+	e.box.Visible = flags["Boxes"] == true
+	e.boxOutline.Visible = e.box.Visible
+	e.box.Position, e.box.Size, e.box.Color = Vector2.new(x, y), Vector2.new(w, h), color
+	e.boxOutline.Position, e.boxOutline.Size = e.box.Position, e.box.Size
+
+	e.name.Visible = e.nameText ~= ""
+	e.name.Text, e.name.Size, e.name.Color = e.nameText, size, color
+	e.name.Position = Vector2.new(x + w / 2, y - size - 3)
+
+	e.info.Visible = e.infoText ~= ""
+	e.info.Text, e.info.Size, e.info.Color = e.infoText, size - 1, Color3.fromRGB(230, 230, 230)
+	e.info.Position = Vector2.new(x + w / 2, y + h + 3)
+
+	local frac = math.clamp((stat(e.player, "Health") or 0) / math.max(stat(e.player, "MaxHealth") or 100, 1), 0, 1)
+	local hpColor = Color3.fromRGB(255, 60, 60):Lerp(Color3.fromRGB(60, 255, 90), frac)
+	local showBar = flags["Health Bars"] == true
+	e.barBack.Visible, e.bar.Visible = showBar, showBar
+	e.barBack.Position, e.barBack.Size = Vector2.new(x - 6, y - 1), Vector2.new(4, h + 2)
+	e.bar.Color = hpColor
+	e.bar.Position, e.bar.Size = Vector2.new(x - 5, y + math.floor(h * (1 - frac))), Vector2.new(2, math.ceil(h * frac))
+
+	-- Hidden at full health so the column stays clean; follows the fill line otherwise.
+	e.hp.Visible = flags["Health Text"] == true and frac < 1
+	e.hp.Text, e.hp.Size, e.hp.Color = tostring(math.floor(frac * 100 + 0.5)), size - 2, hpColor
+	local hpX = (showBar and x - 8 or x - 2) - textWidth(e.hp)
+	e.hp.Position = Vector2.new(hpX, math.clamp(y + h * (1 - frac) - (size - 2) / 2, y - 2, y + h - size + 2))
+
+	local origin = flags["Tracer Origin"]
+	e.tracer.Visible = flags["Tracers"] == true
+	e.tracer.Color = color
+	e.tracer.From = origin == "Center" and viewport / 2 or origin == "Top" and Vector2.new(viewport.X / 2, 0)
+		or Vector2.new(viewport.X / 2, viewport.Y)
+	e.tracer.To = Vector2.new(x + w / 2, origin == "Top" and y or y + h)
+end
+
+-- Runs after every camera bind, so 2D drawings never lag a frame behind the body.
+local function placeDrawings()
+	local camera = workspace.CurrentCamera
+	local viewport = camera.ViewportSize
+	for _, e in pairs(esp) do
+		if not pcall(placeOne, e, camera, viewport) then
+			for _, k in ipairs(DRAWINGS) do e[k].Visible = false end
+		end
+	end
+end
+
+local function updateEsp()
+	local camera = workspace.CurrentCamera
+	for _, player in ipairs(Players:GetPlayers()) do
+		-- Isolated per player: one half-loaded character must not blank everyone else.
+		if player ~= LocalPlayer and not pcall(drawPlayer, player, camera) and esp[player] then
+			hideEsp(esp[player])
+		end
+	end
+end
+
+-- Scoping lowers the camera FOV; the circle shrinks with it so it covers the same world area.
+local function fovRadius()
+	local camera = workspace.CurrentCamera
+	state.baseFov = math.max(state.baseFov, camera.FieldOfView)
+	local r = flags["FOV Radius"]
+	if flags["Scale With Zoom"] and camera.FieldOfView < state.baseFov then
+		r *= math.tan(math.rad(state.baseFov / 2)) / math.tan(math.rad(camera.FieldOfView / 2))
+	end
+	return r
+end
+
+-- The visible Head is transparent; HeadHB is the hitbox the game scores headshots on.
+local HEAD = {"HeadHB", "Head"}
+local BODY = {"UpperTorso", "LowerTorso", "HumanoidRootPart"}
+
+local function partsFor(mode, wantHead)
+	if mode == "Head" or (mode == "Mixed" and wantHead) then return HEAD, BODY end
+	if mode == "Closest" then return {"HeadHB", "UpperTorso", "LowerTorso"}, nil end
+	return BODY, HEAD
+end
+
+-- Best part of one player and its screen distance from the crosshair, or nil.
+local function aimPoint(player, maxScreen, wantHead)
+	local camera = workspace.CurrentCamera
+	local char = player.Character
+	if player == LocalPlayer or not isAlive(player) or not isEnemy(player)
+		or (flags["Ignore Spawn Shield"] and char:FindFirstChildOfClass("ForceField"))
+		or (camera.CFrame.Position - char.HumanoidRootPart.Position).Magnitude > flags["Aim Max Distance"] then
+		return nil
+	end
+	local mouse = UserInputService:GetMouseLocation()
+	local primary, fallback = partsFor(flags["Aim Part"], wantHead)
+	local function scan(names)
+		local best, bestScore = nil, maxScreen
+		for _, name in ipairs(names) do
+			local part = char:FindFirstChild(name)
+			if part then
+				local screen, onScreen = camera:WorldToViewportPoint(part.Position)
+				local score = (Vector2.new(screen.X, screen.Y) - mouse).Magnitude
+				if onScreen and score < bestScore and (not flags["Visible Check"] or lineOfSight(part, char)) then
+					best, bestScore = part, score
+					-- Head/body groups are one spot each; the first visible part is enough.
+					if names ~= primary or flags["Aim Part"] ~= "Closest" then break end
+				end
+			end
+		end
+		return best, bestScore
+	end
+	local best, score = scan(primary)
+	if not best and fallback and flags["Body Fallback"] then best, score = scan(fallback) end
+	return best and {player = player, part = best, root = char.HumanoidRootPart}, score
+end
+
+local function priorityScore(t, screenScore)
+	local mode = flags["Priority"]
+	if mode == "Distance" then
+		return (workspace.CurrentCamera.CFrame.Position - t.root.Position).Magnitude
+	elseif mode == "Lowest Health" then
+		return stat(t.player, "Health") or 100
+	end
+	return screenScore
+end
+
+local function findTarget(radius)
+	local lock = state.lock
+	local found
+	-- A locked target survives until it leaves 1.5x the FOV, dies or goes out of sight.
+	if lock and flags["Target Lock"] then
+		found = aimPoint(lock.player, radius * 1.5, lock.wantHead)
+	end
+	if not found then
+		local best = math.huge
+		for _, player in ipairs(Players:GetPlayers()) do
+			-- Mixed rolls head/body once per player and keeps it until the lock is lost.
+			if state.rolls[player] == nil then state.rolls[player] = math.random(100) <= flags["Head Chance"] end
+			local t, screenScore = aimPoint(player, radius, state.rolls[player])
+			if t then
+				local s = priorityScore(t, screenScore)
+				if s < best then found, best = t, s end
+			end
+		end
+	end
+	if not found then
+		state.lock = nil
+		state.rolls = {}
+		return nil
+	end
+	if not lock or lock.player ~= found.player then
+		lock = {
+			player = found.player,
+			wantHead = state.rolls[found.player],
+			reactAt = os.clock() + flags["Reaction Time"] / 1000 * (0.75 + math.random() * 0.5),
+		}
+		state.lock = lock
+	end
+	found.reactAt = lock.reactAt
+	found.pos = found.part.Position + found.root.AssemblyLinearVelocity * flags["Prediction"]
+	return found
+end
+
+local function aimActive()
+	return flags["Aimbot"] and (flags["Activation"] == "Always" or flags["Aimbot Key"])
+end
+
+local function applyAimbot(dt)
+	local t = state.target
+	if not (aimActive() and t and isAlive(LocalPlayer)) or library.open then return end
+	if os.clock() < t.reactAt then return end
+	local camera = workspace.CurrentCamera
+	local cf = camera.CFrame
+	local want = (t.pos - cf.Position).Unit
+	local look = cf.LookVector
+	local angle = math.deg(math.acos(math.clamp(look:Dot(want), -1, 1)))
+	-- Deadzone: already on target, leave the view alone instead of micro-correcting.
+	if angle < 0.05 then return end
+	-- Frame-rate independent ease, then capped so big swings take time.
+	local s = math.max(flags["Smoothing"], 1)
+	local alpha = s <= 1 and 1 or 1 - (1 - 1 / s) ^ (dt * 60)
+	local step = math.min(angle * alpha, flags["Max Turn Speed"] * dt)
+	local dir = look:Lerp(want, step / angle).Unit
+	camera.CFrame = CFrame.lookAt(cf.Position, cf.Position + dir)
+end
+
+local function releaseTrigger()
+	local tr = state.trigger
+	if tr.down then
+		tr.down = false
+		pcall(mouse1release)
+	end
+	tr.since = nil
+end
+
+-- Crosshair ray from the camera center; fires only for living enemies the aim checks allow.
+local function updateTrigger()
+	local tr = state.trigger
+	local active = flags["Triggerbot"] and not library.open and isAlive(LocalPlayer)
+		and (flags["Trigger Activation"] == "Always" or flags["Aimbot Key"])
+		and (not isrbxactive or isrbxactive())
+	local onEnemy = false
+	if active then
+		setRayFilter()
+		local cf = workspace.CurrentCamera.CFrame
+		local hit = workspace:Raycast(cf.Position, cf.LookVector * 2000, rayParams)
+		local model = hit and hit.Instance:FindFirstAncestorOfClass("Model")
+		local player = model and Players:GetPlayerFromCharacter(model)
+		onEnemy = player ~= nil and player ~= LocalPlayer and isAlive(player) and isEnemy(player)
+			and not (flags["Ignore Spawn Shield"] and model:FindFirstChildOfClass("ForceField"))
+	end
+	if not onEnemy then
+		releaseTrigger()
+		return
+	end
+	local now = os.clock()
+	tr.since = tr.since or now
+	if now - tr.since < flags["Trigger Delay"] / 1000 then return end
+	if flags["Fire Mode"] == "Tap" then
+		if tr.down then
+			tr.down = false
+			mouse1release()
+		elseif now - tr.lastTap >= 0.12 then
+			tr.down, tr.lastTap = true, now
+			mouse1press()
+		end
+	elseif not tr.down then
+		tr.down = true
+		mouse1press()
+	end
+end
+
+local function drawFov(radius)
+	local mouse = UserInputService:GetMouseLocation()
+	-- Drawing properties reject nil, so coerce every Visible to a boolean.
+	local on = flags["Aimbot"] == true
+	fovCircle.Visible = on and flags["Show FOV"] == true
+	fovCircle.Position = mouse
+	fovCircle.Radius = radius
+	fovCircle.Color = flags["FOV Color"]
+	local t = state.target
+	local screen, onScreen
+	if t then screen, onScreen = workspace.CurrentCamera:WorldToViewportPoint(t.pos) end
+	targetLine.Visible = on and flags["Target Line"] == true and onScreen == true
+	if targetLine.Visible then
+		targetLine.From = mouse
+		targetLine.To = Vector2.new(screen.X, screen.Y)
+		targetLine.Color = flags["Target Color"]
+	end
+	targetInfo.Visible = on and flags["Target Info"] == true and t ~= nil
+	if targetInfo.Visible then
+		local dist = (workspace.CurrentCamera.CFrame.Position - t.root.Position).Magnitude
+		targetInfo.Text = string.format("%s  ·  %d hp  ·  %dm", t.player.Name, math.floor(stat(t.player, "Health") or 0), dist)
+		targetInfo.Size = flags["Text Size"]
+		targetInfo.Color = flags["Target Color"]
+		targetInfo.Position = mouse + Vector2.new(0, radius + 6)
+	end
+end
+
+-- World settings restore to what the game had when they were turned on.
+local saved = {}
+local function override(key, inst, prop, active, value)
+	if active then
+		if saved[key] == nil then saved[key] = {inst, inst[prop]} end
+		inst[prop] = value
+	elseif saved[key] ~= nil then
+		pcall(function() inst[prop] = saved[key][2] end)
+		saved[key] = nil
+	end
+end
+
+local unloaded = false
+local function updateWorld()
+	local full = not unloaded and flags["Fullbright"] == true
+	local noFog = not unloaded and flags["No Fog"] == true
+	override("Ambient", Lighting, "Ambient", full, Color3.new(1, 1, 1))
+	override("OutdoorAmbient", Lighting, "OutdoorAmbient", full, Color3.new(1, 1, 1))
+	override("Brightness", Lighting, "Brightness", full, 2)
+	override("GlobalShadows", Lighting, "GlobalShadows", full, false)
+	override("FogEnd", Lighting, "FogEnd", noFog, 1e6)
+	override("FogStart", Lighting, "FogStart", noFog, 1e6)
+	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+	if atmosphere then override("Density", atmosphere, "Density", noFog, 0) end
+end
+
+connect(Players.PlayerRemoving, function(player)
+	dropEsp(player)
+	if state.lock and state.lock.player == player then state.lock = nil end
+end)
+
+library:Init()
+
+-- Every frame callback is pcall'd: an uncaught error from injected code must never surface.
+-- Right after the game's own aim-assist apply step (Camera + 1).
+RunService:BindToRenderStep("XHAsAim", Enum.RenderPriority.Camera.Value + 2, function(dt)
+	pcall(function()
+		local radius = fovRadius()
+		state.target = flags["Aimbot"] and findTarget(radius) or nil
+		applyAimbot(dt)
+		drawFov(radius)
+	end)
+	if not pcall(updateTrigger) then releaseTrigger() end
+end)
+
+RunService:BindToRenderStep("XHAsDraw", Enum.RenderPriority.Last.Value + 2, function()
+	pcall(placeDrawings)
+end)
+
+local espAcc, slowAcc = 0, 0
+connect(RunService.RenderStepped, function(dt)
+	espAcc += dt
+	slowAcc += dt
+	if espAcc >= 1 / 30 then
+		espAcc = 0
+		pcall(updateEsp)
+	end
+	if slowAcc >= 0.25 then
+		slowAcc = 0
+		pcall(updateWorld)
+	end
+end)
+
+library:AddCleanup(function()
+	unloaded = true
+	for _, c in ipairs(connections) do c:Disconnect() end
+	RunService:UnbindFromRenderStep("XHAsAim")
+	RunService:UnbindFromRenderStep("XHAsDraw")
+	pcall(releaseTrigger)
+	pcall(updateWorld)
+	for player in pairs(esp) do dropEsp(player) end
+	fovCircle:Remove()
+	targetLine:Remove()
+	targetInfo:Remove()
+	container:Destroy()
+end)
