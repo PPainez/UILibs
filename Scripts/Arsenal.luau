@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.2.0
+-- xanhub | Arsenal | Release 1.3.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -63,7 +63,7 @@ do
 	checks:AddToggle({text = "Team Check", state = true, tip = "Ignore teammates (free-for-all is detected automatically)"})
 	checks:AddToggle({text = "Visible Check", state = true})
 	checks:AddToggle({text = "Ignore Spawn Shield", state = true, tip = "Skip players still inside their spawn force field"})
-	checks:AddSlider({text = "Max Distance", flag = "Aim Max Distance", min = 25, max = 2000, value = 800, suffix = " studs"})
+	checks:AddSlider({text = "Max Distance", flag = "Aim Max Distance", min = 25, max = 5000, value = 2000, suffix = " studs"})
 	checks:AddSlider({text = "Prediction", min = 0, max = 0.3, value = 0, float = 0.01, suffix = " s",
 		tip = "Arsenal counts hits where you see them; raise only for slow projectile weapons"})
 
@@ -115,6 +115,26 @@ do
 	colors:AddColor({text = "Visible Color", color = Color3.fromRGB(255, 150, 40)})
 	colors:AddColor({text = "Team Color", color = Color3.fromRGB(70, 160, 255)})
 	colors:AddColor({text = "Target Color", color = Color3.fromRGB(255, 255, 0), tip = "Current aimbot target"})
+
+	-- Local only: the viewmodel reads these player values on every equip; the server never sees them.
+	local function names(folder, first)
+		local list = {}
+		for _, c in ipairs(folder:GetChildren()) do table.insert(list, c.Name) end
+		table.sort(list)
+		if first then table.insert(list, 1, first) end
+		return list
+	end
+	local skins = library:AddTab("Skins")
+	local sl, sr = skins:AddColumn(), skins:AddColumn()
+	local weapon = sl:AddSection("Weapon Skin")
+	weapon:AddToggle({text = "Skin Changer", tip = "Only you see it. Switch weapons to apply"})
+	weapon:AddList({text = "Weapon Skin", values = names(ReplicatedStorage.Skins)})
+	weapon:AddList({text = "Skin Effect", values = names(ReplicatedStorage.ItemUnusuals.WeaponSkins, "None"),
+		tip = "Particle effect on the gun's muzzle"})
+	local arms = sr:AddSection("Arms")
+	arms:AddToggle({text = "Sleeve Changer", tip = "Only you see it. Switch weapons or respawn to apply"})
+	arms:AddList({text = "Sleeves", values = names(ReplicatedStorage.Viewmodels.Arms)})
+	sr:AddSection("Info"):AddLabel("Knives can't be swapped: the game\nstops your swings if the knife model\ndoesn't match the server's.")
 
 	local world = library:AddTab("World"):AddColumn():AddSection("Lighting")
 	world:AddToggle({text = "Fullbright"})
@@ -188,16 +208,61 @@ end
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
 
-local function setRayFilter()
-	rayParams.FilterDescendantsInstances = {LocalPlayer.Character, workspace.CurrentCamera,
-		workspace:FindFirstChild("Ray_Ignore"), workspace:FindFirstChild("Debris")}
+-- Filter = 4 fixed slots + every see-through part found so far. Maps have hundreds of glass panes,
+-- invisible clips and non-solid props; each is learned once on first hit and skipped after that.
+local filter, passThrough, filterDirty = {}, {}, true
+local FIXED = 4
+
+local function refreshFilter()
+	local base = {LocalPlayer.Character or false, workspace.CurrentCamera,
+		workspace:FindFirstChild("Ray_Ignore") or false, workspace:FindFirstChild("Debris") or false}
+	for i = 1, FIXED do
+		if filter[i] ~= base[i] then filter[i], filterDirty = base[i], true end
+	end
+	-- New map: forget the old map's parts.
+	if #filter > FIXED + 3000 then
+		for i = #filter, FIXED + 1, -1 do filter[i] = nil end
+		passThrough, filterDirty = {}, true
+	end
+	if filterDirty then
+		local list = {}
+		for i = 1, #filter do if filter[i] then table.insert(list, filter[i]) end end
+		rayParams.FilterDescendantsInstances = list
+		filterDirty = false
+	end
+end
+
+-- Same idea as the game's own ray rules (GravityRaycastModule): only solid, opaque parts stop it.
+-- Glass, invisible walls, stair clips and non-collidable props do not. Characters always block.
+local function seeThrough(part)
+	if passThrough[part] then return true end
+	local model = part:FindFirstAncestorOfClass("Model")
+	if model and model:FindFirstChildOfClass("Humanoid") then return false end
+	local clear = not part.CanCollide or part.Transparency >= 0.3 or part.Name == "StairCLIP"
+		or part.Material == Enum.Material.Glass or part.Material == Enum.Material.ForceField
+		or part:IsDescendantOf(workspace:FindFirstChild("Destructable") or part)
+	if clear then
+		passThrough[part] = true
+		table.insert(filter, part)
+		filterDirty = true
+	end
+	return clear
+end
+
+-- First part that would really stop a bullet between origin and origin + dir, or nil.
+local function castThrough(origin, dir)
+	for _ = 1, 8 do
+		refreshFilter()
+		local hit = workspace:Raycast(origin, dir, rayParams)
+		if not hit or not seeThrough(hit.Instance) then return hit end
+	end
+	return nil
 end
 
 -- Weapon models (HWRAP_*) have CanQuery off, so rays already pass through them.
 local function lineOfSight(part, char)
-	setRayFilter()
 	local origin = workspace.CurrentCamera.CFrame.Position
-	local hit = workspace:Raycast(origin, part.Position - origin, rayParams)
+	local hit = castThrough(origin, part.Position - origin)
 	return not hit or hit.Instance:IsDescendantOf(char)
 end
 
@@ -473,9 +538,8 @@ local function updateTrigger()
 		and (not isrbxactive or isrbxactive())
 	local onEnemy = false
 	if active then
-		setRayFilter()
 		local cf = workspace.CurrentCamera.CFrame
-		local hit = workspace:Raycast(cf.Position, cf.LookVector * 2000, rayParams)
+		local hit = castThrough(cf.Position, cf.LookVector * 2000)
 		local model = hit and hit.Instance:FindFirstAncestorOfClass("Model")
 		local player = model and Players:GetPlayerFromCharacter(model)
 		onEnemy = player ~= nil and player ~= LocalPlayer and isAlive(player) and isEnemy(player)
@@ -555,6 +619,32 @@ local function updateWorld()
 	if atmosphere then override("Density", atmosphere, "Density", noFog, 0) end
 end
 
+-- Holds a player value at the chosen cosmetic while its toggle is on (the server rewrites these on
+-- respawn and loadout changes), and puts back what the server had once it is off.
+local originals = {}
+local function hold(key, inst, want)
+	if want then
+		if originals[key] == nil then originals[key] = inst.Value end
+		if inst.Value ~= want then inst.Value = want end
+	elseif originals[key] ~= nil then
+		inst.Value = originals[key]
+		originals[key] = nil
+	end
+end
+
+local function updateSkins()
+	local data = LocalPlayer:FindFirstChild("Data")
+	local equipped = LocalPlayer:FindFirstChild("Equipped")
+	if equipped and flags["Weapon Skin"] then
+		local effect = flags["Skin Effect"]
+		hold("skin", equipped, not unloaded and flags["Skin Changer"]
+			and flags["Weapon Skin"] .. ((effect and effect ~= "None") and ("_" .. effect) or ""))
+	end
+	if data and data:FindFirstChild("Skin") and flags["Sleeves"] then
+		hold("sleeve", data.Skin, not unloaded and flags["Sleeve Changer"] and flags["Sleeves"])
+	end
+end
+
 connect(Players.PlayerRemoving, function(player)
 	dropEsp(player)
 	if state.lock and state.lock.player == player then state.lock = nil end
@@ -601,6 +691,7 @@ connect(RunService.RenderStepped, function(dt)
 	if slowAcc >= 0.25 then
 		slowAcc = 0
 		pcall(updateWorld)
+		pcall(updateSkins)
 	end
 end)
 
@@ -611,6 +702,7 @@ library:AddCleanup(function()
 	RunService:UnbindFromRenderStep("XHAsDraw")
 	pcall(releaseTrigger)
 	pcall(updateWorld)
+	pcall(updateSkins)
 	for player in pairs(esp) do dropEsp(player) end
 	fovCircle:Remove()
 	targetLine:Remove()
