@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.12.1
+-- xanhub | Arsenal | Release 1.13.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -330,7 +330,7 @@ do
 	skySec:AddToggle({text = "Sky Preset", flag = "Sky Preset On", tip = "Colors the sky and horizon haze, sets the time of day"})
 	skySec:AddList({text = "Preset", flag = "Sky Preset", values = {"Synthwave", "Sunset", "Blood Moon", "Arctic", "Toxic", "Dreamy", "Void"}})
 	skySec:AddToggle({text = "Rainbow Sky", tip = "Cycles the haze color"})
-	skyUi.names = {"Map Default", "Sunset", "Anime Island", "Space", "Golden Sunset", "Anime Sky", "Orange Sunset", "Night Fog", "Red Night", "Realistic Space", "Christmas Night", "Pink", "Aurora", "Purple Sky", "Purple Classic", "Ecliptic", "Aurora Galaxy", "Purple Nebula", "Pink Nebula"}
+	skyUi.names = {"Map Default", "Sunset", "Anime Island", "Space", "Golden Sunset", "Anime Sky", "Orange Sunset", "Night Fog", "Red Night", "Realistic Space", "Christmas Night", "Pink", "Aurora", "Purple Sky", "Purple Classic", "Ecliptic", "Aurora Galaxy", "Purple Nebula", "Pink Nebula", "Mountains", "Mountain Valley", "Rainbow", "Snow", "Skybox HD", "Magenta Orange", "Gray Clouds", "Cloudy", "Rainy Day", "Clear Day", "Dark Storm", "Night City", "Desert", "Ocean", "Cartoon", "Scary Red", "Blue Moon", "Space Planet", "Fantasy", "Black Hole", "Blue Nebula", "Minecraft", "Storm Approaches"}
 	skyUi.list = skySec:AddList({text = "Sky Image", values = skyUi.names})
 	-- replaced by a picture grid after Init; the list above keeps the pick for configs
 	skyUi.slot = skySec:AddLabel(" ")
@@ -839,13 +839,13 @@ end
 -- World vibes: our own Lighting effects (made while on, destroyed when off), skybox/atmosphere/clock
 -- overrides through override() so the map's values come back, and a weather emitter over the camera.
 local SKY_PRESETS = {
-	Synthwave = {clock = 0, color = Color3.fromRGB(255, 70, 200), decay = Color3.fromRGB(70, 20, 160), density = 0.35, haze = 2.6, glare = 1.2, offset = 0.1, ambient = Color3.fromRGB(110, 50, 150)},
-	Sunset = {clock = 17.7, color = Color3.fromRGB(255, 165, 110), decay = Color3.fromRGB(255, 80, 60), density = 0.3, haze = 2, glare = 2, offset = 0.2, ambient = Color3.fromRGB(150, 90, 70)},
-	["Blood Moon"] = {clock = 0, color = Color3.fromRGB(210, 30, 30), decay = Color3.fromRGB(60, 0, 0), density = 0.4, haze = 2.2, glare = 0.5, offset = 0, ambient = Color3.fromRGB(120, 20, 20)},
-	Arctic = {clock = 10, color = Color3.fromRGB(200, 232, 255), decay = Color3.fromRGB(120, 170, 225), density = 0.35, haze = 1.6, glare = 0.3, offset = 0.1, ambient = Color3.fromRGB(150, 170, 200)},
-	Toxic = {clock = 20, color = Color3.fromRGB(120, 255, 80), decay = Color3.fromRGB(20, 80, 20), density = 0.4, haze = 2.5, glare = 0.8, offset = 0.05, ambient = Color3.fromRGB(60, 120, 40)},
-	Dreamy = {clock = 6.5, color = Color3.fromRGB(255, 200, 240), decay = Color3.fromRGB(150, 200, 255), density = 0.3, haze = 3, glare = 1.5, offset = 0.25, ambient = Color3.fromRGB(170, 150, 190)},
-	Void = {clock = 0, color = Color3.fromRGB(10, 10, 20), decay = Color3.fromRGB(0, 0, 0), density = 0.5, haze = 0, glare = 0, offset = 0, ambient = Color3.fromRGB(40, 40, 60)},
+	Synthwave = {image = "Purple Nebula", clock = 0, color = Color3.fromRGB(255, 70, 200), decay = Color3.fromRGB(70, 20, 160), density = 0.35, haze = 2.6, glare = 1.2, offset = 0.1, ambient = Color3.fromRGB(110, 50, 150)},
+	Sunset = {image = "Golden Sunset", clock = 17.7, color = Color3.fromRGB(255, 165, 110), decay = Color3.fromRGB(255, 80, 60), density = 0.3, haze = 2, glare = 2, offset = 0.2, ambient = Color3.fromRGB(150, 90, 70)},
+	["Blood Moon"] = {image = "Red Night", clock = 0, color = Color3.fromRGB(210, 30, 30), decay = Color3.fromRGB(60, 0, 0), density = 0.4, haze = 2.2, glare = 0.5, offset = 0, ambient = Color3.fromRGB(120, 20, 20)},
+	Arctic = {image = "Snow", clock = 10, color = Color3.fromRGB(200, 232, 255), decay = Color3.fromRGB(120, 170, 225), density = 0.35, haze = 1.6, glare = 0.3, offset = 0.1, ambient = Color3.fromRGB(150, 170, 200)},
+	Toxic = {image = "Dark Storm", clock = 20, color = Color3.fromRGB(120, 255, 80), decay = Color3.fromRGB(20, 80, 20), density = 0.4, haze = 2.5, glare = 0.8, offset = 0.05, ambient = Color3.fromRGB(60, 120, 40)},
+	Dreamy = {image = "Pink", clock = 6.5, color = Color3.fromRGB(255, 200, 240), decay = Color3.fromRGB(150, 200, 255), density = 0.3, haze = 3, glare = 1.5, offset = 0.25, ambient = Color3.fromRGB(170, 150, 190)},
+	Void = {image = "Black Hole", clock = 0, color = Color3.fromRGB(10, 10, 20), decay = Color3.fromRGB(0, 0, 0), density = 0.5, haze = 0, glare = 0, offset = 0, ambient = Color3.fromRGB(40, 40, 60)},
 }
 -- Skybox images from popular public Toolbox skies (faces Bk, Dn, Ft, Lf, Rt, Up), checked in game.
 local SKY_IMAGES = {
@@ -867,6 +867,29 @@ local SKY_IMAGES = {
 	["Aurora Galaxy"] = {"rbxassetid://116533337330584", "rbxassetid://80054106187171", "rbxassetid://94459139270943", "rbxassetid://116368999680791", "rbxassetid://125758104196312", "rbxassetid://107060226443967"},
 	["Purple Nebula"] = {"rbxassetid://129876530632297", "rbxassetid://108406529909981", "rbxassetid://104400530594543", "rbxassetid://73372229972523", "rbxassetid://87408857415924", "rbxassetid://137817405681365"},
 	["Pink Nebula"] = {"rbxassetid://12791275607", "rbxassetid://12791261733", "rbxassetid://12791264008", "rbxassetid://12791267830", "rbxassetid://12791271747", "rbxassetid://12791258426"},
+	["Mountains"] = {"http://www.roblox.com/asset/?id=368385273", "http://www.roblox.com/asset/?id=48015300", "http://www.roblox.com/asset/?id=368388290", "http://www.roblox.com/asset/?id=368390615", "http://www.roblox.com/asset/?id=368385190", "http://www.roblox.com/asset/?id=48015387"},
+	["Mountain Valley"] = {"http://www.roblox.com/asset/?id=324014980", "http://www.roblox.com/asset/?id=324015477", "http://www.roblox.com/asset/?id=324014995", "http://www.roblox.com/asset/?id=324014679", "http://www.roblox.com/asset/?id=324015013", "http://www.roblox.com/asset/?id=324015409"},
+	["Rainbow"] = {"rbxassetid://16573631102", "rbxassetid://16573631950", "rbxassetid://16573632795", "rbxassetid://16573633258", "rbxassetid://16573633908", "rbxassetid://16573634370"},
+	["Snow"] = {"http://www.roblox.com/asset/?id=155657655", "http://www.roblox.com/asset/?id=155674246", "http://www.roblox.com/asset/?id=155657609", "http://www.roblox.com/asset/?id=155657671", "http://www.roblox.com/asset/?id=155657619", "http://www.roblox.com/asset/?id=155674931"},
+	["Skybox HD"] = {"http://www.roblox.com/asset/?id=16553658937", "http://www.roblox.com/asset/?id=16553660713", "http://www.roblox.com/asset/?id=16553662144", "http://www.roblox.com/asset/?id=16553664042", "http://www.roblox.com/asset/?id=16553665766", "http://www.roblox.com/asset/?id=16553667750"},
+	["Magenta Orange"] = {"rbxassetid://566616113", "rbxassetid://566616232", "rbxassetid://566616141", "rbxassetid://566616044", "rbxassetid://566616082", "rbxassetid://566616187"},
+	["Gray Clouds"] = {"rbxassetid://15063412549", "rbxassetid://15063341496", "rbxassetid://15063442046", "rbxassetid://15063367382", "rbxassetid://15063435355", "rbxassetid://15063353447"},
+	["Cloudy"] = {"http://www.roblox.com/asset/?id=4498828382", "http://www.roblox.com/asset/?id=4498828812", "http://www.roblox.com/asset/?id=4498829917", "http://www.roblox.com/asset/?id=4498830911", "http://www.roblox.com/asset/?id=4498830417", "http://www.roblox.com/asset/?id=4498831746"},
+	["Rainy Day"] = {"rbxassetid://246480323", "rbxassetid://246480523", "rbxassetid://246480105", "rbxassetid://246480549", "rbxassetid://246480565", "rbxassetid://246480504"},
+	["Clear Day"] = {"rbxassetid://8416699004", "rbxassetid://8416698655", "rbxassetid://8416699234", "rbxassetid://8416699545", "rbxassetid://8416699883", "rbxassetid://8416700741"},
+	["Dark Storm"] = {"http://www.roblox.com/asset/?id=150283828", "http://www.roblox.com/asset/?id=150283728", "http://www.roblox.com/asset/?id=150283781", "http://www.roblox.com/asset/?id=150283702", "http://www.roblox.com/asset/?id=150283748", "http://www.roblox.com/asset/?id=150283877"},
+	["Night City"] = {"rbxassetid://8773003048", "rbxassetid://8773048741", "rbxassetid://8772999470", "rbxassetid://8773005696", "rbxassetid://8773001251", "rbxassetid://8777332629"},
+	["Desert"] = {"rbxassetid://161319957", "rbxassetid://161319965", "rbxassetid://161319970", "rbxassetid://161319983", "rbxassetid://161319989", "rbxassetid://161319996"},
+	["Ocean"] = {"http://www.roblox.com/asset/?id=4524901329", "http://www.roblox.com/asset/?id=4524901421", "http://www.roblox.com/asset/?id=4524901557", "http://www.roblox.com/asset/?id=4524901687", "rbxassetid://4524901829", "rbxassetid://4524901978"},
+	["Cartoon"] = {"rbxassetid://528480826", "rbxassetid://528481890", "rbxassetid://528481964", "rbxassetid://528482047", "rbxassetid://528482365", "rbxassetid://528484371"},
+	["Scary Red"] = {"rbxassetid://108929045660200", "rbxassetid://78646480540009", "rbxassetid://90546017435179", "rbxassetid://109838453114563", "rbxassetid://94190734796082", "rbxassetid://126944775797063"},
+	["Blue Moon"] = {"rbxassetid://393845394", "rbxassetid://393845204", "rbxassetid://393845629", "rbxassetid://393845750", "rbxassetid://393845533", "rbxassetid://393845287"},
+	["Space Planet"] = {"rbxassetid://15753305495", "rbxassetid://15753362674", "rbxassetid://15753305823", "rbxassetid://15753310707", "rbxassetid://15753304774", "rbxassetid://15753304473"},
+	["Fantasy"] = {"http://www.roblox.com/asset/?id=17480111006", "http://www.roblox.com/asset/?id=17480112104", "http://www.roblox.com/asset/?id=17480113810", "http://www.roblox.com/asset/?id=17480115228", "http://www.roblox.com/asset/?id=17480116763", "http://www.roblox.com/asset/?id=17480119200"},
+	["Black Hole"] = {"rbxassetid://74913346251205", "rbxassetid://129279038179344", "rbxassetid://131125005098979", "rbxassetid://84661785298742", "rbxassetid://94304095175070", "rbxassetid://80203363821837"},
+	["Blue Nebula"] = {"http://www.roblox.com/asset?id=135207744", "http://www.roblox.com/asset?id=135207662", "http://www.roblox.com/asset?id=135207770", "http://www.roblox.com/asset?id=135207615", "http://www.roblox.com/asset?id=135207695", "http://www.roblox.com/asset?id=135207794"},
+	["Minecraft"] = {"http://www.roblox.com/asset/?id=3754796725", "http://www.roblox.com/asset/?id=3754833439", "http://www.roblox.com/asset/?id=3754795891", "http://www.roblox.com/asset/?id=3754798649", "http://www.roblox.com/asset/?id=3754799327", "http://www.roblox.com/asset/?id=3754888841"},
+	["Storm Approaches"] = {"http://www.roblox.com/asset/?id=49593143", "http://www.roblox.com/asset/?id=49593134", "http://www.roblox.com/asset/?id=49593148", "http://www.roblox.com/asset/?id=49593126", "http://www.roblox.com/asset/?id=49593140", "http://www.roblox.com/asset/?id=49593154"},
 }
 local PARTICLES = {
 	Snow = {color = Color3.fromRGB(255, 255, 255), size = 0.25, speed = NumberRange.new(4, 8), rate = 150, life = 9, spread = 35, light = 0.3},
@@ -1028,6 +1051,9 @@ local function updateVibes(dt)
 
 	-- sky preset: our Atmosphere when the map has none, else the map's own one overridden
 	local preset = on("Sky Preset On") and SKY_PRESETS[flags["Sky Preset"]]
+	-- With a sky image showing, the haze only tints the horizon (thick haze hid the image completely).
+	local showImage = not unloaded and (tostring(flags["Skybox ID"] or ""):match("%d+") ~= nil
+		or SKY_IMAGES[flags["Sky Image"]] ~= nil or (preset and preset.image ~= nil))
 	local skyColored = preset or on("Rainbow Sky")
 	local mapAtmo = Lighting:FindFirstChildOfClass("Atmosphere")
 	if mapAtmo == owned.XHAtmo then mapAtmo = nil end
@@ -1037,7 +1063,10 @@ local function updateVibes(dt)
 		local base = preset or SKY_PRESETS.Synthwave
 		local color = on("Rainbow Sky") and Color3.fromHSV((hue * 0.08) % 1, 0.75, 1) or base.color
 		local decay = on("Rainbow Sky") and Color3.fromHSV((hue * 0.08 + 0.15) % 1, 0.8, 0.6) or base.decay
-		for prop, value in pairs({Color = color, Decay = decay, Density = base.density, Haze = base.haze, Glare = base.glare, Offset = base.offset}) do
+		local haze = showImage and math.min(base.haze, 0.35) or base.haze
+		local glare = showImage and 0 or base.glare
+		local density = showImage and math.min(base.density, 0.2) or base.density
+		for prop, value in pairs({Color = color, Decay = decay, Density = density, Haze = haze, Glare = glare, Offset = base.offset}) do
 			override("Atmo" .. prop, atmo, prop, skyColored and true or false, value)
 		end
 	else
@@ -1053,13 +1082,15 @@ local function updateVibes(dt)
 		clock = vibe.clock
 	else
 		vibe.clock = nil
-		clock = on("Time Of Day") and (flags["Clock Time"] or 0) or (preset and preset.clock)
+		-- Roblox darkens skyboxes at night (some maps are set to midnight), so a sky image brings daytime
+		clock = on("Time Of Day") and (flags["Clock Time"] or 0) or (showImage and 14) or (preset and preset.clock) or nil
 	end
 	override("ClockTime", Lighting, "ClockTime", clock ~= nil, clock)
 
 	-- skybox: custom texture, spin, stars, celestial bodies
 	local id = tostring(flags["Skybox ID"] or ""):match("%d+")
-	local image = not unloaded and SKY_IMAGES[flags["Sky Image"]]
+	-- a picked card wins; otherwise an active preset brings its own sky
+	local image = not unloaded and (SKY_IMAGES[flags["Sky Image"]] or (preset and SKY_IMAGES[preset.image]))
 	local faces = id and table.create(6, "rbxassetid://" .. id) or image or nil
 	local wantSky = faces or on("Spin Sky") or on("Hide Sun & Moon") or skyColored
 	local sky = Lighting:FindFirstChildOfClass("Sky") or own("Sky", "XHSky", Lighting, wantSky and true or false)
