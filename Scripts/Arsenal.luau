@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.9.0
+-- xanhub | Arsenal | Release 1.12.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -201,6 +201,27 @@ do
 	esp:AddSlider({text = "Max Distance", flag = "ESP Max Distance", min = 50, max = 3000, value = 1500, suffix = " studs"})
 	esp:AddSlider({text = "Fill Transparency", min = 0, max = 1, value = 0.8, float = 0.05})
 
+	-- CS:GO-style chams: a copy of each body in a chosen material, plus a through-walls color.
+	local chamsSec = vl:AddSection("Chams")
+	local chamsToggle = chamsSec:AddToggle({text = "Chams", flag = "Chams Enabled", tip = "Paints enemies in a material you pick"})
+	chamsToggle:AddColor({text = "Chams Color", color = Color3.fromRGB(170, 90, 255)})
+	chamsSec:AddList({text = "Chams Material", values = {"Flat", "Glow", "ForceField", "Glass", "Metallic", "Pulse", "Wireframe"}})
+	chamsSec:AddSlider({text = "Chams Transparency", min = 0, max = 0.9, value = 0, float = 0.05})
+	chamsSec:AddToggle({text = "Rainbow Chams"})
+	local xqz = chamsSec:AddToggle({text = "Through Walls", flag = "Chams XQZ", state = true, tip = "Shows enemies behind walls in the hidden color"})
+	xqz:AddColor({text = "Hidden Color", color = Color3.fromRGB(255, 60, 120)})
+	chamsSec:AddList({text = "Hidden Material", values = {"Flat", "Glow", "Outline", "Pulse", "Ghost"},
+		tip = "Roblox can only draw through walls as a fill and outline, so these are the styles that work there"})
+	chamsSec:AddToggle({text = "Chams Teammates"})
+
+	local hands = vl:AddSection("Hand Chams")
+	local handToggle = hands:AddToggle({text = "Hand Chams", tip = "Your own arms in first person"})
+	handToggle:AddColor({text = "Hand Color", color = Color3.fromRGB(80, 200, 255)})
+	hands:AddList({text = "Hand Material", values = {"Flat", "Glow", "ForceField", "Glass", "Metallic", "Pulse", "Wireframe"}})
+	local weaponToggle = hands:AddToggle({text = "Weapon Chams", tip = "Your gun in first person"})
+	weaponToggle:AddColor({text = "Weapon Color", color = Color3.fromRGB(255, 120, 220)})
+	hands:AddList({text = "Weapon Material", values = {"Flat", "Glow", "ForceField", "Glass", "Metallic", "Pulse", "Wireframe"}})
+
 	local text = vr:AddSection("Text")
 	text:AddToggle({text = "Names", flag = "ESP Names", state = true})
 	text:AddToggle({text = "Health Text", state = true, tip = "Number beside the health bar"})
@@ -308,7 +329,8 @@ do
 	skySec:AddToggle({text = "Sky Preset", flag = "Sky Preset On", tip = "Colors the sky and horizon haze, sets the time of day"})
 	skySec:AddList({text = "Preset", flag = "Sky Preset", values = {"Synthwave", "Sunset", "Blood Moon", "Arctic", "Toxic", "Dreamy", "Void"}})
 	skySec:AddToggle({text = "Rainbow Sky", tip = "Cycles the haze color"})
-	skySec:AddBox({text = "Skybox ID", tip = "A decal/texture asset id put on all six faces. Empty keeps the map's sky"})
+	skySec:AddList({text = "Sky Image", values = {"Map Default", "Sunset", "Anime Island", "Space", "Golden Sunset", "Anime Sky", "Orange Sunset", "Night Fog", "Red Night", "Realistic Space", "Christmas Night", "Pink", "Aurora", "Purple Sky", "Purple Classic", "Ecliptic", "Aurora Galaxy", "Purple Nebula", "Pink Nebula"}})
+	skySec:AddBox({text = "Skybox ID", tip = "A decal/texture asset id put on all six faces; overrides Sky Image. Empty keeps the list's pick"})
 	skySec:AddToggle({text = "Spin Sky", tip = "Turns the skybox slowly"})
 	skySec:AddSlider({text = "Spin Speed", min = 0.5, max = 30, value = 3, float = 0.5, suffix = " deg/s"})
 	skySec:AddToggle({text = "Hide Sun & Moon"})
@@ -318,6 +340,16 @@ do
 	amb:AddToggle({text = "Particles", flag = "Ambient Particles", tip = "Weather around you; only you see it"})
 	amb:AddList({text = "Particle Type", values = {"Snow", "Rain", "Fireflies", "Embers", "Sakura"}})
 	amb:AddSlider({text = "Particle Amount", min = 0.1, max = 3, value = 1, float = 0.1, suffix = "x"})
+
+	-- Speed is what a server check could see, so the cap starts close to the game's own run speed.
+	local move = library:AddTab("Movement"):AddColumn():AddSection("Bunny Hop")
+	move:AddToggle({text = "Bunny Hop", tip = "Hold Space: CS:GO-style hops. Strafe with A/D while turning the mouse the same way to gain speed"})
+	move:AddToggle({text = "Auto Strafe", tip = "Presses A/D for you in the air from your mouse movement; just turn left and right"})
+	move:AddSlider({text = "Air Accelerate", min = 1, max = 100, value = 12, tip = "sv_airaccelerate. CS:GO matchmaking is 12, surf/KZ servers 100"})
+	move:AddSlider({text = "Air Strafe Cap", min = 10, max = 200, value = 30, suffix = " u",
+		tip = "How much sideways speed A/D can add on their own. CS:GO is 30; raise it for more air control"})
+	move:AddSlider({text = "Max Hop Speed", min = 20, max = 60, value = 32, suffix = " studs/s",
+		tip = "Normal running is about 21. Higher is easier for the server to flag"})
 end
 
 local container = Instance.new("Folder")
@@ -811,6 +843,27 @@ local SKY_PRESETS = {
 	Dreamy = {clock = 6.5, color = Color3.fromRGB(255, 200, 240), decay = Color3.fromRGB(150, 200, 255), density = 0.3, haze = 3, glare = 1.5, offset = 0.25, ambient = Color3.fromRGB(170, 150, 190)},
 	Void = {clock = 0, color = Color3.fromRGB(10, 10, 20), decay = Color3.fromRGB(0, 0, 0), density = 0.5, haze = 0, glare = 0, offset = 0, ambient = Color3.fromRGB(40, 40, 60)},
 }
+-- Skybox images from popular public Toolbox skies (faces Bk, Dn, Ft, Lf, Rt, Up), checked in game.
+local SKY_IMAGES = {
+	["Sunset"] = {"rbxassetid://600830446", "rbxassetid://600831635", "rbxassetid://600832720", "rbxassetid://600886090", "rbxassetid://600833862", "rbxassetid://600835177"},
+	["Anime Island"] = {"http://www.roblox.com/asset/?id=14753804949", "http://www.roblox.com/asset/?id=14753795573", "http://www.roblox.com/asset/?id=14753807625", "http://www.roblox.com/asset/?id=14753797417", "http://www.roblox.com/asset/?id=14753799966", "http://www.roblox.com/asset/?id=14753810287"},
+	["Space"] = {"http://www.roblox.com/asset/?id=166509999", "http://www.roblox.com/asset/?id=166510057", "http://www.roblox.com/asset/?id=166510116", "http://www.roblox.com/asset/?id=166510092", "http://www.roblox.com/asset/?id=166510131", "http://www.roblox.com/asset/?id=166510114"},
+	["Golden Sunset"] = {"rbxassetid://541743453", "rbxassetid://541743443", "rbxassetid://541743446", "rbxassetid://541743436", "rbxassetid://541743435", "rbxassetid://541743441"},
+	["Anime Sky"] = {"rbxassetid://18351376859", "rbxassetid://18351374919", "rbxassetid://18351376800", "rbxassetid://18351376469", "rbxassetid://18351376457", "rbxassetid://18351377189"},
+	["Orange Sunset"] = {"http://www.roblox.com/asset/?id=458016711", "http://www.roblox.com/asset/?id=458016826", "http://www.roblox.com/asset/?id=458016532", "http://www.roblox.com/asset/?id=458016655", "http://www.roblox.com/asset/?id=458016782", "http://www.roblox.com/asset/?id=458016792"},
+	["Night Fog"] = {"rbxassetid://1370717244", "rbxassetid://1370717336", "rbxassetid://1370717438", "rbxassetid://1370717567", "rbxassetid://1370717698", "rbxassetid://1370717782"},
+	["Red Night"] = {"http://www.roblox.com/Asset/?ID=401664839", "http://www.roblox.com/Asset/?ID=401664862", "http://www.roblox.com/Asset/?ID=401664960", "http://www.roblox.com/Asset/?ID=401664881", "http://www.roblox.com/Asset/?ID=401664901", "http://www.roblox.com/Asset/?ID=401664936"},
+	["Realistic Space"] = {"http://www.roblox.com/asset/?id=155441936", "http://www.roblox.com/asset/?id=155441802", "http://www.roblox.com/asset/?id=155441818", "http://www.roblox.com/asset/?id=155441777", "http://www.roblox.com/asset/?id=155441874", "http://www.roblox.com/asset/?id=155441905"},
+	["Christmas Night"] = {"rbxassetid://2643695925", "rbxassetid://2643696235", "rbxassetid://2643694917", "rbxassetid://2643695732", "rbxassetid://2643695833", "rbxassetid://2643696123"},
+	["Pink"] = {"http://www.roblox.com/asset/?id=151165214", "http://www.roblox.com/asset/?id=151165197", "http://www.roblox.com/asset/?id=151165224", "http://www.roblox.com/asset/?id=151165191", "http://www.roblox.com/asset/?id=151165206", "http://www.roblox.com/asset/?id=151165227"},
+	["Aurora"] = {"http://www.roblox.com/asset/?id=16207153240", "http://www.roblox.com/asset/?id=16207154905", "http://www.roblox.com/asset/?id=16207157300", "http://www.roblox.com/asset/?id=16207158867", "http://www.roblox.com/asset/?id=16207160340", "http://www.roblox.com/asset/?id=16207163444"},
+	["Purple Sky"] = {"http://www.roblox.com/asset/?id=570557514", "http://www.roblox.com/asset/?id=570557775", "http://www.roblox.com/asset/?id=570557559", "http://www.roblox.com/asset/?id=570557620", "http://www.roblox.com/asset/?id=570557672", "http://www.roblox.com/asset/?id=570557727"},
+	["Purple Classic"] = {"rbxassetid://678556371", "rbxassetid://678556361", "rbxassetid://678556368", "rbxassetid://678556373", "rbxassetid://678556360", "rbxassetid://678556362"},
+	["Ecliptic"] = {"http://www.roblox.com/asset/?id=168387023", "http://www.roblox.com/asset/?id=168387089", "http://www.roblox.com/asset/?id=168387054", "http://www.roblox.com/asset/?id=168534432", "http://www.roblox.com/asset/?id=168387190", "http://www.roblox.com/asset/?id=168387135"},
+	["Aurora Galaxy"] = {"rbxassetid://116533337330584", "rbxassetid://80054106187171", "rbxassetid://94459139270943", "rbxassetid://116368999680791", "rbxassetid://125758104196312", "rbxassetid://107060226443967"},
+	["Purple Nebula"] = {"rbxassetid://129876530632297", "rbxassetid://108406529909981", "rbxassetid://104400530594543", "rbxassetid://73372229972523", "rbxassetid://87408857415924", "rbxassetid://137817405681365"},
+	["Pink Nebula"] = {"rbxassetid://12791275607", "rbxassetid://12791261733", "rbxassetid://12791264008", "rbxassetid://12791267830", "rbxassetid://12791271747", "rbxassetid://12791258426"},
+}
 local PARTICLES = {
 	Snow = {color = Color3.fromRGB(255, 255, 255), size = 0.25, speed = NumberRange.new(4, 8), rate = 150, life = 9, spread = 35, light = 0.3},
 	Rain = {color = Color3.fromRGB(170, 200, 255), size = 0.08, speed = NumberRange.new(70, 90), rate = 450, life = 1.3, spread = 4, light = 0.2, squash = 4},
@@ -834,6 +887,117 @@ local function own(class, name, parent, active)
 		owned[name] = nil
 	end
 end
+
+-- Bunny hop with Source-engine (CS:GO) air movement, scaled to Arsenal speeds (250 CS units = your
+-- WalkSpeed). In the air only the part of your speed along the strafe key is capped (30 units), so
+-- holding A/D while turning the mouse the same way adds speed; W in the air does nothing useful.
+-- Only your own root part's velocity is written, only in the air, never above Max Hop Speed.
+local hop = {vel = nil, grounded = 0, landedTicks = 0}
+local okGameState, GameState = pcall(require, game:GetService("ReplicatedFirst").Client.Utility.State)
+-- The game double jumps on a Space press while airborne with airjumps < 1. During a hop that Space has
+-- been held through, airjumps is held at 1 so the bhop never spends it; letting go of Space gives the
+-- real count back, so a deliberate second tap still double jumps. The game resets it on landing.
+local function guardDoubleJump(airborne, holding)
+	if not okGameState then return end
+	if airborne and holding and hop.heldJump then
+		if (GameState.airjumps or 0) < 1 then
+			GameState.airjumps = 1
+			hop.blockedDJ = true
+		end
+	elseif hop.blockedDJ then
+		if airborne and GameState.airjumps == 1 then GameState.airjumps = 0 end
+		hop.blockedDJ, hop.heldJump = false, false
+	end
+end
+local function updateHop(dt)
+	local char = LocalPlayer.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local typing = UserInputService:GetFocusedTextBox() ~= nil or library.open
+	local holding = not unloaded and not typing and UserInputService:IsKeyDown(Enum.KeyCode.Space)
+	local bhop, auto = flags["Bunny Hop"] == true, flags["Auto Strafe"] == true
+	local mouseX = UserInputService:GetMouseDelta().X
+	if unloaded or not (hum and root and hum.Health > 0 and (bhop or auto)) then
+		hop.vel = nil
+		pcall(guardDoubleJump, false, false)
+		return
+	end
+	local state = hum:GetState()
+	local airborne = state == Enum.HumanoidStateType.Jumping or state == Enum.HumanoidStateType.Freefall
+	if not airborne then hop.heldJump = holding end
+	if bhop then pcall(guardDoubleJump, airborne, holding) end
+	local vel = root.AssemblyLinearVelocity
+	local flat = Vector3.new(vel.X, 0, vel.Z)
+
+	if not airborne then
+		hop.grounded += dt
+		hop.landedTicks += 1
+		-- CS keeps speed only on a perfect hop; a short grace stands in for the one-tick window.
+		if hop.grounded > 0.15 then hop.vel = nil end
+		-- Jump one frame after landing so the game's own landing code runs first.
+		if bhop and holding and hop.landedTicks >= 2 then hum.Jump = true end
+		return
+	end
+	hop.landedTicks = 0
+	-- Air physics run for a hop you started with Space held, until you land.
+	if hop.grounded > 0 then
+		if not holding then hop.vel = nil hop.grounded = 0 return end
+		-- keep the speed carried into this hop (the ground frames reset it to run speed)
+		local carried = hop.vel and hop.vel.Magnitude or 0
+		hop.vel = flat.Magnitude >= carried and flat or (flat.Magnitude > 0.1 and flat.Unit * carried or hop.vel)
+	end
+	hop.grounded = 0
+	if not hop.vel then return end
+
+	-- Roblox's own air control drags the real velocity around every step, so it can't tell us about
+	-- walls; a short ray ahead does. Hitting one drops the part of the speed going into it.
+	if hop.vel.Magnitude > 0.1 then
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = {char, workspace.CurrentCamera}
+		local hit = workspace:Raycast(root.Position, hop.vel.Unit * (2 + hop.vel.Magnitude * dt), params)
+		if hit and hit.Instance.CanCollide then
+			local n = Vector3.new(hit.Normal.X, 0, hit.Normal.Z)
+			if n.Magnitude > 0.1 then
+				n = n.Unit
+				hop.vel -= n * math.min(0, hop.vel:Dot(n))
+			end
+		end
+	end
+
+	local cam = workspace.CurrentCamera.CFrame
+	local right = Vector3.new(cam.RightVector.X, 0, cam.RightVector.Z)
+	right = right.Magnitude > 0.01 and right.Unit or Vector3.new(1, 0, 0)
+	local wish = hum.MoveDirection
+	if auto and wish.Magnitude < 0.1 then
+		-- auto strafe: hold the side you are turning toward, like tapping A/D in time with the mouse
+		if mouseX > 0.5 then wish = right elseif mouseX < -0.5 then wish = -right end
+	end
+	if wish.Magnitude > 0.1 then
+		wish = Vector3.new(wish.X, 0, wish.Z).Unit
+		local scale = hum.WalkSpeed / 250
+		local airCap = (flags["Air Strafe Cap"] or 30) * scale
+		local current = hop.vel:Dot(wish)
+		local add = airCap - current
+		if add > 0 then
+			local accel = math.min((flags["Air Accelerate"] or 12) * hum.WalkSpeed * dt, add)
+			hop.vel += wish * accel
+		end
+	end
+	local cap = flags["Max Hop Speed"] or 32
+	if hop.vel.Magnitude > cap then hop.vel = hop.vel.Unit * cap end
+	root.AssemblyLinearVelocity = Vector3.new(hop.vel.X, vel.Y, hop.vel.Z)
+	hop.root = root
+end
+connect(RunService.Heartbeat, function(dt) pcall(updateHop, dt) end)
+-- Re-apply right before physics too, so the humanoid's air control starts each step from our speed.
+connect(RunService.Stepped, function()
+	local root = hop.root
+	if hop.vel and root and root.Parent and hop.grounded == 0 then
+		local v = root.AssemblyLinearVelocity
+		root.AssemblyLinearVelocity = Vector3.new(hop.vel.X, v.Y, hop.vel.Z)
+	end
+end)
 
 local vibe = {spin = 0, clock = nil, particle = nil}
 local function updateVibes(dt)
@@ -891,11 +1055,13 @@ local function updateVibes(dt)
 
 	-- skybox: custom texture, spin, stars, celestial bodies
 	local id = tostring(flags["Skybox ID"] or ""):match("%d+")
-	local wantSky = id or on("Spin Sky") or on("Hide Sun & Moon") or skyColored
+	local image = not unloaded and SKY_IMAGES[flags["Sky Image"]]
+	local faces = id and table.create(6, "rbxassetid://" .. id) or image or nil
+	local wantSky = faces or on("Spin Sky") or on("Hide Sun & Moon") or skyColored
 	local sky = Lighting:FindFirstChildOfClass("Sky") or own("Sky", "XHSky", Lighting, wantSky and true or false)
 	if sky then
-		for _, face in ipairs({"SkyboxBk", "SkyboxDn", "SkyboxFt", "SkyboxLf", "SkyboxRt", "SkyboxUp"}) do
-			override("Sky" .. face, sky, face, id ~= nil, id and ("rbxassetid://" .. id))
+		for i, face in ipairs({"SkyboxBk", "SkyboxDn", "SkyboxFt", "SkyboxLf", "SkyboxRt", "SkyboxUp"}) do
+			override("Sky" .. face, sky, face, faces ~= nil, faces and faces[i])
 		end
 		if on("Spin Sky") then vibe.spin = (vibe.spin + dt * (flags["Spin Speed"] or 3)) % 360 end
 		pcall(override, "SkySpin", sky, "SkyboxOrientation", on("Spin Sky"), Vector3.new(0, vibe.spin, 0))
@@ -1173,6 +1339,246 @@ local function updateSkinHue()
 		for inst, saved in pairs(custOriginals) do
 			for prop, value in pairs(saved) do pcall(function() inst[prop] = value end) end
 			custOriginals[inst] = nil
+		end
+	end
+end
+
+-- Chams. Player copies live in the camera (local, CanQuery off, so no shot or raycast ever hits them)
+-- and follow each body part every frame. Hand/weapon chams restyle your own viewmodel and put the
+-- original look back when turned off.
+local CHAM_LOOK = {
+	Flat = {material = Enum.Material.SmoothPlastic},
+	Glow = {material = Enum.Material.Neon},
+	ForceField = {material = Enum.Material.ForceField},
+	Glass = {material = Enum.Material.Glass, transparency = 0.35},
+	Metallic = {material = Enum.Material.Foil, reflectance = 0.6},
+	Pulse = {material = Enum.Material.Neon, pulse = true},
+	Wireframe = {material = Enum.Material.ForceField, transparency = 0.5},
+}
+local function chamColor(base, rainbow, offset)
+	if rainbow then return Color3.fromHSV((os.clock() * 0.25 + (offset or 0)) % 1, 0.85, 1) end
+	return base
+end
+local function chamTransparency(look, base)
+	local t = math.max(base or 0, look.transparency or 0)
+	if look.pulse then t = math.clamp(t + (math.sin(os.clock() * 5) + 1) * 0.3, 0, 0.95) end
+	return t
+end
+
+local chams = {}
+local function dropChams(player)
+	local entry = chams[player]
+	if entry then
+		if entry.conn then entry.conn:Disconnect() end
+		entry.model:Destroy()
+		chams[player] = nil
+	end
+end
+
+-- Heads and accessories use SpecialMesh, which ignores Material (they stayed flat). Their copies are
+-- rebuilt as MeshParts (AssetService.CreateMeshPartAsync, cached per mesh) or basic shapes instead.
+local AssetService = game:GetService("AssetService")
+local meshCache = {}
+local function meshTemplate(id, onReady)
+	local cached = meshCache[id]
+	if cached ~= nil then return cached end
+	meshCache[id] = false
+	task.spawn(function()
+		local ok, part = pcall(function() return AssetService:CreateMeshPartAsync(id) end)
+		meshCache[id] = ok and part or "failed"
+		pcall(onReady)
+	end)
+	return false
+end
+
+local function chamCopy(part, player)
+	local mesh = part:FindFirstChildWhichIsA("SpecialMesh")
+	if mesh then
+		local offset = CFrame.new(mesh.Offset)
+		if mesh.MeshType == Enum.MeshType.FileMesh then
+			if mesh.MeshId == "" then return nil end
+			local template = meshTemplate(mesh.MeshId, function()
+				if chams[player] then chams[player].dirty = true end
+			end)
+			if typeof(template) ~= "Instance" then return nil end
+			local copy = template:Clone()
+			copy.Size = template.Size * mesh.Scale * 1.04
+			return copy, offset
+		end
+		local copy = Instance.new("Part")
+		local size = part.Size * mesh.Scale * 1.04
+		if mesh.MeshType == Enum.MeshType.Sphere then
+			copy.Shape = Enum.PartType.Ball
+			copy.Size = Vector3.one * math.min(size.X, size.Y, size.Z)
+		elseif mesh.MeshType == Enum.MeshType.Head or mesh.MeshType == Enum.MeshType.Cylinder then
+			-- a Roblox head is a rounded upright cylinder; cylinders run along X, so stand it up
+			copy.Shape = Enum.PartType.Cylinder
+			copy.Size = Vector3.new(size.Y, math.max(size.X, size.Z), math.max(size.X, size.Z))
+			offset *= CFrame.Angles(0, 0, math.rad(90))
+		else
+			copy.Size = size
+		end
+		return copy, offset
+	end
+	local ok, copy = pcall(function()
+		part.Archivable = true
+		return part:Clone()
+	end)
+	if not (ok and copy) then return nil end
+	for _, child in ipairs(copy:GetChildren()) do
+		if not child:IsA("DataModelMesh") then child:Destroy() end
+	end
+	if copy:IsA("MeshPart") then copy.TextureID = "" end
+	copy.Size = part.Size * 1.04
+	return copy, nil
+end
+
+local function buildChams(player, char)
+	dropChams(player)
+	local model = Instance.new("Model")
+	model.Name = "XHChams"
+	local pairsList = {}
+	for _, part in ipairs(char:GetDescendants()) do
+		if part:IsA("BasePart") and part.Transparency < 0.9 and part.Name ~= "HumanoidRootPart" then
+			local copy, offset = chamCopy(part, player)
+			if copy then
+				copy.Anchored, copy.CanCollide, copy.CanQuery, copy.CanTouch, copy.Massless = true, false, false, false, true
+				copy.CastShadow = false
+				copy.Parent = model
+				table.insert(pairsList, {part, copy, offset})
+			end
+		end
+	end
+	local hl = Instance.new("Highlight")
+	hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	hl.OutlineTransparency = 1
+	hl.Adornee = model
+	hl.Parent = model
+	model.Parent = workspace.CurrentCamera
+	local entry = {model = model, char = char, pairs = pairsList, hl = hl, dirty = false, seenAt = 0, visible = false}
+	-- accessories and hats arrive after spawn; rebuild once they do
+	entry.conn = char.DescendantAdded:Connect(function(d)
+		if d:IsA("BasePart") then entry.dirty = true end
+	end)
+	chams[player] = entry
+	return entry
+end
+
+local function updateChams()
+	local on = not unloaded and flags["Chams Enabled"] == true
+	local look = CHAM_LOOK[flags["Chams Material"]] or CHAM_LOOK.Flat
+	local parts, cframes = {}, {}
+	for _, player in ipairs(Players:GetPlayers()) do
+		local char = player.Character
+		local want = on and player ~= LocalPlayer and isAlive(player)
+			and (flags["Chams Teammates"] or isEnemy(player))
+			and (workspace.CurrentCamera.CFrame.Position - char.HumanoidRootPart.Position).Magnitude <= (flags["ESP Max Distance"] or 1500)
+		if not want then
+			dropChams(player)
+		else
+			local entry = chams[player]
+			if not entry or entry.char ~= char or not entry.model.Parent or entry.dirty then entry = buildChams(player, char) end
+			local color = chamColor(flags["Chams Color"], flags["Rainbow Chams"], player.UserId % 7 / 7)
+			local transparency = chamTransparency(look, flags["Chams Transparency"])
+			for _, pair in ipairs(entry.pairs) do
+				local src, copy = pair[1], pair[2]
+				if src.Parent then
+					table.insert(parts, copy)
+					table.insert(cframes, pair[3] and src.CFrame * pair[3] or src.CFrame)
+					if copy.Material ~= look.material then copy.Material = look.material end
+					copy.Color = color
+					copy.Transparency = src.Transparency >= 0.9 and 1 or transparency
+					copy.Reflectance = look.reflectance or 0
+				else
+					copy.Transparency = 1
+				end
+			end
+			-- The through-walls fill draws over everything, so it is only on while the player is hidden
+			-- (checked ten times a second on head and torso).
+			if os.clock() - entry.seenAt > 0.1 then
+				entry.seenAt = os.clock()
+				entry.visible = false
+				for _, name in ipairs({"HeadHB", "Head", "UpperTorso"}) do
+					local part = char:FindFirstChild(name)
+					if part and lineOfSight(part, char) then entry.visible = true break end
+				end
+			end
+			entry.hl.Enabled = flags["Chams XQZ"] == true and not entry.visible
+			local hidden = chamColor(flags["Hidden Color"], flags["Rainbow Chams"], player.UserId % 7 / 7 + 0.5)
+			local style = flags["Hidden Material"] or "Flat"
+			local hl = entry.hl
+			hl.FillColor, hl.OutlineColor = hidden, hidden:Lerp(Color3.new(1, 1, 1), 0.5)
+			if style == "Glow" then
+				hl.FillTransparency, hl.OutlineTransparency = 0.3, 0
+			elseif style == "Outline" then
+				hl.FillTransparency, hl.OutlineTransparency = 1, 0
+			elseif style == "Pulse" then
+				hl.FillTransparency, hl.OutlineTransparency = 0.15 + (math.sin(os.clock() * 5) + 1) * 0.3, 0.4
+			elseif style == "Ghost" then
+				hl.FillTransparency, hl.OutlineTransparency = 0.7, 1
+			else
+				hl.FillTransparency, hl.OutlineTransparency = 0.2, 1
+			end
+		end
+	end
+	if #parts > 0 then workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged) end
+end
+
+-- Hand / weapon chams: arms are the parts named like arms or inside CSSArms; everything else is the gun.
+local viewOriginals = {}
+local function styleView(part, look, color)
+	local saved = viewOriginals[part]
+	if not saved then
+		saved = {Material = part.Material, Color = part.Color, Transparency = part.Transparency, Reflectance = part.Reflectance}
+		if part:IsA("MeshPart") then saved.TextureID = part.TextureID end
+		viewOriginals[part] = saved
+	end
+	part.Material, part.Color = look.material, color
+	part.Reflectance = look.reflectance or 0
+	part.Transparency = chamTransparency(look, saved.Transparency)
+	if part:IsA("MeshPart") and part.TextureID ~= "" then part.TextureID = "" end
+	-- skin textures/decals/surface looks sit on top of the material; hide them while chammed
+	for _, child in ipairs(part:GetChildren()) do
+		if child:IsA("Decal") or child:IsA("SurfaceAppearance") then
+			if not viewOriginals[child] then
+				viewOriginals[child] = child:IsA("Decal") and {Transparency = child.Transparency} or {Parent = part}
+			end
+			if child:IsA("Decal") then child.Transparency = 1 else child.Parent = nil end
+		end
+	end
+end
+local function updateViewChams()
+	local arms = workspace.CurrentCamera:FindFirstChild("Arms")
+	local handOn = not unloaded and flags["Hand Chams"] == true
+	local gunOn = not unloaded and flags["Weapon Chams"] == true
+	for part, saved in pairs(viewOriginals) do
+		local owner = (part:IsA("Decal") and part.Parent) or (part:IsA("SurfaceAppearance") and saved.Parent) or part
+		local isArm = owner and (owner.Name:find("Arm") ~= nil or owner:FindFirstAncestor("CSSArms") ~= nil)
+		if part:IsA("SurfaceAppearance") then
+			if not (saved.Parent and saved.Parent:IsDescendantOf(game)) then
+				viewOriginals[part] = nil
+			elseif (isArm and not handOn) or (not isArm and not gunOn) then
+				part.Parent = saved.Parent
+				viewOriginals[part] = nil
+			end
+		elseif not part:IsDescendantOf(game) then
+			viewOriginals[part] = nil
+		elseif (isArm and not handOn) or (not isArm and not gunOn) then
+			for prop, value in pairs(saved) do pcall(function() part[prop] = value end) end
+			viewOriginals[part] = nil
+		end
+	end
+	if not (arms and (handOn or gunOn)) then return end
+	local handLook = CHAM_LOOK[flags["Hand Material"]] or CHAM_LOOK.Flat
+	local gunLook = CHAM_LOOK[flags["Weapon Material"]] or CHAM_LOOK.Flat
+	for _, part in ipairs(arms:GetDescendants()) do
+		if part:IsA("BasePart") and (part.Transparency < 0.95 or viewOriginals[part]) then
+			local isArm = part.Name:find("Arm") ~= nil or part:FindFirstAncestor("CSSArms") ~= nil
+			if isArm and handOn then
+				styleView(part, handLook, chamColor(flags["Hand Color"], flags["Rainbow Chams"], 0))
+			elseif not isArm and gunOn then
+				styleView(part, gunLook, chamColor(flags["Weapon Color"], flags["Rainbow Chams"], 0.33))
+			end
 		end
 	end
 end
@@ -1585,6 +1991,8 @@ connect(RunService.RenderStepped, function(dt)
 	espAcc += dt
 	pcall(updateSkinMenu, dt)
 	pcall(updateVibes, dt)
+	pcall(updateChams)
+	pcall(updateViewChams)
 	slowAcc += dt
 	if espAcc >= 1 / 30 then
 		espAcc = 0
@@ -1609,6 +2017,8 @@ library:AddCleanup(function()
 	pcall(releaseTrigger)
 	pcall(updateWorld)
 	pcall(updateVibes, 0)
+	pcall(updateChams)
+	pcall(updateViewChams)
 	pcall(updateSkins)
 	pcall(fixKnifePart)
 	pcall(updateEffectColor)
