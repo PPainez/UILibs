@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.6.0
+-- xanhub | Arsenal | Release 1.7.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -110,6 +110,9 @@ local images = ReplicatedStorage.ItemData.Images
 local shops = {
 	skin = {kind = "skin", flag = "Weapon Skin",
 		catalog = buildCatalog(ReplicatedStorage.Skins:GetChildren(), "WeaponSkins", images:FindFirstChild("WeaponSkins")),
+		cards = {}},
+	sleeve = {kind = "sleeve", flag = "Sleeves",
+		catalog = buildCatalog(ReplicatedStorage.Viewmodels.Arms:GetChildren(), "Skins", images:FindFirstChild("Skins")),
 		cards = {}},
 	knife = {kind = "knife", flag = "Knife",
 		catalog = buildCatalog(knifeItems, "Melees", images:FindFirstChild("Melees")),
@@ -235,29 +238,31 @@ do
 		tip = "Particle effect on the muzzle (not shown in the preview)"})
 	local effectColor = loadout:AddToggle({text = "Custom Effect Color", tip = "Recolors the skin effect's particles"})
 	effectColor:AddColor({text = "Effect Color", color = Color3.fromRGB(255, 80, 200)})
+	local skinHue = loadout:AddToggle({text = "Custom Skin Hue", tip = "Tints the skin texture on your gun and the preview"})
+	skinHue:AddColor({text = "Skin Hue", color = Color3.fromRGB(120, 200, 255)})
 	loadout:AddDivider()
 	loadout:AddToggle({text = "Knife Changer", tip = "Swaps your knife. Only you see it; switch to your knife to apply"})
 	shops.knife.label = loadout:AddLabel("Knife: none")
 	loadout:AddDivider()
 	loadout:AddToggle({text = "Sleeve Changer", tip = "Only you see it. Switch weapons or respawn to apply"})
-	loadout:AddList({text = "Sleeves", values = names(ReplicatedStorage.Viewmodels.Arms)})
+	shops.sleeve.label = loadout:AddLabel("Sleeves: none")
 
 	-- One inventory section with a category switch, sized to fit the column so only the card grid
 	-- scrolls (two stacked grids inside a scrolling column fought over the mouse wheel).
 	-- The placeholder row is replaced by the grids after Init; the hidden fields hold each pick so
 	-- configs save and restore it like any other control.
 	local browse = sr:AddSection("Inventory")
-	browse:AddList({text = "Category", flag = "Inventory Category", values = {"Weapon Skins", "Knives"}})
+	browse:AddList({text = "Category", flag = "Inventory Category", values = {"Weapon Skins", "Knives", "Sleeves"}})
 	browse:AddBox({text = "Search", flag = "Inventory Search", tip = "Filters by name; press Enter"})
 	local rarities, seen = {"All"}, {}
-	for _, shop in ipairs({shops.skin, shops.knife}) do
+	for _, shop in ipairs({shops.skin, shops.knife, shops.sleeve}) do
 		for _, r in ipairs(rarityFilter(shop)) do
 			if r ~= "All" and not seen[r] then seen[r] = true table.insert(rarities, r) end
 		end
 	end
 	browse:AddList({text = "Rarity", flag = "Inventory Rarity", values = rarities})
 	shops.skin.slot = browse:AddLabel(" ")
-	for _, shop in ipairs({shops.skin, shops.knife}) do
+	for _, shop in ipairs({shops.skin, shops.knife, shops.sleeve}) do
 		shop.saved = browse:AddBox({text = shop.flag, flag = shop.flag})
 	end
 
@@ -811,8 +816,9 @@ local function updateSkins()
 		local shuffle = (originals.melee or data.Melee.Value) == "Shuffle"
 		hold("melee", data.Melee, not unloaded and not shuffle and flags["Knife Changer"] and knife)
 	end
-	if data and data:FindFirstChild("Skin") and flags["Sleeves"] then
-		hold("sleeve", data.Skin, not unloaded and flags["Sleeve Changer"] and flags["Sleeves"])
+	local sleeve = picked(shops.sleeve)
+	if data and data:FindFirstChild("Skin") and (sleeve or originals.sleeve ~= nil) then
+		hold("sleeve", data.Skin, not unloaded and flags["Sleeve Changer"] and sleeve)
 	end
 end
 
@@ -892,7 +898,80 @@ local function previewGunName()
 	return "G36", rigFor("G36")
 end
 
--- Shows the last clicked card: a skin on the preview gun, or a knife on its own rig.
+-- Tints skin textures (any Texture showing a skin image from RS.Skins) on the first-person gun and the
+-- preview. Original colors come back when the toggle is off.
+local skinImages = {}
+for _, skin in ipairs(ReplicatedStorage.Skins:GetChildren()) do
+	if skin:IsA("StringValue") then skinImages[skin.Value] = true end
+end
+local hueOriginals = setmetatable({}, {__mode = "k"})
+local function tintSkin(root, color)
+	for _, d in ipairs(root:GetDescendants()) do
+		if d:IsA("Texture") and skinImages[d.Texture] then
+			if hueOriginals[d] == nil then hueOriginals[d] = d.Color3 end
+			d.Color3 = color
+		end
+	end
+end
+local function updateSkinHue()
+	local on = not unloaded and flags["Custom Skin Hue"]
+	local color = flags["Skin Hue"]
+	if not (on and color) then
+		for t, original in pairs(hueOriginals) do
+			pcall(function() t.Color3 = original end)
+			hueOriginals[t] = nil
+		end
+		return
+	end
+	local arms = workspace.CurrentCamera:FindFirstChild("Arms")
+	if arms then tintSkin(arms, color) end
+	if skinUi.view then tintSkin(skinUi.view.frame, color) end
+end
+
+-- Puts a sleeve model on a viewmodel rig's arms, the way the game's makearms does: thin long arm models
+-- get a -90 X turn, regular ones -90 Y / 90 Z, welded at the game's default offsets.
+local function attachSleeves(rig, sleeveName)
+	local source = ReplicatedStorage.Viewmodels.Arms:FindFirstChild(sleeveName)
+	if not (source and rig:FindFirstChild("Right Arm")) then return end
+	local arms = source:Clone()
+	local right, left = arms:FindFirstChild("Right Arm"), arms:FindFirstChild("Left Arm")
+	if not right then arms:Destroy() return end
+	local thin = right.Size.X < 1 and right.Size.Y < 1 and right.Size.Z > 4
+	local turn = thin and CFrame.Angles(math.rad(-90), 0, 0) or CFrame.Angles(0, math.rad(-90), math.rad(90))
+	right.Anchored = false
+	local weld = Instance.new("Weld")
+	weld.Part0, weld.Part1 = rig["Right Arm"], right
+	weld.C0 = CFrame.new(-0.1, 0.25, -0.05) * turn
+	if right:FindFirstChild("OffsetC1") then weld.C1 = CFrame.new(right.OffsetC1.Value) end
+	weld.Parent = right
+	local suffix = rig:FindFirstChild("Left Arm_Grip") and "_Grip" or rig:FindFirstChild("Left Arm_GL") and "_GL"
+		or rig:FindFirstChild("Left Arm 2") and " 2" or ""
+	local rigLeft = rig:FindFirstChild("Left Arm" .. suffix)
+	if left and rigLeft then
+		left.Anchored = false
+		local weld2 = Instance.new("Weld")
+		weld2.Part0, weld2.Part1 = rigLeft, left
+		weld2.C0 = CFrame.new(0.1, 0.1, -0.05) * turn
+		weld2.Parent = left
+		rigLeft.Transparency = 1
+	elseif left then
+		left:Destroy()
+	end
+	arms.Name = "CSSArms"
+	arms.Parent = rig
+end
+
+-- Sleeves shown on the preview: the picked ones, else what the account wears.
+local function previewSleeves()
+	local data = LocalPlayer:FindFirstChild("Data")
+	local skinValue = data and data:FindFirstChild("Skin")
+	local current = skinValue and string.split(originals.sleeve or skinValue.Value, "_")[1]
+	if current == "Shuffle" and skinValue:FindFirstChild("Sleeve") then current = skinValue.Sleeve.Value end
+	return picked(shops.sleeve) or current or "Delinquent"
+end
+
+-- Shows the last clicked card: a skin on the preview gun, a knife on its own rig, or sleeves on the
+-- preview gun's arms. Every preview wears the selected sleeves.
 local function refreshPreview()
 	local view = skinUi.view
 	local shop = preview.focus
@@ -904,12 +983,15 @@ local function refreshPreview()
 	else
 		subject, rig = previewGunName()
 	end
+	local sleeves = previewSleeves()
+	local skin = shop.kind == "skin" and entry.name or (shop.kind == "sleeve" and picked(shops.skin))
 	local animName = (flags["Preview Animation"] or "Inspect"):lower()
-	local key = shop.kind .. "|" .. subject .. "|" .. entry.name .. "|" .. animName
+	local key = table.concat({shop.kind, subject, entry.name, animName, sleeves, tostring(skin)}, "|")
 	if key == preview.key or not rig then return end
 	preview.key = key
 	local copy = rig:Clone()
-	if shop.kind == "skin" then applySkin(copy, ReplicatedStorage.Skins[entry.name]) end
+	if skin and ReplicatedStorage.Skins:FindFirstChild(skin) then applySkin(copy, ReplicatedStorage.Skins[skin]) end
+	pcall(attachSleeves, copy, sleeves)
 	copy.Parent = previewHolder
 	view:SetModel(copy)
 	if preview.model then preview.model:Destroy() end
@@ -948,7 +1030,8 @@ local function selectCard(shop, entry)
 		card.stroke.Thickness = on and 2 or 1
 	end
 	if shop.label then
-		shop.label.Text = string.format("%s: %s (%s)", shop.kind == "skin" and "Skin" or "Knife", entry.display, entry.rarity)
+		local noun = ({skin = "Skin", knife = "Knife", sleeve = "Sleeves"})[shop.kind]
+		shop.label.Text = string.format("%s: %s (%s)", noun, entry.display, entry.rarity)
 	end
 end
 
@@ -956,7 +1039,7 @@ local function buildGrid(shop, height, current)
 	local slot = shops.skin.slot and shops.skin.slot.main
 	if not slot or not slot.Parent then return end
 	local grid = Instance.new("ScrollingFrame")
-	grid.Name = shop.kind == "skin" and "SkinGrid" or "KnifeGrid"
+	grid.Name = ({skin = "SkinGrid", knife = "KnifeGrid", sleeve = "SleeveGrid"})[shop.kind]
 	grid.LayoutOrder = slot.LayoutOrder
 	grid.Size = UDim2.new(1, -12, 0, height)
 	grid.BackgroundTransparency = 1
@@ -976,6 +1059,28 @@ local function buildGrid(shop, height, current)
 		grid.CanvasSize = UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + 8)
 	end
 	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fitCanvas)
+
+	-- The engine's wheel scrolling doesn't reach this grid inside the menu, so wheel ticks set a target one
+	-- card row away and the grid glides there (ease-out); ticks during a glide stack. With no glide
+	-- running the position is left alone, so dragging the scrollbar still works.
+	local glide
+	connect(UserInputService.InputChanged, function(input)
+		if input.UserInputType ~= Enum.UserInputType.MouseWheel or not (grid.Visible and library.open) then return end
+		local screen = grid:FindFirstAncestorWhichIsA("ScreenGui")
+		local mouse = UserInputService:GetMouseLocation()
+		if screen and not screen.IgnoreGuiInset then mouse -= game:GetService("GuiService"):GetGuiInset() end
+		local pos, size = grid.AbsolutePosition, grid.AbsoluteSize
+		if mouse.X < pos.X or mouse.X > pos.X + size.X or mouse.Y < pos.Y or mouse.Y > pos.Y + size.Y then return end
+		local maxY = math.max(0, grid.CanvasSize.Y.Offset - size.Y)
+		glide = math.clamp((glide or grid.CanvasPosition.Y) - input.Position.Z * 108, 0, maxY)
+	end)
+	connect(RunService.RenderStepped, function(dt)
+		if not glide then return end
+		local y = grid.CanvasPosition.Y
+		local nextY = y + (glide - y) * (1 - 0.0005 ^ dt)
+		if math.abs(glide - nextY) < 0.5 then nextY, glide = glide, nil end
+		grid.CanvasPosition = Vector2.new(0, nextY)
+	end)
 	local pad = Instance.new("UIPadding")
 	pad.PaddingTop, pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 2), UDim.new(0, 2), UDim.new(0, 6)
 	pad.Parent = grid
@@ -1048,16 +1153,17 @@ local function buildGrids()
 	local equipped = LocalPlayer:FindFirstChild("Equipped")
 	buildGrid(shops.skin, 350, equipped and string.split(equipped.Value, "_")[1])
 	buildGrid(shops.knife, 350, realKnife())
+	buildGrid(shops.sleeve, 350, previewSleeves())
 end
 
 local function filterGrid()
-	local category = flags["Inventory Category"] == "Knives" and shops.knife or shops.skin
+	local category = ({Knives = shops.knife, Sleeves = shops.sleeve})[flags["Inventory Category"]] or shops.skin
 	for _, shop in pairs(shops) do
 		if shop.grid then
 			shop.grid.Visible = shop == category
 			if shop == category and shop.shownBefore ~= true then
 				-- Switching category also switches the preview to that category's pick.
-				shops.skin.shownBefore, shops.knife.shownBefore = false, false
+				for _, other in pairs(shops) do other.shownBefore = false end
 				shop.shownBefore = true
 				preview.focus = shop
 			end
@@ -1160,6 +1266,7 @@ connect(RunService.RenderStepped, function(dt)
 		pcall(updateSkins)
 		pcall(filterGrid)
 		pcall(updateEffectColor)
+		pcall(updateSkinHue)
 	end
 end)
 
@@ -1174,6 +1281,7 @@ library:AddCleanup(function()
 	pcall(updateSkins)
 	pcall(fixKnifePart)
 	pcall(updateEffectColor)
+	pcall(updateSkinHue)
 	for player in pairs(esp) do dropEsp(player) end
 	fovCircle:Remove()
 	targetLine:Remove()
