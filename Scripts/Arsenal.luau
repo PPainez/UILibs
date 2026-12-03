@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.7.0
+-- xanhub | Arsenal | Release 1.8.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -238,14 +238,23 @@ do
 		tip = "Particle effect on the muzzle (not shown in the preview)"})
 	local effectColor = loadout:AddToggle({text = "Custom Effect Color", tip = "Recolors the skin effect's particles"})
 	effectColor:AddColor({text = "Effect Color", color = Color3.fromRGB(255, 80, 200)})
-	local skinHue = loadout:AddToggle({text = "Custom Skin Hue", tip = "Tints the skin texture on your gun and the preview"})
-	skinHue:AddColor({text = "Skin Hue", color = Color3.fromRGB(120, 200, 255)})
 	loadout:AddDivider()
 	loadout:AddToggle({text = "Knife Changer", tip = "Swaps your knife. Only you see it; switch to your knife to apply"})
 	shops.knife.label = loadout:AddLabel("Knife: none")
 	loadout:AddDivider()
 	loadout:AddToggle({text = "Sleeve Changer", tip = "Only you see it. Switch weapons or respawn to apply"})
 	shops.sleeve.label = loadout:AddLabel("Sleeves: none")
+
+	-- Restyles whatever skin is on your gun and in the preview. Only you see it.
+	local custom = sl:AddSection("Customization")
+	local skinHue = custom:AddToggle({text = "Custom Skin Hue", tip = "Tints the skin texture on your gun and the preview"})
+	skinHue:AddColor({text = "Skin Hue", color = Color3.fromRGB(120, 200, 255)})
+	custom:AddToggle({text = "Rainbow Skin", tip = "Cycles the skin's tint through every color"})
+	custom:AddSlider({text = "Rainbow Speed", min = 0.05, max = 2, value = 0.3, float = 0.05, suffix = " /s"})
+	custom:AddSlider({text = "Skin Brightness", min = 0, max = 3, value = 1, float = 0.05, suffix = "x"})
+	custom:AddSlider({text = "Pattern Scale", min = 0.25, max = 4, value = 1, float = 0.05, suffix = "x",
+		tip = "Below 1 tiles the pattern smaller, above 1 stretches it"})
+	custom:AddList({text = "Skin Material", values = {"Default", "Neon", "ForceField", "Glass", "Foil", "SmoothPlastic", "Metal"}})
 
 	-- One inventory section with a category switch, sized to fit the column so only the card grid
 	-- scrolls (two stacked grids inside a scrolling column fought over the mouse wheel).
@@ -824,7 +833,7 @@ end
 
 -- Recolors the skin effect particles on the first-person gun (the game puts them in an "Unusual"
 -- attachment under Flash). Original colors come back when the toggle is off.
-local effectOriginals = setmetatable({}, {__mode = "k"})
+local effectOriginals = {}
 local function updateEffectColor()
 	local arms = workspace.CurrentCamera:FindFirstChild("Arms")
 	local on = not unloaded and flags["Custom Effect Color"]
@@ -834,6 +843,9 @@ local function updateEffectColor()
 			pcall(function() emitter.Color = original end)
 			effectOriginals[emitter] = nil
 		end
+	end
+	for emitter in pairs(effectOriginals) do
+		if not emitter:IsDescendantOf(game) then effectOriginals[emitter] = nil end
 	end
 	if not (on and arms and color) then return end
 	for _, d in ipairs(arms:GetDescendants()) do
@@ -849,10 +861,25 @@ end
 local SKIN_PARTS = {["Handle."] = true, Handle2 = true, ["2Handle"] = true, Handle1 = true, Handle = true, Part = true, Model = true}
 local FACES = {"Top", "Bottom", "Right", "Left", "Front", "Back"}
 
+-- The game's team color: your team's color, or your design color in FFA / Juggernaut (colorarm).
+local function teamColor()
+	local wkspc = ReplicatedStorage:FindFirstChild("wkspc")
+	local design = LocalPlayer:FindFirstChild("DesignColor")
+	if wkspc and design and ((wkspc:FindFirstChild("FFA") and wkspc.FFA.Value) or (wkspc:FindFirstChild("gametype") and wkspc.gametype.Value == "Juggernaut")) then
+		return design.Value.Color
+	end
+	return LocalPlayer.TeamColor.Color
+end
+
 local function applySkin(model, skin)
 	local scale = tonumber(skin.Scale.Value) or 1
-	local shade = skin.Shade.Value
 	local mult = skin:FindFirstChild("Multiplier") and (skin.Multiplier.Value or 1) or 1
+	-- mapSkin: while you have a character, skins without "No" take your team (or torso) color.
+	local char = LocalPlayer.Character
+	local shade = skin.Shade.Value
+	if not skin:FindFirstChild("No") and char and (char:GetAttribute("TeamColor") or char:FindFirstChild("Body Colors")) then
+		shade = char:GetAttribute("TeamColor") and char:GetAttribute("TeamColor").Color or char["Body Colors"].TorsoColor3
+	end
 	local template = ReplicatedStorage:FindFirstChild("Common") and ReplicatedStorage.Common:FindFirstChild("Skin")
 	local animated = skin:FindFirstChild("Animated")
 	local speed = animated and (animated:FindFirstChild("Speed") and animated.Speed.Value or 0.01)
@@ -904,28 +931,71 @@ local skinImages = {}
 for _, skin in ipairs(ReplicatedStorage.Skins:GetChildren()) do
 	if skin:IsA("StringValue") then skinImages[skin.Value] = true end
 end
-local hueOriginals = setmetatable({}, {__mode = "k"})
-local function tintSkin(root, color)
+-- Every property this changes keeps its original value here and gets it back once no option wants it.
+-- Not weak-keyed: Roblox can collect an Instance key's wrapper while the part lives, losing the original.
+local custOriginals = {}
+local function original(inst, prop)
+	local saved = custOriginals[inst]
+	if saved and saved[prop] ~= nil then return saved[prop] end
+	return inst[prop]
+end
+local function setProp(inst, prop, value)
+	local saved = custOriginals[inst]
+	if not saved then saved = {} custOriginals[inst] = saved end
+	if saved[prop] == nil then saved[prop] = inst[prop] end
+	if inst[prop] ~= value then inst[prop] = value end
+end
+local function resetProp(inst, prop)
+	local saved = custOriginals[inst]
+	if saved and saved[prop] ~= nil then
+		inst[prop] = saved[prop]
+		saved[prop] = nil
+	end
+end
+
+local function styleSkin(root, tint, brightness, scale, material)
 	for _, d in ipairs(root:GetDescendants()) do
 		if d:IsA("Texture") and skinImages[d.Texture] then
-			if hueOriginals[d] == nil then hueOriginals[d] = d.Color3 end
-			d.Color3 = color
+			if tint or brightness ~= 1 then
+				local c = tint or original(d, "Color3")
+				setProp(d, "Color3", Color3.new(c.R * brightness, c.G * brightness, c.B * brightness))
+			else
+				resetProp(d, "Color3")
+			end
+			for _, prop in ipairs({"StudsPerTileU", "StudsPerTileV"}) do
+				if scale ~= 1 then setProp(d, prop, original(d, prop) * scale) else resetProp(d, prop) end
+			end
+			local part = d.Parent
+			if part:IsA("BasePart") then
+				if material then setProp(part, "Material", material) else resetProp(part, "Material") end
+			end
 		end
 	end
 end
+
 local function updateSkinHue()
-	local on = not unloaded and flags["Custom Skin Hue"]
-	local color = flags["Skin Hue"]
-	if not (on and color) then
-		for t, original in pairs(hueOriginals) do
-			pcall(function() t.Color3 = original end)
-			hueOriginals[t] = nil
-		end
-		return
+	local tint
+	if not unloaded and flags["Rainbow Skin"] then
+		tint = Color3.fromHSV((os.clock() * (flags["Rainbow Speed"] or 0.3)) % 1, 0.8, 1)
+	elseif not unloaded and flags["Custom Skin Hue"] then
+		tint = flags["Skin Hue"]
+	end
+	local brightness = unloaded and 1 or flags["Skin Brightness"] or 1
+	local scale = unloaded and 1 or flags["Pattern Scale"] or 1
+	local materialName = not unloaded and flags["Skin Material"]
+	local material = materialName and materialName ~= "Default" and Enum.Material[materialName] or nil
+	for inst in pairs(custOriginals) do
+		if not inst:IsDescendantOf(game) then custOriginals[inst] = nil end
 	end
 	local arms = workspace.CurrentCamera:FindFirstChild("Arms")
-	if arms then tintSkin(arms, color) end
-	if skinUi.view then tintSkin(skinUi.view.frame, color) end
+	if arms then styleSkin(arms, tint, brightness, scale, material) end
+	if skinUi.view then styleSkin(skinUi.view.frame, tint, brightness, scale, material) end
+	if unloaded then
+		for inst, saved in pairs(custOriginals) do
+			for prop, value in pairs(saved) do pcall(function() inst[prop] = value end) end
+			custOriginals[inst] = nil
+		end
+	end
 end
 
 -- Puts a sleeve model on a viewmodel rig's arms, the way the game's makearms does: thin long arm models
@@ -957,6 +1027,21 @@ local function attachSleeves(rig, sleeveName)
 	elseif left then
 		left:Destroy()
 	end
+	-- makearms paints regular (not thin) arms with your skin tone; the viewmodel then hides its own right arm.
+	local body = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Body Colors")
+	if not thin and not arms:FindFirstChild("IgnoreColorPass") and body then
+		right.Color = body.HeadColor3
+		if left and left.Parent then left.Color = body.HeadColor3 end
+	end
+	for _, d in ipairs(arms:GetDescendants()) do
+		if d:IsA("BasePart") and (d:FindFirstChild("Colorable") or d.BrickColor == BrickColor.new("Hot pink")
+			or d.BrickColor == BrickColor.new("Bright red")) and not d:FindFirstChild("NoColor") then
+			d.Color = teamColor()
+		elseif d.Name == "teamoverlay" and d:IsA("Decal") then
+			d.Color3 = teamColor()
+		end
+	end
+	rig["Right Arm"].Transparency = 1
 	arms.Name = "CSSArms"
 	arms.Parent = rig
 end
@@ -992,6 +1077,9 @@ local function refreshPreview()
 	local copy = rig:Clone()
 	if skin and ReplicatedStorage.Skins:FindFirstChild(skin) then applySkin(copy, ReplicatedStorage.Skins[skin]) end
 	pcall(attachSleeves, copy, sleeves)
+	for _, child in ipairs(copy:GetChildren()) do
+		if child:IsA("BasePart") and (child.Name == "TeamColor" or child:FindFirstChild("ColorMe")) then child.Color = teamColor() end
+	end
 	copy.Parent = previewHolder
 	view:SetModel(copy)
 	if preview.model then preview.model:Destroy() end
@@ -1192,6 +1280,7 @@ end
 
 local function updateSkinMenu(dt)
 	blockGameInput(library.open == true and not unloaded)
+	if flags["Rainbow Skin"] then pcall(updateSkinHue) end
 	for _, shop in pairs(shops) do
 		-- A loaded config wrote a different pick into the hidden field: select its card.
 		local want = picked(shop)
