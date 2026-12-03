@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.12.0
+-- xanhub | Arsenal | Release 1.12.1
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -67,6 +67,7 @@ local binds = {}
 -- Cosmetic catalogs from the game's own item data: thumbnail, rarity and its color, sorted best first.
 -- Two "shops" share one card grid and one inspect preview: weapon skins and knives.
 local skinUi = {}
+local skyUi = {}
 local RARITY_ORDER = {"Admin", "Mythic", "Remains of a Comet", "Legendary", "Legendary-Old", "Epic", "Rare",
 	"Common", "Bundle", "Promo", "Retired", "Quest Item", "Default", "Unknown"}
 
@@ -329,7 +330,10 @@ do
 	skySec:AddToggle({text = "Sky Preset", flag = "Sky Preset On", tip = "Colors the sky and horizon haze, sets the time of day"})
 	skySec:AddList({text = "Preset", flag = "Sky Preset", values = {"Synthwave", "Sunset", "Blood Moon", "Arctic", "Toxic", "Dreamy", "Void"}})
 	skySec:AddToggle({text = "Rainbow Sky", tip = "Cycles the haze color"})
-	skySec:AddList({text = "Sky Image", values = {"Map Default", "Sunset", "Anime Island", "Space", "Golden Sunset", "Anime Sky", "Orange Sunset", "Night Fog", "Red Night", "Realistic Space", "Christmas Night", "Pink", "Aurora", "Purple Sky", "Purple Classic", "Ecliptic", "Aurora Galaxy", "Purple Nebula", "Pink Nebula"}})
+	skyUi.names = {"Map Default", "Sunset", "Anime Island", "Space", "Golden Sunset", "Anime Sky", "Orange Sunset", "Night Fog", "Red Night", "Realistic Space", "Christmas Night", "Pink", "Aurora", "Purple Sky", "Purple Classic", "Ecliptic", "Aurora Galaxy", "Purple Nebula", "Pink Nebula"}
+	skyUi.list = skySec:AddList({text = "Sky Image", values = skyUi.names})
+	-- replaced by a picture grid after Init; the list above keeps the pick for configs
+	skyUi.slot = skySec:AddLabel(" ")
 	skySec:AddBox({text = "Skybox ID", tip = "A decal/texture asset id put on all six faces; overrides Sky Image. Empty keeps the list's pick"})
 	skySec:AddToggle({text = "Spin Sky", tip = "Turns the skybox slowly"})
 	skySec:AddSlider({text = "Spin Speed", min = 0.5, max = 30, value = 3, float = 0.5, suffix = " deg/s"})
@@ -1746,6 +1750,30 @@ local function selectCard(shop, entry)
 	end
 end
 
+local function smoothScroll(grid)
+	-- The engine's wheel scrolling doesn't reach this grid inside the menu, so wheel ticks set a target one
+	-- card row away and the grid glides there (ease-out); ticks during a glide stack. With no glide
+	-- running the position is left alone, so dragging the scrollbar still works.
+	local glide
+	connect(UserInputService.InputChanged, function(input)
+		if input.UserInputType ~= Enum.UserInputType.MouseWheel or not (grid.Visible and library.open) then return end
+		local screen = grid:FindFirstAncestorWhichIsA("ScreenGui")
+		local mouse = UserInputService:GetMouseLocation()
+		if screen and not screen.IgnoreGuiInset then mouse -= game:GetService("GuiService"):GetGuiInset() end
+		local pos, size = grid.AbsolutePosition, grid.AbsoluteSize
+		if mouse.X < pos.X or mouse.X > pos.X + size.X or mouse.Y < pos.Y or mouse.Y > pos.Y + size.Y then return end
+		local maxY = math.max(0, grid.CanvasSize.Y.Offset - size.Y)
+		glide = math.clamp((glide or grid.CanvasPosition.Y) - input.Position.Z * 108, 0, maxY)
+	end)
+	connect(RunService.RenderStepped, function(dt)
+		if not glide then return end
+		local y = grid.CanvasPosition.Y
+		local nextY = y + (glide - y) * (1 - 0.0005 ^ dt)
+		if math.abs(glide - nextY) < 0.5 then nextY, glide = glide, nil end
+		grid.CanvasPosition = Vector2.new(0, nextY)
+	end)
+end
+
 local function buildGrid(shop, height, current)
 	local slot = shops.skin.slot and shops.skin.slot.main
 	if not slot or not slot.Parent then return end
@@ -1771,27 +1799,7 @@ local function buildGrid(shop, height, current)
 	end
 	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fitCanvas)
 
-	-- The engine's wheel scrolling doesn't reach this grid inside the menu, so wheel ticks set a target one
-	-- card row away and the grid glides there (ease-out); ticks during a glide stack. With no glide
-	-- running the position is left alone, so dragging the scrollbar still works.
-	local glide
-	connect(UserInputService.InputChanged, function(input)
-		if input.UserInputType ~= Enum.UserInputType.MouseWheel or not (grid.Visible and library.open) then return end
-		local screen = grid:FindFirstAncestorWhichIsA("ScreenGui")
-		local mouse = UserInputService:GetMouseLocation()
-		if screen and not screen.IgnoreGuiInset then mouse -= game:GetService("GuiService"):GetGuiInset() end
-		local pos, size = grid.AbsolutePosition, grid.AbsoluteSize
-		if mouse.X < pos.X or mouse.X > pos.X + size.X or mouse.Y < pos.Y or mouse.Y > pos.Y + size.Y then return end
-		local maxY = math.max(0, grid.CanvasSize.Y.Offset - size.Y)
-		glide = math.clamp((glide or grid.CanvasPosition.Y) - input.Position.Z * 108, 0, maxY)
-	end)
-	connect(RunService.RenderStepped, function(dt)
-		if not glide then return end
-		local y = grid.CanvasPosition.Y
-		local nextY = y + (glide - y) * (1 - 0.0005 ^ dt)
-		if math.abs(glide - nextY) < 0.5 then nextY, glide = glide, nil end
-		grid.CanvasPosition = Vector2.new(0, nextY)
-	end)
+	smoothScroll(grid)
 	local pad = Instance.new("UIPadding")
 	pad.PaddingTop, pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 2), UDim.new(0, 2), UDim.new(0, 6)
 	pad.Parent = grid
@@ -1957,6 +1965,92 @@ end)
 
 library:Init()
 pcall(buildGrids)
+
+-- Skybox picker in the same card style: each card shows the sky's front face.
+local function buildSkyGrid()
+	local slot = skyUi.slot and skyUi.slot.main
+	if not slot or not slot.Parent then return end
+	local grid = Instance.new("ScrollingFrame")
+	grid.Name = "SkyGrid"
+	grid.LayoutOrder = slot.LayoutOrder
+	grid.Size = UDim2.new(1, -12, 0, 270)
+	grid.BackgroundTransparency = 1
+	grid.BorderSizePixel = 0
+	grid.ScrollBarThickness = 6
+	grid.ScrollBarImageColor3 = CARD_STROKE
+	grid.ScrollingDirection = Enum.ScrollingDirection.Y
+	grid.ElasticBehavior = Enum.ElasticBehavior.Never
+	grid.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
+	local layout = Instance.new("UIGridLayout")
+	layout.CellSize = UDim2.new(0.5, -4, 0, 86)
+	layout.CellPadding = UDim2.fromOffset(4, 4)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = grid
+	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		grid.CanvasSize = UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + 8)
+	end)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop, pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 2), UDim.new(0, 2), UDim.new(0, 6)
+	pad.Parent = grid
+	smoothScroll(grid)
+	local strokes = {}
+	local mapSky = Lighting:FindFirstChildOfClass("Sky")
+	for i, name in ipairs(skyUi.names) do
+		local card = Instance.new("TextButton")
+		card.Name = name
+		card.LayoutOrder = i
+		card.AutoButtonColor = false
+		card.Text = ""
+		card.BackgroundColor3 = CARD_BG
+		card.BorderSizePixel = 0
+		card.ClipsDescendants = true
+		local stroke = Instance.new("UIStroke")
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Color = CARD_STROKE
+		stroke.Parent = card
+		strokes[name] = stroke
+		local img = Instance.new("ImageLabel")
+		img.BackgroundColor3 = Color3.fromRGB(20, 24, 32)
+		img.BorderSizePixel = 0
+		img.Size = UDim2.new(1, 0, 1, -20)
+		img.ScaleType = Enum.ScaleType.Crop
+		local faces = SKY_IMAGES[name]
+		img.Image = faces and faces[3] or (saved.SkySkyboxFt and saved.SkySkyboxFt[2]) or (mapSky and mapSky.SkyboxFt) or ""
+		img.Parent = card
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Position = UDim2.new(0, 4, 1, -20)
+		label.Size = UDim2.new(1, -8, 0, 20)
+		label.Font = Enum.Font.Code
+		label.TextSize = 12
+		label.TextColor3 = Color3.fromRGB(245, 247, 255)
+		label.TextTruncate = Enum.TextTruncate.AtEnd
+		label.Text = name
+		label.Parent = card
+		card.MouseEnter:Connect(function() card.BackgroundColor3 = CARD_HOVER end)
+		card.MouseLeave:Connect(function() card.BackgroundColor3 = CARD_BG end)
+		card.MouseButton1Click:Connect(function()
+			pcall(function() skyUi.list:SetValue(name) end)
+			pcall(library.PlaySound, library, "click")
+		end)
+		card.Parent = grid
+	end
+	grid.Parent = slot.Parent
+	slot.Visible = false
+	pcall(function() skyUi.list.main.Visible = false end)
+	-- outline the picked sky (also follows config loads)
+	local shown
+	connect(RunService.RenderStepped, function()
+		local pick = flags["Sky Image"] or "Map Default"
+		if pick == shown then return end
+		shown = pick
+		for name, stroke in pairs(strokes) do
+			stroke.Color = name == pick and library:GetAccent() or CARD_STROKE
+			stroke.Thickness = name == pick and 2 or 1
+		end
+	end)
+end
+pcall(buildSkyGrid)
 
 -- Roblox never sees mouse buttons 4/5; side-buttons.ahk sends F13/F14 for them while Roblox is
 -- focused. Init defines SetKey, so the label swap wraps it afterwards.
