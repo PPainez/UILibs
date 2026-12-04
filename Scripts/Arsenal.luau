@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.16.3
+-- xanhub | Arsenal | Release 1.17.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -360,7 +360,7 @@ do
 	skySec:AddToggle({text = "Sky Lighting", state = true,
 		tip = "Each sky below is a preset: it brings lighting, color grading, bloom and weather that match it"})
 	skySec:AddToggle({text = "Rainbow Sky", tip = "Cycles the haze color"})
-	skyUi.names = {"Map Default", "Sunset", "Anime Island", "Space", "Golden Sunset", "Anime Sky", "Orange Sunset", "Night Fog", "Red Night", "Realistic Space", "Christmas Night", "Pink", "Aurora", "Purple Sky", "Purple Classic", "Ecliptic", "Aurora Galaxy", "Purple Nebula", "Pink Nebula", "Mountains", "Mountain Valley", "Rainbow", "Snow", "Skybox HD", "Magenta Orange", "Gray Clouds", "Cloudy", "Rainy Day", "Clear Day", "Dark Storm", "Night City", "Desert", "Ocean", "Cartoon", "Scary Red", "Blue Moon", "Space Planet", "Fantasy", "Black Hole", "Blue Nebula", "Minecraft", "Storm Approaches"}
+	skyUi.names = {"Map Default", "Golden Sunset", "Clear Day", "Scary Red", "Purple Nebula", "Snow", "Night City", "Aurora Galaxy", "Dark Storm", "Pink", "Space Planet"}
 	skyUi.list = skySec:AddList({text = "Sky Image", values = skyUi.names})
 	-- replaced by a picture grid after Init; the list above keeps the pick for configs
 	skyUi.slot = skySec:AddLabel(" ")
@@ -862,92 +862,30 @@ end
 -- overrides through override() so the map's values come back, and a weather emitter over the camera.
 -- Skybox images from popular public Toolbox skies (faces Bk, Dn, Ft, Lf, Rt, Up), checked in game.
 local SKY_IMAGES = {
-	["Sunset"] = {"rbxassetid://600830446", "rbxassetid://600831635", "rbxassetid://600832720", "rbxassetid://600886090", "rbxassetid://600833862", "rbxassetid://600835177"},
-	["Anime Island"] = {"http://www.roblox.com/asset/?id=14753804949", "http://www.roblox.com/asset/?id=14753795573", "http://www.roblox.com/asset/?id=14753807625", "http://www.roblox.com/asset/?id=14753797417", "http://www.roblox.com/asset/?id=14753799966", "http://www.roblox.com/asset/?id=14753810287"},
-	["Space"] = {"http://www.roblox.com/asset/?id=166509999", "http://www.roblox.com/asset/?id=166510057", "http://www.roblox.com/asset/?id=166510116", "http://www.roblox.com/asset/?id=166510092", "http://www.roblox.com/asset/?id=166510131", "http://www.roblox.com/asset/?id=166510114"},
 	["Golden Sunset"] = {"rbxassetid://541743453", "rbxassetid://541743443", "rbxassetid://541743446", "rbxassetid://541743436", "rbxassetid://541743435", "rbxassetid://541743441"},
-	["Anime Sky"] = {"rbxassetid://18351376859", "rbxassetid://18351374919", "rbxassetid://18351376800", "rbxassetid://18351376469", "rbxassetid://18351376457", "rbxassetid://18351377189"},
-	["Orange Sunset"] = {"http://www.roblox.com/asset/?id=458016711", "http://www.roblox.com/asset/?id=458016826", "http://www.roblox.com/asset/?id=458016532", "http://www.roblox.com/asset/?id=458016655", "http://www.roblox.com/asset/?id=458016782", "http://www.roblox.com/asset/?id=458016792"},
-	["Night Fog"] = {"rbxassetid://1370717244", "rbxassetid://1370717336", "rbxassetid://1370717438", "rbxassetid://1370717567", "rbxassetid://1370717698", "rbxassetid://1370717782"},
-	["Red Night"] = {"http://www.roblox.com/Asset/?ID=401664839", "http://www.roblox.com/Asset/?ID=401664862", "http://www.roblox.com/Asset/?ID=401664960", "http://www.roblox.com/Asset/?ID=401664881", "http://www.roblox.com/Asset/?ID=401664901", "http://www.roblox.com/Asset/?ID=401664936"},
-	["Realistic Space"] = {"http://www.roblox.com/asset/?id=155441936", "http://www.roblox.com/asset/?id=155441802", "http://www.roblox.com/asset/?id=155441818", "http://www.roblox.com/asset/?id=155441777", "http://www.roblox.com/asset/?id=155441874", "http://www.roblox.com/asset/?id=155441905"},
-	["Christmas Night"] = {"rbxassetid://2643695925", "rbxassetid://2643696235", "rbxassetid://2643694917", "rbxassetid://2643695732", "rbxassetid://2643695833", "rbxassetid://2643696123"},
 	["Pink"] = {"http://www.roblox.com/asset/?id=151165214", "http://www.roblox.com/asset/?id=151165197", "http://www.roblox.com/asset/?id=151165224", "http://www.roblox.com/asset/?id=151165191", "http://www.roblox.com/asset/?id=151165206", "http://www.roblox.com/asset/?id=151165227"},
-	["Aurora"] = {"http://www.roblox.com/asset/?id=16207153240", "http://www.roblox.com/asset/?id=16207154905", "http://www.roblox.com/asset/?id=16207157300", "http://www.roblox.com/asset/?id=16207158867", "http://www.roblox.com/asset/?id=16207160340", "http://www.roblox.com/asset/?id=16207163444"},
-	["Purple Sky"] = {"http://www.roblox.com/asset/?id=570557514", "http://www.roblox.com/asset/?id=570557775", "http://www.roblox.com/asset/?id=570557559", "http://www.roblox.com/asset/?id=570557620", "http://www.roblox.com/asset/?id=570557672", "http://www.roblox.com/asset/?id=570557727"},
-	["Purple Classic"] = {"rbxassetid://678556371", "rbxassetid://678556361", "rbxassetid://678556368", "rbxassetid://678556373", "rbxassetid://678556360", "rbxassetid://678556362"},
-	["Ecliptic"] = {"http://www.roblox.com/asset/?id=168387023", "http://www.roblox.com/asset/?id=168387089", "http://www.roblox.com/asset/?id=168387054", "http://www.roblox.com/asset/?id=168534432", "http://www.roblox.com/asset/?id=168387190", "http://www.roblox.com/asset/?id=168387135"},
 	["Aurora Galaxy"] = {"rbxassetid://116533337330584", "rbxassetid://80054106187171", "rbxassetid://94459139270943", "rbxassetid://116368999680791", "rbxassetid://125758104196312", "rbxassetid://107060226443967"},
 	["Purple Nebula"] = {"rbxassetid://129876530632297", "rbxassetid://108406529909981", "rbxassetid://104400530594543", "rbxassetid://73372229972523", "rbxassetid://87408857415924", "rbxassetid://137817405681365"},
-	["Pink Nebula"] = {"rbxassetid://12791275607", "rbxassetid://12791261733", "rbxassetid://12791264008", "rbxassetid://12791267830", "rbxassetid://12791271747", "rbxassetid://12791258426"},
-	["Mountains"] = {"http://www.roblox.com/asset/?id=368385273", "http://www.roblox.com/asset/?id=48015300", "http://www.roblox.com/asset/?id=368388290", "http://www.roblox.com/asset/?id=368390615", "http://www.roblox.com/asset/?id=368385190", "http://www.roblox.com/asset/?id=48015387"},
-	["Mountain Valley"] = {"http://www.roblox.com/asset/?id=324014980", "http://www.roblox.com/asset/?id=324015477", "http://www.roblox.com/asset/?id=324014995", "http://www.roblox.com/asset/?id=324014679", "http://www.roblox.com/asset/?id=324015013", "http://www.roblox.com/asset/?id=324015409"},
-	["Rainbow"] = {"rbxassetid://16573631102", "rbxassetid://16573631950", "rbxassetid://16573632795", "rbxassetid://16573633258", "rbxassetid://16573633908", "rbxassetid://16573634370"},
 	["Snow"] = {"http://www.roblox.com/asset/?id=155657655", "http://www.roblox.com/asset/?id=155674246", "http://www.roblox.com/asset/?id=155657609", "http://www.roblox.com/asset/?id=155657671", "http://www.roblox.com/asset/?id=155657619", "http://www.roblox.com/asset/?id=155674931"},
-	["Skybox HD"] = {"http://www.roblox.com/asset/?id=16553658937", "http://www.roblox.com/asset/?id=16553660713", "http://www.roblox.com/asset/?id=16553662144", "http://www.roblox.com/asset/?id=16553664042", "http://www.roblox.com/asset/?id=16553665766", "http://www.roblox.com/asset/?id=16553667750"},
-	["Magenta Orange"] = {"rbxassetid://566616113", "rbxassetid://566616232", "rbxassetid://566616141", "rbxassetid://566616044", "rbxassetid://566616082", "rbxassetid://566616187"},
-	["Gray Clouds"] = {"rbxassetid://15063412549", "rbxassetid://15063341496", "rbxassetid://15063442046", "rbxassetid://15063367382", "rbxassetid://15063435355", "rbxassetid://15063353447"},
-	["Cloudy"] = {"http://www.roblox.com/asset/?id=4498828382", "http://www.roblox.com/asset/?id=4498828812", "http://www.roblox.com/asset/?id=4498829917", "http://www.roblox.com/asset/?id=4498830911", "http://www.roblox.com/asset/?id=4498830417", "http://www.roblox.com/asset/?id=4498831746"},
-	["Rainy Day"] = {"rbxassetid://246480323", "rbxassetid://246480523", "rbxassetid://246480105", "rbxassetid://246480549", "rbxassetid://246480565", "rbxassetid://246480504"},
 	["Clear Day"] = {"rbxassetid://8416699004", "rbxassetid://8416698655", "rbxassetid://8416699234", "rbxassetid://8416699545", "rbxassetid://8416699883", "rbxassetid://8416700741"},
 	["Dark Storm"] = {"http://www.roblox.com/asset/?id=150283828", "http://www.roblox.com/asset/?id=150283728", "http://www.roblox.com/asset/?id=150283781", "http://www.roblox.com/asset/?id=150283702", "http://www.roblox.com/asset/?id=150283748", "http://www.roblox.com/asset/?id=150283877"},
 	["Night City"] = {"rbxassetid://8773003048", "rbxassetid://8773048741", "rbxassetid://8772999470", "rbxassetid://8773005696", "rbxassetid://8773001251", "rbxassetid://8777332629"},
-	["Desert"] = {"rbxassetid://161319957", "rbxassetid://161319965", "rbxassetid://161319970", "rbxassetid://161319983", "rbxassetid://161319989", "rbxassetid://161319996"},
-	["Ocean"] = {"http://www.roblox.com/asset/?id=4524901329", "http://www.roblox.com/asset/?id=4524901421", "http://www.roblox.com/asset/?id=4524901557", "http://www.roblox.com/asset/?id=4524901687", "rbxassetid://4524901829", "rbxassetid://4524901978"},
-	["Cartoon"] = {"rbxassetid://528480826", "rbxassetid://528481890", "rbxassetid://528481964", "rbxassetid://528482047", "rbxassetid://528482365", "rbxassetid://528484371"},
 	["Scary Red"] = {"rbxassetid://108929045660200", "rbxassetid://78646480540009", "rbxassetid://90546017435179", "rbxassetid://109838453114563", "rbxassetid://94190734796082", "rbxassetid://126944775797063"},
-	["Blue Moon"] = {"rbxassetid://393845394", "rbxassetid://393845204", "rbxassetid://393845629", "rbxassetid://393845750", "rbxassetid://393845533", "rbxassetid://393845287"},
 	["Space Planet"] = {"rbxassetid://15753305495", "rbxassetid://15753362674", "rbxassetid://15753305823", "rbxassetid://15753310707", "rbxassetid://15753304774", "rbxassetid://15753304473"},
-	["Fantasy"] = {"http://www.roblox.com/asset/?id=17480111006", "http://www.roblox.com/asset/?id=17480112104", "http://www.roblox.com/asset/?id=17480113810", "http://www.roblox.com/asset/?id=17480115228", "http://www.roblox.com/asset/?id=17480116763", "http://www.roblox.com/asset/?id=17480119200"},
-	["Black Hole"] = {"rbxassetid://74913346251205", "rbxassetid://129279038179344", "rbxassetid://131125005098979", "rbxassetid://84661785298742", "rbxassetid://94304095175070", "rbxassetid://80203363821837"},
-	["Blue Nebula"] = {"http://www.roblox.com/asset?id=135207744", "http://www.roblox.com/asset?id=135207662", "http://www.roblox.com/asset?id=135207770", "http://www.roblox.com/asset?id=135207615", "http://www.roblox.com/asset?id=135207695", "http://www.roblox.com/asset?id=135207794"},
-	["Minecraft"] = {"http://www.roblox.com/asset/?id=3754796725", "http://www.roblox.com/asset/?id=3754833439", "http://www.roblox.com/asset/?id=3754795891", "http://www.roblox.com/asset/?id=3754798649", "http://www.roblox.com/asset/?id=3754799327", "http://www.roblox.com/asset/?id=3754888841"},
-	["Storm Approaches"] = {"http://www.roblox.com/asset/?id=49593143", "http://www.roblox.com/asset/?id=49593134", "http://www.roblox.com/asset/?id=49593148", "http://www.roblox.com/asset/?id=49593126", "http://www.roblox.com/asset/?id=49593140", "http://www.roblox.com/asset/?id=49593154"},
 }
 -- Each skybox is its own preset. Its tone, brightness and saturation were measured from the sky's side
 -- faces; the lighting below is built from them so the world matches the picture.
 local SKY_TONES = {
-	["Sunset"] = {Color3.fromRGB(255, 219, 180), 0.64, 0.16},
-	["Anime Island"] = {Color3.fromRGB(64, 193, 255), 0.87, 0.55},
-	["Space"] = {Color3.fromRGB(241, 248, 255), 0.07, 0.22},
 	["Golden Sunset"] = {Color3.fromRGB(255, 138, 33), 0.78, 0.87, "Embers"},
-	["Anime Sky"] = {Color3.fromRGB(48, 173, 255), 0.86, 0.70},
-	["Orange Sunset"] = {Color3.fromRGB(255, 157, 94), 0.85, 0.62},
-	["Night Fog"] = {Color3.fromRGB(184, 198, 255), 0.46, 0.28, "Fireflies"},
-	["Red Night"] = {Color3.fromRGB(255, 65, 65), 0.22, 0.75, "Embers"},
-	["Realistic Space"] = {Color3.fromRGB(255, 244, 255), 0.02, 0.17},
-	["Christmas Night"] = {Color3.fromRGB(0, 0, 255), 0.40, 1.00, "Snow"},
 	["Pink"] = {Color3.fromRGB(255, 193, 166), 0.59, 0.30, "Sakura"},
-	["Aurora"] = {Color3.fromRGB(150, 249, 255), 0.47, 0.36, "Fireflies"},
-	["Purple Sky"] = {Color3.fromRGB(149, 96, 255), 0.76, 0.60},
-	["Purple Classic"] = {Color3.fromRGB(184, 142, 255), 0.92, 0.27, "Sakura"},
-	["Ecliptic"] = {Color3.fromRGB(255, 252, 255), 0.08, 0.05},
 	["Aurora Galaxy"] = {Color3.fromRGB(32, 227, 255), 0.44, 0.83, "Fireflies"},
 	["Purple Nebula"] = {Color3.fromRGB(145, 88, 255), 0.12, 0.73},
-	["Pink Nebula"] = {Color3.fromRGB(255, 114, 179), 0.42, 0.49, "Sakura"},
-	["Mountains"] = {Color3.fromRGB(186, 229, 255), 0.57, 0.18},
-	["Mountain Valley"] = {Color3.fromRGB(156, 198, 255), 0.55, 0.24},
-	["Rainbow"] = {Color3.fromRGB(65, 108, 255), 0.98, 0.40},
 	["Snow"] = {Color3.fromRGB(254, 255, 255), 0.88, 0.01, "Snow"},
-	["Skybox HD"] = {Color3.fromRGB(166, 87, 255), 0.42, 0.62},
-	["Magenta Orange"] = {Color3.fromRGB(255, 95, 88), 0.97, 0.66, "Embers"},
-	["Gray Clouds"] = {Color3.fromRGB(252, 252, 255), 0.64, 0.05},
-	["Cloudy"] = {Color3.fromRGB(255, 255, 255), 0.29, 0.00},
-	["Rainy Day"] = {Color3.fromRGB(187, 228, 255), 0.51, 0.18, "Rain"},
 	["Clear Day"] = {Color3.fromRGB(74, 167, 255), 0.89, 0.63},
 	["Dark Storm"] = {Color3.fromRGB(243, 250, 255), 0.15, 0.19, "Rain"},
 	["Night City"] = {Color3.fromRGB(198, 75, 255), 0.40, 0.50, "Fireflies"},
-	["Desert"] = {Color3.fromRGB(255, 244, 223), 0.45, 0.06},
-	["Ocean"] = {Color3.fromRGB(152, 195, 255), 0.66, 0.36},
-	["Cartoon"] = {Color3.fromRGB(58, 216, 255), 0.94, 0.58},
 	["Scary Red"] = {Color3.fromRGB(255, 44, 44), 0.34, 0.81, "Embers"},
-	["Blue Moon"] = {Color3.fromRGB(216, 240, 255), 0.08, 0.62},
 	["Space Planet"] = {Color3.fromRGB(123, 172, 255), 0.35, 0.46},
-	["Fantasy"] = {Color3.fromRGB(90, 182, 255), 0.62, 0.55},
-	["Black Hole"] = {Color3.fromRGB(255, 247, 248), 0.21, 0.13},
-	["Blue Nebula"] = {Color3.fromRGB(194, 226, 255), 0.08, 0.95},
-	["Minecraft"] = {Color3.fromRGB(150, 191, 255), 0.63, 0.31},
-	["Storm Approaches"] = {Color3.fromRGB(184, 225, 255), 0.54, 0.23, "Rain"},
 }
 local skyLooks = {}
 local function skyLook(name)
