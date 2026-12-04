@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.21.1
+-- xanhub | Arsenal | Release 1.21.2
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -184,6 +184,9 @@ do
 
 	local silent = left:AddSection("Silent Aim")
 	silent:AddToggle({text = "Silent Aim", tip = "Your shots fly at the target without your view moving. Replaces the normal aimbot and uses its FOV circle, Aim Part, Checks and Prediction"})
+	silent:AddList({text = "Silent Aim Part", values = {"Head", "UpperTorso", "Closest", "Mixed"}, tip = "Mixed rolls head or body per volley using Silent Head Chance"})
+	silent:AddSlider({text = "Silent Head Chance", min = 0, max = 100, value = 60, suffix = "%", tip = "Only used by Mixed"})
+	silent:AddList({text = "Silent Priority", values = {"Crosshair", "Distance", "Lowest Health"}, tip = "Who gets the shot when several are inside the circle"})
 	silent:AddSlider({text = "Silent Hit Chance", min = 1, max = 100, value = 85, suffix = "%", tip = "Share of shots that get redirected; the rest fly normally"})
 
 	local checks = left:AddSection("Checks")
@@ -701,7 +704,7 @@ local function partsFor(mode, wantHead)
 end
 
 -- Best part of one player and its screen distance from the crosshair, or nil.
-local function aimPoint(player, maxScreen, wantHead)
+local function aimPoint(player, maxScreen, wantHead, partMode)
 	local camera = workspace.CurrentCamera
 	local char = player.Character
 	if player == LocalPlayer or not isAlive(player) or not isEnemy(player)
@@ -710,7 +713,8 @@ local function aimPoint(player, maxScreen, wantHead)
 		return nil
 	end
 	local mouse = UserInputService:GetMouseLocation()
-	local primary, fallback = partsFor(flags["Aim Part"], wantHead)
+	partMode = partMode or flags["Aim Part"]
+	local primary, fallback = partsFor(partMode, wantHead)
 	local function scan(names)
 		local best, bestScore = nil, maxScreen
 		for _, name in ipairs(names) do
@@ -721,7 +725,7 @@ local function aimPoint(player, maxScreen, wantHead)
 				if onScreen and score < bestScore and (not flags["Visible Check"] or lineOfSight(part, char)) then
 					best, bestScore = part, score
 					-- Head/body groups are one spot each; the first visible part is enough.
-					if names ~= primary or flags["Aim Part"] ~= "Closest" then break end
+					if names ~= primary or partMode ~= "Closest" then break end
 				end
 			end
 		end
@@ -732,8 +736,8 @@ local function aimPoint(player, maxScreen, wantHead)
 	return best and {player = player, part = best, root = char.HumanoidRootPart}, score
 end
 
-local function priorityScore(t, screenScore)
-	local mode = flags["Priority"]
+local function priorityScore(t, screenScore, mode)
+	mode = mode or flags["Priority"]
 	if mode == "Distance" then
 		return (workspace.CurrentCamera.CFrame.Position - t.root.Position).Magnitude
 	elseif mode == "Lowest Health" then
@@ -2214,11 +2218,14 @@ local function silentAim()
 	if os.clock() - silent.at < 0.03 then return silent.aim end -- one pick per volley
 	silent.at, silent.aim = os.clock(), nil
 	if math.random(100) > flags["Silent Hit Chance"] then return nil end
-	local wantHead = math.random(100) <= flags["Head Chance"]
+	local wantHead = math.random(100) <= flags["Silent Head Chance"]
 	local best, bestScore
 	for _, player in ipairs(Players:GetPlayers()) do
-		local t, score = aimPoint(player, fovRadius(), wantHead)
-		if t and (not bestScore or score < bestScore) then best, bestScore = t, score end
+		local t, score = aimPoint(player, fovRadius(), wantHead, flags["Silent Aim Part"])
+		if t then
+			score = priorityScore(t, score, flags["Silent Priority"])
+			if not bestScore or score < bestScore then best, bestScore = t, score end
+		end
 	end
 	if best then silent.aim = best.part.Position + best.root.AssemblyLinearVelocity * flags["Prediction"] end
 	return silent.aim
