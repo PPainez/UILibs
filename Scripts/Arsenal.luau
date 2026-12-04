@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.20.0
+-- xanhub | Arsenal | Release 1.21.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -181,6 +181,11 @@ do
 	aim:AddSlider({text = "Head Chance", min = 0, max = 100, value = 60, suffix = "%", tip = "Only used by Mixed"})
 	aim:AddToggle({text = "Body Fallback", state = true, tip = "If the chosen part is hidden, aim at whatever body part is visible"})
 	aim:AddList({text = "Priority", values = {"Crosshair", "Distance", "Lowest Health"}, tip = "How a new target is picked inside the circle"})
+
+	local silent = left:AddSection("Silent Aim")
+	silent:AddToggle({text = "Silent Aim", tip = "Your shots fly at the target without your view moving. Uses Aim Part, Checks and Prediction from above"})
+	silent:AddSlider({text = "Silent FOV", min = 20, max = 600, value = 100, suffix = " px", tip = "Only targets this close to your crosshair"})
+	silent:AddSlider({text = "Silent Hit Chance", min = 1, max = 100, value = 85, suffix = "%", tip = "Share of shots that get redirected; the rest fly normally"})
 
 	local checks = left:AddSection("Checks")
 	checks:AddToggle({text = "Team Check", state = true, tip = "Ignore teammates (free-for-all is detected automatically)"})
@@ -2200,6 +2205,39 @@ pcall(buildPicGrid, {
 -- (arg 11 = killer name, arg 12 = effect name) and the client plays the effect by that name.
 -- The game's handler is paused and called through ours with your pick swapped in for your own
 -- kills; the original handler comes back on unload. No remote is fired.
+-- Silent aim: the game builds every bullet as camera look * Spread.calcspread(...), a rotation. Handing
+-- back the rotation toward the target sends the bullet there while the camera never turns. No namecall
+-- hook and no remote touched; the module table field is put back on unload.
+local Spread = require(ReplicatedStorage.Modules.Spread)
+local origSpread = Spread.calcspread
+local silent = {at = 0, aim = nil}
+local function silentAim()
+	if os.clock() - silent.at < 0.03 then return silent.aim end -- one pick per volley
+	silent.at, silent.aim = os.clock(), nil
+	if math.random(100) > flags["Silent Hit Chance"] then return nil end
+	local wantHead = math.random(100) <= flags["Head Chance"]
+	local best, bestScore
+	for _, player in ipairs(Players:GetPlayers()) do
+		local t, score = aimPoint(player, flags["Silent FOV"], wantHead)
+		if t and (not bestScore or score < bestScore) then best, bestScore = t, score end
+	end
+	if best then silent.aim = best.part.Position + best.root.AssemblyLinearVelocity * flags["Prediction"] end
+	return silent.aim
+end
+Spread.calcspread = function(...)
+	local base = origSpread(...)
+	local char = select(5, ...)
+	if unloaded or not flags["Silent Aim"] or char ~= LocalPlayer.Character or not isAlive(LocalPlayer) then return base end
+	local ok, rot = pcall(function()
+		local aim = silentAim()
+		if not aim then return nil end
+		local cf = workspace.CurrentCamera.CFrame
+		local look = CFrame.new(cf.Position, cf.Position + cf.LookVector * 999)
+		return look:ToObjectSpace(CFrame.new(cf.Position, aim))
+	end)
+	return ok and rot or base
+end
+
 local killHooks = {}
 pcall(function()
 	local ev = ReplicatedStorage:FindFirstChild("Events") and ReplicatedStorage.Events:FindFirstChild("CreateRagdoll")
@@ -2650,6 +2688,7 @@ library:AddCleanup(function()
 	for _, c in ipairs(connections) do c:Disconnect() end
 	RunService:UnbindFromRenderStep("XHAsAim")
 	RunService:UnbindFromRenderStep("XHAsDraw")
+	Spread.calcspread = origSpread
 	pcall(applyFov)
 	pcall(releaseTrigger)
 	pcall(updateWorld)
