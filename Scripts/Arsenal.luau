@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.19.0
+-- xanhub | Arsenal | Release 1.19.3
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -541,6 +541,19 @@ local function drawPlayer(player, camera)
 	e.char, e.player, e.color, e.active = char, player, color, true
 end
 
+-- Camera:WorldToViewportPoint keeps projecting with the FOV the game wrote, not the one Custom FOV makes
+-- the screen render, so boxes and aim targets drifted off the bodies. This projects with the real one.
+local fov = {wrote = nil, rest = nil, last = nil}
+local function project(camera, pos)
+	local vs = camera.ViewportSize
+	local rel = camera.CFrame:PointToObjectSpace(pos)
+	local depth = -rel.Z
+	local t = math.tan(math.rad(fov.wrote or camera.FieldOfView) / 2)
+	local x = (rel.X / (math.max(depth, 1e-4) * t * vs.X / vs.Y) + 1) / 2 * vs.X
+	local y = (1 - rel.Y / (math.max(depth, 1e-4) * t)) / 2 * vs.Y
+	return Vector3.new(x, y, depth), depth > 0 and x >= 0 and x <= vs.X and y >= 0 and y <= vs.Y
+end
+
 local BODY_PARTS = {"Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand",
 	"RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
 	"RightUpperLeg", "RightLowerLeg", "RightFoot"}
@@ -553,7 +566,7 @@ local function screenBounds(camera, char)
 		if part then
 			local cf, half = part.CFrame, part.Size.Y / 2
 			for _, point in ipairs({cf.Position + cf.UpVector * half, cf.Position - cf.UpVector * half}) do
-				local p, onScreen = camera:WorldToViewportPoint(point)
+				local p, onScreen = project(camera, point)
 				-- Points behind the camera project mirrored; skip them.
 				if p.Z > 0 then
 					if onScreen then any = true end
@@ -678,7 +691,7 @@ local function aimPoint(player, maxScreen, wantHead)
 		for _, name in ipairs(names) do
 			local part = char:FindFirstChild(name)
 			if part then
-				local screen, onScreen = camera:WorldToViewportPoint(part.Position)
+				local screen, onScreen = project(camera, part.Position)
 				local score = (Vector2.new(screen.X, screen.Y) - mouse).Magnitude
 				if onScreen and score < bestScore and (not flags["Visible Check"] or lineOfSight(part, char)) then
 					best, bestScore = part, score
@@ -819,7 +832,7 @@ local function drawFov(radius)
 	fovCircle.Color = flags["FOV Color"]
 	local t = state.target
 	local screen, onScreen
-	if t then screen, onScreen = workspace.CurrentCamera:WorldToViewportPoint(t.pos) end
+	if t then screen, onScreen = project(workspace.CurrentCamera, t.pos) end
 	targetLine.Visible = on and flags["Target Line"] == true and onScreen == true
 	if targetLine.Visible then
 		targetLine.From = mouse
@@ -2569,17 +2582,20 @@ RunService:BindToRenderStep("XHAsDraw", Enum.RenderPriority.Last.Value + 2, func
 	pcall(placeDrawings)
 end)
 
--- The game sets FieldOfView back to 70 every frame, so this runs right after the camera. It scales
--- whatever the game wrote (scoping included) by slider/70, and tells its own write from the game's.
-local fov = {wrote = nil, base = nil}
-RunService:BindToRenderStep("XHFov", Enum.RenderPriority.Camera.Value + 2, function()
+-- The slider is the real field of view. The game writes its own value (zooms for scopes, sprint, menu
+-- camera), so the first value it writes after you turn this on is taken as its resting FOV and later
+-- ones scale your slider by game/resting: unscoped you get exactly the slider, scoped you get a zoom.
+RunService:BindToRenderStep("XHFov", Enum.RenderPriority.Last.Value + 1, function()
 	local cam = workspace.CurrentCamera
 	if unloaded or not flags["Custom FOV"] then
-		fov.wrote, fov.base = nil, nil
+		fov.wrote, fov.rest = nil, nil
 		return
 	end
-	if fov.wrote == nil or cam.FieldOfView ~= fov.wrote then fov.base = cam.FieldOfView end
-	fov.wrote = math.clamp(fov.base * (flags["Field Of View"] or 90) / 70, 1, 120)
+	local game_ = cam.FieldOfView
+	if fov.wrote ~= nil and game_ == fov.wrote then game_ = fov.last end -- our own write, game was silent
+	fov.last = game_
+	fov.rest = fov.rest or game_
+	fov.wrote = math.clamp((flags["Field Of View"] or 90) * game_ / fov.rest, 1, 120)
 	cam.FieldOfView = fov.wrote
 end)
 
