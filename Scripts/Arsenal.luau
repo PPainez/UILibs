@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.23.2
+-- xanhub | Arsenal | Release 1.23.3
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -2230,7 +2230,6 @@ local silent = {at = 0, aim = nil}
 -- Backtrack: a short position history per enemy. When a shot goes out and nothing is under the crosshair
 -- now but an old position is, that body is put back there for the one synchronous cast and returned at
 -- the end of the frame. The chams are translucent copies of those old positions.
-local BT_AIM = {"HeadHB", "UpperTorso"}
 -- the whole avatar: every body part plus the head (round, like the real one), not just the hitboxes
 local GHOST_PARTS = {"Head", table.unpack(BODY_PARTS)}
 local BT_PARTS = {"HeadHB", "HumanoidRootPart", table.unpack(GHOST_PARTS)}
@@ -2359,37 +2358,51 @@ local function applyBacktrack(player, sample)
 	end)
 end
 
--- Called with the rotation the bullet is about to use. If no enemy is under that line now, the old
--- position that is closest to it gets its body moved there so the game's own cast hits it.
+-- Distance along the ray at which it enters a box, or nil. Used so any part of any tick can be hit.
+local function rayBox(origin, dir, cf, size)
+	local o, d = cf:PointToObjectSpace(origin), cf:VectorToObjectSpace(dir)
+	local tmin, tmax = 0, math.huge
+	for _, axis in ipairs({{o.X, d.X, size.X}, {o.Y, d.Y, size.Y}, {o.Z, d.Z, size.Z}}) do
+		local oa, da, half = axis[1], axis[2], axis[3] / 2 + 0.25
+		if math.abs(da) < 1e-6 then
+			if math.abs(oa) > half then return nil end
+		else
+			local t1, t2 = (-half - oa) / da, (half - oa) / da
+			if t1 > t2 then t1, t2 = t2, t1 end
+			tmin, tmax = math.max(tmin, t1), math.min(tmax, t2)
+			if tmin > tmax then return nil end
+		end
+	end
+	return tmin
+end
+
+-- Called with the rotation the bullet is about to use. If the line misses every enemy body now but passes
+-- through the body of any recorded tick, that enemy is moved to that tick for the cast.
 local function backtrackShot(rot)
 	if btMoved or not flags["Backtrack"] then return end
 	local cf = workspace.CurrentCamera.CFrame
 	local origin = cf.Position
 	local dir = (CFrame.new(origin, origin + cf.LookVector * 999) * rot).LookVector
-	local function miss(pos, size)
-		local d = pos - origin
-		local along = d:Dot(dir)
-		if along <= 0 then return math.huge end
-		return (d - dir * along).Magnitude / size
-	end
 	local now, window = os.clock(), (flags["Backtrack Time"] or 0) / 1000
-	local bestPlayer, bestSample, bestMiss = nil, nil, 1
+	local bestPlayer, bestSample, bestT = nil, nil, math.huge
 	for player, list in pairs(history) do
 		local char = player.Character
 		if player.Parent and char and canTarget(player) then
-			for _, name in ipairs(BT_AIM) do
+			local sizes = {}
+			for _, name in ipairs(BT_PARTS) do
 				local part = char:FindFirstChild(name)
-				if part and miss(part.Position, math.max(part.Size.X, part.Size.Y, part.Size.Z) / 2) < 1 then return end
+				if part then
+					sizes[name] = part.Size
+					if rayBox(origin, dir, part.CFrame, part.Size) then return end -- already a real hit
+				end
 			end
 			for i = #list, 1, -1 do
 				local sample = list[i]
 				if now - sample.t > window then break end
-				for _, name in ipairs(BT_AIM) do
-					local part, old = char:FindFirstChild(name), sample[name]
-					if part and old then
-						local m = miss(old.Position, math.max(part.Size.X, part.Size.Y, part.Size.Z) / 2)
-						if m < bestMiss then bestPlayer, bestSample, bestMiss = player, sample, m end
-					end
+				for name, size in pairs(sizes) do
+					local old = sample[name]
+					local t = old and rayBox(origin, dir, old, size)
+					if t and t < bestT then bestPlayer, bestSample, bestT = player, sample, t end
 				end
 			end
 		end
