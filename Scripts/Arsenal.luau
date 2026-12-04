@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.31.2
+-- xanhub | Arsenal | Release 1.32.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -318,6 +318,12 @@ do
 	local previewSec = vr:AddSection("Preview")
 	-- replaced by the live preview after Init
 	espUi.slot = previewSec:AddLabel(" ")
+
+	local dropSec = vr:AddSection("Drops")
+	dropSec:AddToggle({text = "Drop ESP", tip = "Marks the health and ammo that players drop when they die"})
+	dropSec:AddToggle({text = "HP Drops", state = true}):AddColor({text = "HP Drop Color", color = Color3.fromRGB(80, 255, 120)})
+	dropSec:AddToggle({text = "Ammo Drops", state = true}):AddColor({text = "Ammo Drop Color", color = Color3.fromRGB(255, 200, 70)})
+	dropSec:AddSlider({text = "Drop Max Distance", min = 50, max = 1000, value = 300, suffix = " studs"})
 
 	local camSec = vr:AddSection("Camera")
 	camSec:AddToggle({text = "Custom FOV", tip = "Widens or narrows your view. Scopes still zoom in from it"})
@@ -3387,6 +3393,56 @@ local function updateAura()
 end
 RunService:BindToRenderStep("XHAura", Enum.RenderPriority.Camera.Value + 3, function() pcall(updateAura) end)
 
+-- Drop ESP: dead players leave DeadHP / DeadAmmo meshes in workspace.Debris. Drawn as a dot and a label
+-- (no Highlights, so the 31-highlight limit that chams use is untouched).
+do
+	local drops = {}
+	local function freeDrop(part)
+		local d = drops[part]
+		if d then d.text:Remove() d.mark:Remove() drops[part] = nil end
+	end
+	local KIND = {DeadHP = "HP", DeadAmmo = "Ammo"}
+	function state.updateDrops()
+		local camera = workspace.CurrentCamera
+		local folder = workspace:FindFirstChild("Debris")
+		local seen = {}
+		if not unloaded and flags["Drop ESP"] and folder then
+			for _, part in ipairs(folder:GetChildren()) do
+				local kind = KIND[part.Name]
+				if kind and part:IsA("BasePart") and flags[kind .. " Drops"] then
+					local dist = (part.Position - camera.CFrame.Position).Magnitude
+					local pos, onScreen = camera:WorldToViewportPoint(part.Position)
+					if dist <= flags["Drop Max Distance"] and onScreen then
+						seen[part] = true
+						local d = drops[part]
+						if not d then
+							d = {text = newText(true), mark = newDrawing("Circle", {Filled = true, Radius = 4, NumSides = 16})}
+							drops[part] = d
+						end
+						local color = flags[kind .. " Drop Color"]
+						d.mark.Position, d.mark.Color, d.mark.Visible = Vector2.new(pos.X, pos.Y), color, true
+						d.text.Text = kind .. "  " .. math.floor(dist) .. "m"
+						d.text.Size, d.text.Color = 13, color
+						d.text.Position, d.text.Visible = Vector2.new(pos.X, pos.Y - 20), true
+					end
+				end
+			end
+		end
+		for part, d in pairs(drops) do
+			if not seen[part] then
+				if part.Parent and not unloaded then
+					d.text.Visible, d.mark.Visible = false, false
+				else
+					freeDrop(part)
+				end
+			end
+		end
+	end
+	function state.dropsOff()
+		for part in pairs(drops) do freeDrop(part) end
+	end
+end
+
 local espAcc, slowAcc = 0, 0
 connect(RunService.RenderStepped, function(dt)
 	espAcc += dt
@@ -3394,6 +3450,7 @@ connect(RunService.RenderStepped, function(dt)
 	pcall(updateVibes, dt)
 	pcall(updateChams)
 	pcall(updateViewChams)
+	pcall(state.updateDrops)
 	slowAcc += dt
 	if espAcc >= 1 / 30 then
 		espAcc = 0
@@ -3422,6 +3479,7 @@ library:AddCleanup(function()
 	RunService:UnbindFromRenderStep("XHThirdArms")
 	pcall(updateThirdPerson, 0)
 	pcall(state.updateMove, 0, true)
+	pcall(state.dropsOff)
 	if rageFire.down then pcall(mouse1release) end
 	pcall(updateSpin, 0)
 	if aura.down then pcall(mouse1release) end
