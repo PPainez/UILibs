@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.28.0
+-- xanhub | Arsenal | Release 1.28.1
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -261,7 +261,7 @@ do
 	local movement = library:AddTab("Movement")
 	local ml, mr = movement:AddColumn(), movement:AddColumn()
 	local mg = ml:AddSection("Ground")
-	mg:AddToggle({text = "Bunny Hop", tip = "Hold Space to keep jumping the moment you land"})
+	mg:AddToggle({text = "Bunny Hop", tip = "Hold Space to jump on the exact frame you land, so no speed is lost to landing"})
 	mg:AddToggle({text = "Speed Boost", tip = "Multiplies the game's own walk speed, never past the game's own top speed"})
 	mg:AddSlider({text = "Speed Multiplier", min = 1, max = 2, value = 1.2, float = 0.05, suffix = "x"})
 	mg:AddToggle({text = "Jump Boost", tip = "Raises jump height; the game's own value is the floor"})
@@ -3192,9 +3192,6 @@ local function updateMove(dt, off)
 
 	-- bunny hop / infinite jump: ordinary jump requests
 	local spaceDown = alive and keyboardFree() and UserInputService:IsKeyDown(Enum.KeyCode.Space)
-	if spaceDown and flags["Bunny Hop"] and hum.FloorMaterial ~= Enum.Material.Air then
-		hum:ChangeState(Enum.HumanoidStateType.Jumping)
-	end
 	if spaceDown and flags["Infinite Jump"] and not move.jumpHeld and hum.FloorMaterial == Enum.Material.Air then
 		hum:ChangeState(Enum.HumanoidStateType.Jumping)
 	end
@@ -3207,6 +3204,21 @@ local function updateMove(dt, off)
 end
 connect(RunService.Stepped, function(_, dt) pcall(updateMove, dt) end)
 state.updateMove = updateMove
+
+-- Bunny hop runs right after physics, so the jump goes out in the same frame the feet touch down, before
+-- the game's own RenderStepped landing code (which zeroes the vertical speed, flags a 25% slower "landing"
+-- and recharges the double jump) ever sees that you landed.
+connect(RunService.Heartbeat, function()
+	pcall(function()
+		if unloaded or not flags["Bunny Hop"] or not keyboardFree() or not UserInputService:IsKeyDown(Enum.KeyCode.Space) then return end
+		local char = LocalPlayer.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum and isAlive(LocalPlayer) and hum.FloorMaterial ~= Enum.Material.Air
+			and not (okState and (State.taunting or State.died)) then
+			hum:ChangeState(Enum.HumanoidStateType.Jumping)
+		end
+	end)
+end)
 end -- the movement locals stay in this block: the file is near Luau's 200-local limit
 
 local aura = {down = false, releaseAt = 0, lastSwing = 0, untilAt = 0, target = nil}
