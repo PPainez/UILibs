@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.14.1
+-- xanhub | Arsenal | Release 1.15.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -370,16 +370,6 @@ do
 	amb:AddToggle({text = "Particles", flag = "Ambient Particles", tip = "Weather around you; only you see it"})
 	amb:AddList({text = "Particle Type", values = {"Snow", "Rain", "Fireflies", "Embers", "Sakura"}})
 	amb:AddSlider({text = "Particle Amount", min = 0.1, max = 3, value = 1, float = 0.1, suffix = "x"})
-
-	-- Speed is what a server check could see, so the cap starts close to the game's own run speed.
-	local move = library:AddTab("Movement"):AddColumn():AddSection("Bunny Hop")
-	move:AddToggle({text = "Bunny Hop", tip = "Hold Space: CS:GO-style hops. Strafe with A/D while turning the mouse the same way to gain speed"})
-	move:AddToggle({text = "Auto Strafe", tip = "Presses A/D for you in the air from your mouse movement; just turn left and right"})
-	move:AddSlider({text = "Air Accelerate", min = 1, max = 100, value = 12, tip = "sv_airaccelerate. CS:GO matchmaking is 12, surf/KZ servers 100"})
-	move:AddSlider({text = "Air Strafe Cap", min = 10, max = 200, value = 30, suffix = " u",
-		tip = "How much sideways speed A/D can add on their own. CS:GO is 30; raise it for more air control"})
-	move:AddSlider({text = "Max Hop Speed", min = 20, max = 60, value = 32, suffix = " studs/s",
-		tip = "Normal running is about 21. Higher is easier for the server to flag"})
 end
 
 local container = Instance.new("Folder")
@@ -948,117 +938,6 @@ for _, holder in ipairs({Lighting, workspace.CurrentCamera}) do
 		end
 	end
 end
-
--- Bunny hop with Source-engine (CS:GO) air movement, scaled to Arsenal speeds (250 CS units = your
--- WalkSpeed). In the air only the part of your speed along the strafe key is capped (30 units), so
--- holding A/D while turning the mouse the same way adds speed; W in the air does nothing useful.
--- Only your own root part's velocity is written, only in the air, never above Max Hop Speed.
-local hop = {vel = nil, grounded = 0, landedTicks = 0}
-local okGameState, GameState = pcall(require, game:GetService("ReplicatedFirst").Client.Utility.State)
--- The game double jumps on a Space press while airborne with airjumps < 1. During a hop that Space has
--- been held through, airjumps is held at 1 so the bhop never spends it; letting go of Space gives the
--- real count back, so a deliberate second tap still double jumps. The game resets it on landing.
-local function guardDoubleJump(airborne, holding)
-	if not okGameState then return end
-	if airborne and holding and hop.heldJump then
-		if (GameState.airjumps or 0) < 1 then
-			GameState.airjumps = 1
-			hop.blockedDJ = true
-		end
-	elseif hop.blockedDJ then
-		if airborne and GameState.airjumps == 1 then GameState.airjumps = 0 end
-		hop.blockedDJ, hop.heldJump = false, false
-	end
-end
-local function updateHop(dt)
-	local char = LocalPlayer.Character
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	local typing = UserInputService:GetFocusedTextBox() ~= nil or library.open
-	local holding = not unloaded and not typing and UserInputService:IsKeyDown(Enum.KeyCode.Space)
-	local bhop, auto = flags["Bunny Hop"] == true, flags["Auto Strafe"] == true
-	local mouseX = UserInputService:GetMouseDelta().X
-	if unloaded or not (hum and root and hum.Health > 0 and (bhop or auto)) then
-		hop.vel = nil
-		pcall(guardDoubleJump, false, false)
-		return
-	end
-	local state = hum:GetState()
-	local airborne = state == Enum.HumanoidStateType.Jumping or state == Enum.HumanoidStateType.Freefall
-	if not airborne then hop.heldJump = holding end
-	if bhop then pcall(guardDoubleJump, airborne, holding) end
-	local vel = root.AssemblyLinearVelocity
-	local flat = Vector3.new(vel.X, 0, vel.Z)
-
-	if not airborne then
-		hop.grounded += dt
-		hop.landedTicks += 1
-		-- CS keeps speed only on a perfect hop; a short grace stands in for the one-tick window.
-		if hop.grounded > 0.15 then hop.vel = nil end
-		-- Jump one frame after landing so the game's own landing code runs first.
-		if bhop and holding and hop.landedTicks >= 2 then hum.Jump = true end
-		return
-	end
-	hop.landedTicks = 0
-	-- Air physics run for a hop you started with Space held, until you land.
-	if hop.grounded > 0 then
-		if not holding then hop.vel = nil hop.grounded = 0 return end
-		-- keep the speed carried into this hop (the ground frames reset it to run speed)
-		local carried = hop.vel and hop.vel.Magnitude or 0
-		hop.vel = flat.Magnitude >= carried and flat or (flat.Magnitude > 0.1 and flat.Unit * carried or hop.vel)
-	end
-	hop.grounded = 0
-	if not hop.vel then return end
-
-	-- Roblox's own air control drags the real velocity around every step, so it can't tell us about
-	-- walls; a short ray ahead does. Hitting one drops the part of the speed going into it.
-	if hop.vel.Magnitude > 0.1 then
-		local params = RaycastParams.new()
-		params.FilterType = Enum.RaycastFilterType.Exclude
-		params.FilterDescendantsInstances = {char, workspace.CurrentCamera}
-		local hit = workspace:Raycast(root.Position, hop.vel.Unit * (2 + hop.vel.Magnitude * dt), params)
-		if hit and hit.Instance.CanCollide then
-			local n = Vector3.new(hit.Normal.X, 0, hit.Normal.Z)
-			if n.Magnitude > 0.1 then
-				n = n.Unit
-				hop.vel -= n * math.min(0, hop.vel:Dot(n))
-			end
-		end
-	end
-
-	local cam = workspace.CurrentCamera.CFrame
-	local right = Vector3.new(cam.RightVector.X, 0, cam.RightVector.Z)
-	right = right.Magnitude > 0.01 and right.Unit or Vector3.new(1, 0, 0)
-	local wish = hum.MoveDirection
-	if auto and wish.Magnitude < 0.1 then
-		-- auto strafe: hold the side you are turning toward, like tapping A/D in time with the mouse
-		if mouseX > 0.5 then wish = right elseif mouseX < -0.5 then wish = -right end
-	end
-	if wish.Magnitude > 0.1 then
-		wish = Vector3.new(wish.X, 0, wish.Z).Unit
-		local scale = hum.WalkSpeed / 250
-		local airCap = (flags["Air Strafe Cap"] or 30) * scale
-		local current = hop.vel:Dot(wish)
-		local add = airCap - current
-		if add > 0 then
-			local accel = math.min((flags["Air Accelerate"] or 12) * hum.WalkSpeed * dt, add)
-			hop.vel += wish * accel
-		end
-	end
-	local cap = flags["Max Hop Speed"] or 32
-	if hop.vel.Magnitude > cap then hop.vel = hop.vel.Unit * cap end
-	root.AssemblyLinearVelocity = Vector3.new(hop.vel.X, vel.Y, hop.vel.Z)
-	hop.root = root
-end
-connect(RunService.Heartbeat, function(dt) pcall(updateHop, dt) end)
--- Re-apply right before physics too, so the humanoid's air control starts each step from our speed.
-connect(RunService.Stepped, function()
-	local root = hop.root
-	if hop.vel and root and root.Parent and hop.grounded == 0 then
-		local v = root.AssemblyLinearVelocity
-		root.AssemblyLinearVelocity = Vector3.new(hop.vel.X, v.Y, hop.vel.Z)
-	end
-end)
 
 local vibe = {spin = 0, clock = nil, particle = nil}
 local function updateVibes(dt)
