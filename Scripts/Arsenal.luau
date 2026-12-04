@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.19.3
+-- xanhub | Arsenal | Release 1.19.4
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -541,19 +541,9 @@ local function drawPlayer(player, camera)
 	e.char, e.player, e.color, e.active = char, player, color, true
 end
 
--- Camera:WorldToViewportPoint keeps projecting with the FOV the game wrote, not the one Custom FOV makes
--- the screen render, so boxes and aim targets drifted off the bodies. This projects with the real one.
-local fov = {wrote = nil, rest = nil, last = nil}
 local function project(camera, pos)
-	local vs = camera.ViewportSize
-	local rel = camera.CFrame:PointToObjectSpace(pos)
-	local depth = -rel.Z
-	local t = math.tan(math.rad(fov.wrote or camera.FieldOfView) / 2)
-	local x = (rel.X / (math.max(depth, 1e-4) * t * vs.X / vs.Y) + 1) / 2 * vs.X
-	local y = (1 - rel.Y / (math.max(depth, 1e-4) * t)) / 2 * vs.Y
-	return Vector3.new(x, y, depth), depth > 0 and x >= 0 and x <= vs.X and y >= 0 and y <= vs.Y
+	return camera:WorldToViewportPoint(pos)
 end
-
 local BODY_PARTS = {"Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand",
 	"RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
 	"RightUpperLeg", "RightLowerLeg", "RightFoot"}
@@ -2582,22 +2572,23 @@ RunService:BindToRenderStep("XHAsDraw", Enum.RenderPriority.Last.Value + 2, func
 	pcall(placeDrawings)
 end)
 
--- The slider is the real field of view. The game writes its own value (zooms for scopes, sprint, menu
--- camera), so the first value it writes after you turn this on is taken as its resting FOV and later
--- ones scale your slider by game/resting: unscoped you get exactly the slider, scoped you get a zoom.
-RunService:BindToRenderStep("XHFov", Enum.RenderPriority.Last.Value + 1, function()
-	local cam = workspace.CurrentCamera
+-- The game applies State.defaultfov to the camera itself (and scopes zoom from it), so the slider drives
+-- that instead of fighting the camera each frame; the ESP then projects with the same FOV the screen uses.
+local okState, State = pcall(function() return require(game:GetService("ReplicatedFirst").Client.Utility.State) end)
+local fovRest
+local function applyFov()
+	if not okState then return end
 	if unloaded or not flags["Custom FOV"] then
-		fov.wrote, fov.rest = nil, nil
+		if fovRest then State.defaultfov, fovRest = fovRest, nil end
 		return
 	end
-	local game_ = cam.FieldOfView
-	if fov.wrote ~= nil and game_ == fov.wrote then game_ = fov.last end -- our own write, game was silent
-	fov.last = game_
-	fov.rest = fov.rest or game_
-	fov.wrote = math.clamp((flags["Field Of View"] or 90) * game_ / fov.rest, 1, 120)
-	cam.FieldOfView = fov.wrote
-end)
+	local want = flags["Field Of View"] or 90
+	if State.defaultfov ~= want then
+		fovRest = fovRest or State.defaultfov
+		State.defaultfov = want
+	end
+end
+connect(RunService.Heartbeat, function() pcall(applyFov) end)
 
 local espAcc, slowAcc = 0, 0
 connect(RunService.RenderStepped, function(dt)
@@ -2628,7 +2619,7 @@ library:AddCleanup(function()
 	for _, c in ipairs(connections) do c:Disconnect() end
 	RunService:UnbindFromRenderStep("XHAsAim")
 	RunService:UnbindFromRenderStep("XHAsDraw")
-	RunService:UnbindFromRenderStep("XHFov")
+	pcall(applyFov)
 	pcall(releaseTrigger)
 	pcall(updateWorld)
 	pcall(updateVibes, 0)
