@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.13.0
+-- xanhub | Arsenal | Release 1.14.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -68,6 +68,21 @@ local binds = {}
 -- Two "shops" share one card grid and one inspect preview: weapon skins and knives.
 local skinUi = {}
 local skyUi = {}
+local espUi = {}
+-- Kill effects the game has pictures for (ItemData.Images.KillEffects: name -> image)
+local killUi = {names = {"Default"}, images = {}}
+pcall(function()
+	local skip = {None = true, ["Kill Effects"] = true, IconLoader = true, Shuffle = true}
+	local list = {}
+	for _, v in ipairs(ReplicatedStorage.ItemData.Images.KillEffects:GetChildren()) do
+		if v:IsA("StringValue") and not skip[v.Name] and not killUi.images[v.Name] then
+			killUi.images[v.Name] = v.Value
+			table.insert(list, v.Name)
+		end
+	end
+	table.sort(list)
+	for _, name in ipairs(list) do table.insert(killUi.names, name) end
+end)
 local RARITY_ORDER = {"Admin", "Mythic", "Remains of a Comet", "Legendary", "Legendary-Old", "Epic", "Rare",
 	"Common", "Bundle", "Promo", "Retired", "Quest Item", "Default", "Unknown"}
 
@@ -223,6 +238,10 @@ do
 	weaponToggle:AddColor({text = "Weapon Color", color = Color3.fromRGB(255, 120, 220)})
 	hands:AddList({text = "Weapon Material", values = {"Flat", "Glow", "ForceField", "Glass", "Metallic", "Pulse", "Wireframe"}})
 
+	local previewSec = vr:AddSection("Preview")
+	-- replaced by the live preview after Init
+	espUi.slot = previewSec:AddLabel(" ")
+
 	local text = vr:AddSection("Text")
 	text:AddToggle({text = "Names", flag = "ESP Names", state = true})
 	text:AddToggle({text = "Health Text", state = true, tip = "Number beside the health bar"})
@@ -277,6 +296,13 @@ do
 	custom:AddSlider({text = "Pattern Scale", min = 0.25, max = 4, value = 1, float = 0.05, suffix = "x",
 		tip = "Below 1 tiles the pattern smaller, above 1 stretches it"})
 	custom:AddList({text = "Skin Material", values = {"Default", "Neon", "ForceField", "Glass", "Foil", "SmoothPlastic", "Metal"}})
+
+	local killSec = sl:AddSection("Kill Effect")
+	killSec:AddToggle({text = "Kill Effect Changer", tip = "Your kills play the effect you pick. Only you see it"})
+	killSec:AddBox({text = "Search", flag = "Kill Effect Search", tip = "Filters by name; press Enter"})
+	killUi.list = killSec:AddList({text = "Kill Effect", values = killUi.names})
+	-- replaced by a picture grid after Init
+	killUi.slot = killSec:AddLabel(" ")
 
 	-- One inventory section with a category switch, sized to fit the column so only the card grid
 	-- scrolls (two stacked grids inside a scrolling column fought over the mouse wheel).
@@ -839,13 +865,13 @@ end
 -- World vibes: our own Lighting effects (made while on, destroyed when off), skybox/atmosphere/clock
 -- overrides through override() so the map's values come back, and a weather emitter over the camera.
 local SKY_PRESETS = {
-	Synthwave = {image = "Purple Nebula", clock = 0, color = Color3.fromRGB(255, 70, 200), decay = Color3.fromRGB(70, 20, 160), density = 0.35, haze = 2.6, glare = 1.2, offset = 0.1, ambient = Color3.fromRGB(110, 50, 150)},
-	Sunset = {image = "Golden Sunset", clock = 17.7, color = Color3.fromRGB(255, 165, 110), decay = Color3.fromRGB(255, 80, 60), density = 0.3, haze = 2, glare = 2, offset = 0.2, ambient = Color3.fromRGB(150, 90, 70)},
-	["Blood Moon"] = {image = "Red Night", clock = 0, color = Color3.fromRGB(210, 30, 30), decay = Color3.fromRGB(60, 0, 0), density = 0.4, haze = 2.2, glare = 0.5, offset = 0, ambient = Color3.fromRGB(120, 20, 20)},
-	Arctic = {image = "Snow", clock = 10, color = Color3.fromRGB(200, 232, 255), decay = Color3.fromRGB(120, 170, 225), density = 0.35, haze = 1.6, glare = 0.3, offset = 0.1, ambient = Color3.fromRGB(150, 170, 200)},
-	Toxic = {image = "Dark Storm", clock = 20, color = Color3.fromRGB(120, 255, 80), decay = Color3.fromRGB(20, 80, 20), density = 0.4, haze = 2.5, glare = 0.8, offset = 0.05, ambient = Color3.fromRGB(60, 120, 40)},
-	Dreamy = {image = "Pink", clock = 6.5, color = Color3.fromRGB(255, 200, 240), decay = Color3.fromRGB(150, 200, 255), density = 0.3, haze = 3, glare = 1.5, offset = 0.25, ambient = Color3.fromRGB(170, 150, 190)},
-	Void = {image = "Black Hole", clock = 0, color = Color3.fromRGB(10, 10, 20), decay = Color3.fromRGB(0, 0, 0), density = 0.5, haze = 0, glare = 0, offset = 0, ambient = Color3.fromRGB(40, 40, 60)},
+	Synthwave = {image = "Purple Nebula", clock = 0, color = Color3.fromRGB(255, 70, 200), decay = Color3.fromRGB(70, 20, 160), density = 0.35, haze = 2.6, glare = 1.2, offset = 0.1, ambient = Color3.fromRGB(110, 50, 150), grade = {Color3.fromRGB(255, 225, 255), 0.15, 0.05, 0}, bloom = {0.6, 24, 1.4}, rays = 0.15, weather = "Fireflies"},
+	Sunset = {image = "Golden Sunset", clock = 17.7, color = Color3.fromRGB(255, 165, 110), decay = Color3.fromRGB(255, 80, 60), density = 0.3, haze = 2, glare = 2, offset = 0.2, ambient = Color3.fromRGB(150, 90, 70), grade = {Color3.fromRGB(255, 230, 205), 0.1, 0.05, 0}, bloom = {0.4, 24, 1.6}, rays = 0.3},
+	["Blood Moon"] = {image = "Red Night", clock = 0, color = Color3.fromRGB(210, 30, 30), decay = Color3.fromRGB(60, 0, 0), density = 0.4, haze = 2.2, glare = 0.5, offset = 0, ambient = Color3.fromRGB(120, 20, 20), grade = {Color3.fromRGB(255, 205, 205), 0.05, 0.1, -0.03}, bloom = {0.5, 24, 1.4}, rays = 0.1, weather = "Embers"},
+	Arctic = {image = "Snow", clock = 10, color = Color3.fromRGB(200, 232, 255), decay = Color3.fromRGB(120, 170, 225), density = 0.35, haze = 1.6, glare = 0.3, offset = 0.1, ambient = Color3.fromRGB(150, 170, 200), grade = {Color3.fromRGB(225, 240, 255), -0.05, 0.05, 0.03}, bloom = {0.3, 20, 1.8}, rays = 0.1, weather = "Snow"},
+	Toxic = {image = "Dark Storm", clock = 20, color = Color3.fromRGB(120, 255, 80), decay = Color3.fromRGB(20, 80, 20), density = 0.4, haze = 2.5, glare = 0.8, offset = 0.05, ambient = Color3.fromRGB(60, 120, 40), grade = {Color3.fromRGB(220, 255, 205), 0.12, 0.05, 0}, bloom = {0.6, 24, 1.4}, weather = "Fireflies"},
+	Dreamy = {image = "Pink", clock = 6.5, color = Color3.fromRGB(255, 200, 240), decay = Color3.fromRGB(150, 200, 255), density = 0.3, haze = 3, glare = 1.5, offset = 0.25, ambient = Color3.fromRGB(170, 150, 190), grade = {Color3.fromRGB(255, 232, 248), 0.1, 0, 0.03}, bloom = {0.7, 30, 1.2}, rays = 0.2, weather = "Sakura"},
+	Void = {image = "Black Hole", clock = 0, color = Color3.fromRGB(10, 10, 20), decay = Color3.fromRGB(0, 0, 0), density = 0.5, haze = 0, glare = 0, offset = 0, ambient = Color3.fromRGB(40, 40, 60), grade = {Color3.fromRGB(215, 215, 235), -0.25, 0.1, -0.05}, bloom = {0.4, 20, 1.6}},
 }
 -- Skybox images from popular public Toolbox skies (faces Bk, Dn, Ft, Lf, Rt, Up), checked in game.
 local SKY_IMAGES = {
@@ -912,6 +938,14 @@ local function own(class, name, parent, active)
 	elseif inst then
 		inst:Destroy()
 		owned[name] = nil
+	end
+end
+-- leftovers from an older copy of this script that didn't clean up after itself
+for _, holder in ipairs({Lighting, workspace.CurrentCamera}) do
+	for _, c in ipairs(holder:GetChildren()) do
+		if c.Name:match("^XH") and (c:IsA("PostEffect") or c:IsA("Atmosphere") or c:IsA("Sky") or c.Name == "XHAmbience") then
+			pcall(c.Destroy, c)
+		end
 	end
 end
 
@@ -1032,25 +1066,50 @@ local function updateVibes(dt)
 	local hue = os.clock()
 
 	-- color grading
-	local cc = own("ColorCorrectionEffect", "XHGrade", Lighting, on("Color Grading") or on("Rainbow World"))
+	-- a sky preset is a whole look (grading, bloom, rays, light, time, sky, weather); your own toggles win
+	local preset = on("Sky Preset On") and SKY_PRESETS[flags["Sky Preset"]]
+	local pGrade = not on("Color Grading") and preset and preset.grade
+	local cc = own("ColorCorrectionEffect", "XHGrade", Lighting, on("Color Grading") or on("Rainbow World") or (pGrade and true or false))
 	if cc then
 		cc.TintColor = on("Rainbow World") and Color3.fromHSV((hue * (flags["Rainbow World Speed"] or 0.1)) % 1, 0.35, 1)
-			or (on("Color Grading") and flags["World Tint"]) or Color3.new(1, 1, 1)
-		cc.Saturation = flags["Saturation"] or 0
-		cc.Contrast = flags["Contrast"] or 0
-		cc.Brightness = flags["Exposure"] or 0
+			or (pGrade and pGrade[1]) or (on("Color Grading") and flags["World Tint"]) or Color3.new(1, 1, 1)
+		cc.Saturation = pGrade and pGrade[2] or flags["Saturation"] or 0
+		cc.Contrast = pGrade and pGrade[3] or flags["Contrast"] or 0
+		cc.Brightness = pGrade and pGrade[4] or flags["Exposure"] or 0
 	end
-	local bloom = own("BloomEffect", "XHBloom", Lighting, on("Bloom"))
+	local pBloom = not on("Bloom") and preset and preset.bloom
+	local bloom = own("BloomEffect", "XHBloom", Lighting, on("Bloom") or (pBloom and true or false))
 	if bloom then
-		bloom.Intensity, bloom.Size, bloom.Threshold = flags["Bloom Intensity"] or 1, flags["Bloom Size"] or 24, flags["Bloom Threshold"] or 0.9
+		if pBloom then
+			bloom.Intensity, bloom.Size, bloom.Threshold = pBloom[1], pBloom[2], pBloom[3]
+		else
+			bloom.Intensity, bloom.Size, bloom.Threshold = flags["Bloom Intensity"] or 1, flags["Bloom Size"] or 24, flags["Bloom Threshold"] or 0.9
+		end
 	end
-	local rays = own("SunRaysEffect", "XHRays", Lighting, on("Sun Rays"))
-	if rays then rays.Intensity, rays.Spread = flags["Sun Rays Intensity"] or 0.25, 1 end
+	-- the map's own bloom stacks with ours and blows the screen out: pause it while ours runs
+	vibe.mapBloom = vibe.mapBloom or {}
+	if bloom then
+		for _, holder in ipairs({Lighting, workspace.CurrentCamera}) do
+			for _, fx in ipairs(holder:GetChildren()) do
+				if fx:IsA("BloomEffect") and fx ~= bloom then
+					if vibe.mapBloom[fx] == nil then vibe.mapBloom[fx] = fx.Enabled end
+					fx.Enabled = false
+				end
+			end
+		end
+	else
+		for fx, was in pairs(vibe.mapBloom) do
+			pcall(function() fx.Enabled = was end)
+			vibe.mapBloom[fx] = nil
+		end
+	end
+	local pRays = not on("Sun Rays") and preset and preset.rays
+	local rays = own("SunRaysEffect", "XHRays", Lighting, on("Sun Rays") or (pRays and true or false))
+	if rays then rays.Intensity, rays.Spread = pRays or flags["Sun Rays Intensity"] or 0.25, 1 end
 	local blur = own("BlurEffect", "XHBlur", Lighting, on("Blur"))
 	if blur then blur.Size = flags["Blur Size"] or 4 end
 
 	-- sky preset: our Atmosphere when the map has none, else the map's own one overridden
-	local preset = on("Sky Preset On") and SKY_PRESETS[flags["Sky Preset"]]
 	-- With a sky image showing, the haze only tints the horizon (thick haze hid the image completely).
 	local showImage = not unloaded and (tostring(flags["Skybox ID"] or ""):match("%d+") ~= nil
 		or SKY_IMAGES[flags["Sky Image"]] ~= nil or (preset and preset.image ~= nil))
@@ -1106,7 +1165,8 @@ local function updateVibes(dt)
 	if not wantSky then own("Sky", "XHSky", Lighting, false) end
 
 	-- weather: an invisible, unqueryable part over (or around) the camera
-	local kind = on("Ambient Particles") and PARTICLES[flags["Particle Type"]]
+	local kindName = on("Ambient Particles") and flags["Particle Type"] or (preset and preset.weather)
+	local kind = kindName and PARTICLES[kindName]
 	local part = own("Part", "XHAmbience", workspace.CurrentCamera, kind and true or false)
 	if part then
 		local emitter = part:FindFirstChild("Emitter")
@@ -1117,8 +1177,8 @@ local function updateVibes(dt)
 			emitter.Name = "Emitter"
 			emitter.Parent = part
 		end
-		if vibe.particle ~= flags["Particle Type"] then
-			vibe.particle = flags["Particle Type"]
+		if vibe.particle ~= kindName then
+			vibe.particle = kindName
 			emitter.Color = ColorSequence.new(kind.color)
 			emitter.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, kind.size), NumberSequenceKeypoint.new(1, kind.size * 0.6)})
 			emitter.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.1), NumberSequenceKeypoint.new(0.85, 0.2), NumberSequenceKeypoint.new(1, 1)})
@@ -1796,7 +1856,21 @@ local function smoothScroll(grid)
 		local maxY = math.max(0, grid.CanvasSize.Y.Offset - size.Y)
 		glide = math.clamp((glide or grid.CanvasPosition.Y) - input.Position.Z * 108, 0, maxY)
 	end)
+	local outer, locked
 	connect(RunService.RenderStepped, function(dt)
+		outer = outer or (grid.Parent and grid.Parent:FindFirstAncestorWhichIsA("ScrollingFrame"))
+		if outer then
+			local screen = grid:FindFirstAncestorWhichIsA("ScreenGui")
+			local mouse = UserInputService:GetMouseLocation()
+			if screen and not screen.IgnoreGuiInset then mouse -= game:GetService("GuiService"):GetGuiInset() end
+			local pos, size = grid.AbsolutePosition, grid.AbsoluteSize
+			local over = grid.Visible and library.open and mouse.X >= pos.X and mouse.X <= pos.X + size.X
+				and mouse.Y >= pos.Y and mouse.Y <= pos.Y + size.Y
+			if over ~= locked then
+				locked = over
+				outer.ScrollingEnabled = not over
+			end
+		end
 		if not glide then return end
 		local y = grid.CanvasPosition.Y
 		local nextY = y + (glide - y) * (1 - 0.0005 ^ dt)
@@ -1998,13 +2072,15 @@ library:Init()
 pcall(buildGrids)
 
 -- Skybox picker in the same card style: each card shows the sky's front face.
-local function buildSkyGrid()
-	local slot = skyUi.slot and skyUi.slot.main
+-- Card grid of pictures that drives a (hidden) list, like the skin shop. o: slot, list, names,
+-- image(name), flag, default, height, search (flag of a search box, optional).
+local function buildPicGrid(o)
+	local slot = o.slot and o.slot.main
 	if not slot or not slot.Parent then return end
 	local grid = Instance.new("ScrollingFrame")
-	grid.Name = "SkyGrid"
+	grid.Name = o.name
 	grid.LayoutOrder = slot.LayoutOrder
-	grid.Size = UDim2.new(1, -12, 0, 270)
+	grid.Size = UDim2.new(1, -12, 0, o.height)
 	grid.BackgroundTransparency = 1
 	grid.BorderSizePixel = 0
 	grid.ScrollBarThickness = 6
@@ -2024,9 +2100,8 @@ local function buildSkyGrid()
 	pad.PaddingTop, pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 2), UDim.new(0, 2), UDim.new(0, 6)
 	pad.Parent = grid
 	smoothScroll(grid)
-	local strokes = {}
-	local mapSky = Lighting:FindFirstChildOfClass("Sky")
-	for i, name in ipairs(skyUi.names) do
+	local strokes, cards = {}, {}
+	for i, name in ipairs(o.names) do
 		local card = Instance.new("TextButton")
 		card.Name = name
 		card.LayoutOrder = i
@@ -2039,14 +2114,13 @@ local function buildSkyGrid()
 		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		stroke.Color = CARD_STROKE
 		stroke.Parent = card
-		strokes[name] = stroke
+		strokes[name], cards[name] = stroke, card
 		local img = Instance.new("ImageLabel")
 		img.BackgroundColor3 = Color3.fromRGB(20, 24, 32)
 		img.BorderSizePixel = 0
 		img.Size = UDim2.new(1, 0, 1, -20)
-		img.ScaleType = Enum.ScaleType.Crop
-		local faces = SKY_IMAGES[name]
-		img.Image = faces and faces[3] or (saved.SkySkyboxFt and saved.SkySkyboxFt[2]) or (mapSky and mapSky.SkyboxFt) or ""
+		img.ScaleType = o.fit and Enum.ScaleType.Fit or Enum.ScaleType.Crop
+		img.Image = o.image(name) or ""
 		img.Parent = card
 		local label = Instance.new("TextLabel")
 		label.BackgroundTransparency = 1
@@ -2061,27 +2135,428 @@ local function buildSkyGrid()
 		card.MouseEnter:Connect(function() card.BackgroundColor3 = CARD_HOVER end)
 		card.MouseLeave:Connect(function() card.BackgroundColor3 = CARD_BG end)
 		card.MouseButton1Click:Connect(function()
-			pcall(function() skyUi.list:SetValue(name) end)
+			pcall(function() o.list:SetValue(name) end)
 			pcall(library.PlaySound, library, "click")
 		end)
 		card.Parent = grid
 	end
 	grid.Parent = slot.Parent
 	slot.Visible = false
-	pcall(function() skyUi.list.main.Visible = false end)
-	-- outline the picked sky (also follows config loads)
-	local shown
+	pcall(function() o.list.main.Visible = false end)
+	-- outline the pick (also follows config loads) and apply the search filter
+	local shown, query
 	connect(RunService.RenderStepped, function()
-		local pick = flags["Sky Image"] or "Map Default"
-		if pick == shown then return end
-		shown = pick
-		for name, stroke in pairs(strokes) do
-			stroke.Color = name == pick and library:GetAccent() or CARD_STROKE
-			stroke.Thickness = name == pick and 2 or 1
+		local pick = flags[o.flag] or o.default
+		if pick ~= shown then
+			shown = pick
+			for name, stroke in pairs(strokes) do
+				stroke.Color = name == pick and library:GetAccent() or CARD_STROKE
+				stroke.Thickness = name == pick and 2 or 1
+			end
+		end
+		local q = o.search and string.lower(tostring(flags[o.search] or "")) or ""
+		if q ~= query then
+			query = q
+			for name, card in pairs(cards) do
+				card.Visible = q == "" or string.lower(name):find(q, 1, true) ~= nil
+			end
 		end
 	end)
 end
-pcall(buildSkyGrid)
+
+pcall(buildPicGrid, {
+	name = "SkyGrid", slot = skyUi.slot, list = skyUi.list, names = skyUi.names, flag = "Sky Image",
+	default = "Map Default", height = 270,
+	image = function(name)
+		local faces = SKY_IMAGES[name]
+		local mapSky = Lighting:FindFirstChildOfClass("Sky")
+		return faces and faces[3] or (saved.SkySkyboxFt and saved.SkySkyboxFt[2]) or (mapSky and mapSky.SkyboxFt)
+	end,
+})
+pcall(buildPicGrid, {
+	name = "KillEffectGrid", slot = killUi.slot, list = killUi.list, names = killUi.names, flag = "Kill Effect",
+	default = "Default", height = 270, search = "Kill Effect Search", fit = true,
+	image = function(name) return killUi.images[name] end,
+})
+
+-- Kill effect changer. The server tells every client about a kill through CreateRagdoll
+-- (arg 11 = killer name, arg 12 = effect name) and the client plays the effect by that name.
+-- The game's handler is paused and called through ours with your pick swapped in for your own
+-- kills; the original handler comes back on unload. No remote is fired.
+local killHooks = {}
+pcall(function()
+	local ev = ReplicatedStorage:FindFirstChild("Events") and ReplicatedStorage.Events:FindFirstChild("CreateRagdoll")
+	if not (ev and getconnections) then return end
+	for _, conn in ipairs(getconnections(ev.OnClientEvent)) do
+		local fn = conn.Function
+		if type(fn) == "function" then
+			conn:Disable()
+			table.insert(killHooks, conn)
+			connect(ev.OnClientEvent, function(...)
+				local args = table.pack(...)
+				local pick = flags["Kill Effect"]
+				local victim = args[3]
+				if not unloaded and flags["Kill Effect Changer"] and pick and pick ~= "Default"
+					and args[11] == LocalPlayer.Name and not (typeof(victim) == "Instance" and victim.Name == LocalPlayer.Name) then
+					args[12] = pick
+				end
+				pcall(fn, table.unpack(args, 1, args.n))
+			end)
+		end
+	end
+end)
+
+-- ESP preview: a dummy drawn the way your settings draw enemies. Drag across it: left of the
+-- line is an enemy in sight, right is one behind a wall. Highlights don't render in viewports,
+-- so fills/outlines are flat-lit copies (outline = a slightly bigger copy behind the fill).
+local function buildEspPreview()
+	local slot = espUi.slot and espUi.slot.main
+	if not slot or not slot.Parent then return end
+	local desc = Instance.new("HumanoidDescription")
+	local skin = Color3.fromRGB(234, 184, 146)
+	desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = skin, skin, skin
+	desc.TorsoColor = Color3.fromRGB(60, 110, 200)
+	desc.LeftLegColor, desc.RightLegColor = Color3.fromRGB(40, 45, 60), Color3.fromRGB(40, 45, 60)
+	local ok, rig = pcall(function() return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15) end)
+	if not (ok and rig) then
+		local char = LocalPlayer.Character
+		if not char then return end
+		char.Archivable = true
+		rig = char:Clone()
+	end
+	local rootPart = rig:FindFirstChild("HumanoidRootPart")
+	local base = rootPart and rootPart.CFrame or rig:GetPivot()
+	local parts = {}
+	for _, name in ipairs(BODY_PARTS) do
+		local part = rig:FindFirstChild(name)
+		if part and part:IsA("BasePart") then table.insert(parts, {part, base:ToObjectSpace(part.CFrame)}) end
+	end
+	rig:Destroy()
+	if #parts == 0 then return end
+
+	local box = Instance.new("TextButton")
+	box.Name = "EspPreview"
+	box.Text, box.AutoButtonColor = "", false
+	box.LayoutOrder = slot.LayoutOrder
+	box.Size = UDim2.new(1, -12, 0, 270)
+	box.BackgroundColor3 = Color3.fromRGB(26, 29, 38)
+	box.BorderSizePixel = 0
+	box.ClipsDescendants = true
+	local outline = Instance.new("UIStroke")
+	outline.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	outline.Color = CARD_STROKE
+	outline.Parent = box
+
+	local cams = {}
+	local function layer(parent, z, lit, grow, keepLook)
+		local vp = Instance.new("ViewportFrame")
+		vp.BackgroundTransparency = 1
+		vp.Size = UDim2.fromScale(1, 1)
+		vp.ZIndex = z
+		if lit then
+			vp.Ambient, vp.LightColor, vp.LightDirection = Color3.fromRGB(150, 150, 160), Color3.new(1, 1, 1), Vector3.new(-1, -1, 1)
+		else
+			vp.Ambient, vp.LightColor = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+		end
+		local cam = Instance.new("Camera")
+		cam.FieldOfView = 34
+		cam.Parent = vp
+		vp.CurrentCamera = cam
+		table.insert(cams, cam)
+		local list = {}
+		for _, info in ipairs(parts) do
+			local c = info[1]:Clone()
+			for _, child in ipairs(c:GetChildren()) do
+				if not (child:IsA("DataModelMesh") or (keepLook and child:IsA("Decal"))) then child:Destroy() end
+			end
+			local mesh = c:FindFirstChildWhichIsA("SpecialMesh")
+			if not keepLook then
+				if c:IsA("MeshPart") then c.TextureID = "" end
+				if mesh then mesh.TextureId = "" end
+			end
+			if grow then
+				if mesh and mesh.MeshType == Enum.MeshType.FileMesh then mesh.Scale *= grow else c.Size *= grow end
+			end
+			c.Anchored = true
+			c.CFrame = info[2]
+			c.Parent = vp
+			table.insert(list, {part = c, Material = c.Material, Color = c.Color, Transparency = c.Transparency})
+		end
+		vp.Parent = parent
+		return {vp = vp, parts = list}
+	end
+	local function paint(l, color)
+		for _, p in ipairs(l.parts) do p.part.Color = color end
+	end
+
+	local function overlay(parent)
+		local o = Instance.new("Frame")
+		o.BackgroundTransparency = 1
+		o.Size = UDim2.fromScale(1, 1)
+		o.ZIndex = 6
+		o.Parent = parent
+		local function frame(z)
+			local f = Instance.new("Frame")
+			f.BorderSizePixel = 0
+			f.ZIndex = z
+			f.Parent = o
+			return f
+		end
+		local function label(align)
+			local t = Instance.new("TextLabel")
+			t.BackgroundTransparency = 1
+			t.Font = Enum.Font.Code
+			t.TextStrokeTransparency = 0.4
+			t.TextXAlignment = align
+			t.ZIndex = 8
+			t.Parent = o
+			return t
+		end
+		local e = {root = o}
+		e.boxOutline = frame(6)
+		e.boxOutline.BackgroundTransparency = 1
+		local s1 = Instance.new("UIStroke")
+		s1.Thickness, s1.Color, s1.Transparency = 3, Color3.new(0, 0, 0), 0.5
+		s1.Parent = e.boxOutline
+		e.box = frame(7)
+		e.box.BackgroundTransparency = 1
+		e.boxStroke = Instance.new("UIStroke")
+		e.boxStroke.Thickness, e.boxStroke.Transparency = 1, 0.2
+		e.boxStroke.Parent = e.box
+		e.barBack = frame(6)
+		e.barBack.BackgroundColor3 = Color3.new(0, 0, 0)
+		e.barBack.BackgroundTransparency = 0.3
+		e.bar = frame(7)
+		e.tracer = frame(5)
+		e.tracer.AnchorPoint = Vector2.new(0.5, 0.5)
+		e.tracer.BackgroundTransparency = 0.5
+		e.name = label(Enum.TextXAlignment.Center)
+		e.info = label(Enum.TextXAlignment.Center)
+		e.hp = label(Enum.TextXAlignment.Right)
+		return e
+	end
+
+	local function side()
+		local clip = Instance.new("Frame")
+		clip.BackgroundTransparency = 1
+		clip.BorderSizePixel = 0
+		clip.ClipsDescendants = true
+		clip.Parent = box
+		local inner = Instance.new("Frame")
+		inner.BackgroundTransparency = 1
+		inner.Parent = clip
+		return clip, inner
+	end
+	local leftClip, leftInner = side()
+	local rightClip, rightInner = side()
+
+	-- visible side: real-lit body (or chams), ESP highlight outline behind and fill on top
+	local vis = {
+		outline = layer(leftInner, 2, false, 1.1),
+		body = layer(leftInner, 3, true, nil, true),
+		fill = layer(leftInner, 4, false),
+		esp = overlay(leftInner),
+	}
+	-- hidden side: a wall, then whatever draws through it
+	local wallVp = Instance.new("ViewportFrame")
+	wallVp.BackgroundTransparency = 1
+	wallVp.Size = UDim2.fromScale(1, 1)
+	wallVp.ZIndex = 1
+	wallVp.Ambient, wallVp.LightColor = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+	local wallCam = Instance.new("Camera")
+	wallCam.Parent = wallVp
+	wallVp.CurrentCamera = wallCam
+	local WALL = Color3.fromRGB(70, 74, 86)
+	local wall = Instance.new("Part")
+	wall.Anchored, wall.Size, wall.Color, wall.Material = true, Vector3.new(60, 60, 0.2), WALL, Enum.Material.SmoothPlastic
+	wall.Parent = wallVp
+	wallVp.Parent = rightInner
+	local hid = {
+		outline = layer(rightInner, 2, false, 1.1),
+		fill = layer(rightInner, 3, false),
+		esp = overlay(rightInner),
+	}
+
+	local divider = Instance.new("Frame")
+	divider.BorderSizePixel = 0
+	divider.BackgroundColor3 = Color3.new(1, 1, 1)
+	divider.Size = UDim2.new(0, 2, 1, 0)
+	divider.ZIndex = 10
+	divider.Parent = box
+	local knob = Instance.new("Frame")
+	knob.AnchorPoint = Vector2.new(0.5, 0.5)
+	knob.Position = UDim2.fromScale(0.5, 0.5)
+	knob.Size = UDim2.fromOffset(14, 26)
+	knob.BackgroundColor3 = Color3.new(1, 1, 1)
+	knob.ZIndex = 11
+	knob.Parent = divider
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 7)
+	corner.Parent = knob
+	local function tag(text, align)
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Font = Enum.Font.Code
+		t.TextSize = 11
+		t.TextColor3 = Color3.fromRGB(200, 205, 220)
+		t.TextXAlignment = align
+		t.Position = UDim2.new(0, 6, 0, 4)
+		t.Size = UDim2.new(1, -12, 0, 14)
+		t.ZIndex = 12
+		t.Text = text
+		t.Parent = box
+	end
+	tag("VISIBLE", Enum.TextXAlignment.Left)
+	tag("BEHIND WALL", Enum.TextXAlignment.Right)
+
+	slot.Visible = false
+	box.Parent = slot.Parent
+
+	local split, dragging = 0.5, false
+	box.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then dragging = true end
+	end)
+	connect(UserInputService.InputEnded, function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then dragging = false end
+	end)
+
+	local center = Vector3.new(0, -0.4, 0)
+	local function project(cf, point, w, h)
+		local rel = cf:PointToObjectSpace(point)
+		local depth = -rel.Z
+		if depth <= 0 then return nil end
+		local t = math.tan(math.rad(34) / 2)
+		return Vector2.new((rel.X / (depth * t * (w / h)) + 1) / 2 * w, (1 - rel.Y / (depth * t)) / 2 * h)
+	end
+	local function placeOverlay(e, cf, w, h, color)
+		local on = flags["ESP Enabled"] == true
+		e.root.Visible = on
+		if not on then return end
+		local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
+		for _, p in ipairs(vis.body.parts) do
+			local pcf, half = p.part.CFrame, p.part.Size.Y / 2
+			for _, point in ipairs({pcf.Position + pcf.UpVector * half, pcf.Position - pcf.UpVector * half}) do
+				local v = project(cf, point, w, h)
+				if v then
+					minX, minY, maxX, maxY = math.min(minX, v.X), math.min(minY, v.Y), math.max(maxX, v.X), math.max(maxY, v.Y)
+				end
+			end
+		end
+		local bh = maxY - minY + 4
+		local bw = math.max(maxX - minX, bh * 0.45) + 4
+		local x, y = math.floor((minX + maxX) / 2 - bw / 2), math.floor(minY - 2)
+		local size = flags["Text Size"] or 13
+		e.box.Visible = flags["Boxes"] == true
+		e.boxOutline.Visible = e.box.Visible
+		e.box.Position, e.box.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(bw, bh)
+		e.boxOutline.Position, e.boxOutline.Size = e.box.Position, e.box.Size
+		e.boxStroke.Color = color
+		e.name.Visible = flags["ESP Names"] == true
+		e.name.Text, e.name.TextSize, e.name.TextColor3 = "Enemy", size, color
+		e.name.Position, e.name.Size = UDim2.fromOffset(x - 40, y - size - 3), UDim2.fromOffset(bw + 80, size)
+		local extra = {}
+		if flags["ESP Weapon"] then table.insert(extra, "AK-47") end
+		if flags["ESP Distance"] then table.insert(extra, "24m") end
+		e.info.Visible = #extra > 0
+		e.info.Text, e.info.TextSize, e.info.TextColor3 = table.concat(extra, "  ·  "), size - 1, Color3.fromRGB(230, 230, 230)
+		e.info.Position, e.info.Size = UDim2.fromOffset(x - 40, y + bh + 3), UDim2.fromOffset(bw + 80, size)
+		local frac = 0.72
+		local hpColor = Color3.fromRGB(255, 60, 60):Lerp(Color3.fromRGB(60, 255, 90), frac)
+		local showBar = flags["Health Bars"] == true
+		e.barBack.Visible, e.bar.Visible = showBar, showBar
+		e.barBack.Position, e.barBack.Size = UDim2.fromOffset(x - 6, y - 1), UDim2.fromOffset(4, bh + 2)
+		e.bar.BackgroundColor3 = hpColor
+		e.bar.Position, e.bar.Size = UDim2.fromOffset(x - 5, y + math.floor(bh * (1 - frac))), UDim2.fromOffset(2, math.ceil(bh * frac))
+		e.hp.Visible = flags["Health Text"] == true
+		e.hp.Text, e.hp.TextSize, e.hp.TextColor3 = "72", size - 2, hpColor
+		e.hp.Position = UDim2.fromOffset((showBar and x - 8 or x - 2) - 40, y + bh * (1 - frac) - (size - 2) / 2)
+		e.hp.Size = UDim2.fromOffset(40, size - 2)
+		e.tracer.Visible = flags["Tracers"] == true
+		local origin = flags["Tracer Origin"]
+		local from = origin == "Center" and Vector2.new(w / 2, h / 2) or origin == "Top" and Vector2.new(w / 2, 0) or Vector2.new(w / 2, h)
+		local to = Vector2.new(x + bw / 2, origin == "Top" and y or y + bh)
+		local d = to - from
+		e.tracer.BackgroundColor3 = color
+		e.tracer.Position = UDim2.fromOffset((from.X + to.X) / 2, (from.Y + to.Y) / 2)
+		e.tracer.Size = UDim2.fromOffset(math.max(d.Magnitude, 1), 1)
+		e.tracer.Rotation = math.deg(math.atan2(d.Y, d.X))
+	end
+
+	connect(RunService.RenderStepped, function()
+		if unloaded or not (library.open and box.Parent and box.AbsoluteSize.X > 0) then return end
+		local w, h = box.AbsoluteSize.X, box.AbsoluteSize.Y
+		if dragging then
+			local screen = box:FindFirstAncestorWhichIsA("ScreenGui")
+			local mouse = UserInputService:GetMouseLocation()
+			if screen and not screen.IgnoreGuiInset then mouse -= game:GetService("GuiService"):GetGuiInset() end
+			split = math.clamp((mouse.X - box.AbsolutePosition.X) / w, 0.03, 0.97)
+		end
+		leftClip.Size = UDim2.fromScale(split, 1)
+		rightClip.Position, rightClip.Size = UDim2.fromScale(split, 0), UDim2.fromScale(1 - split, 1)
+		leftInner.Size, rightInner.Size = UDim2.fromOffset(w, h), UDim2.fromOffset(w, h)
+		rightInner.Position = UDim2.fromOffset(-math.floor(split * w), 0)
+		divider.Position = UDim2.new(split, -1, 0, 0)
+
+		-- slow turn so materials catch the light
+		local angle = math.sin(os.clock() * 0.6) * 0.7
+		local camPos = center + CFrame.Angles(0, angle, 0) * Vector3.new(0, 0.6, -14)
+		local cf = CFrame.lookAt(camPos, center)
+		for _, cam in ipairs(cams) do cam.CFrame = cf end
+		wallCam.CFrame = cf
+		wall.CFrame = CFrame.lookAt(camPos:Lerp(center, 0.6), center)
+
+		local espOn = flags["ESP Enabled"] == true and flags["Outline"] == true
+		local fillT = flags["Fill Transparency"] or 0.8
+		local seenColor = flags[flags["Visibility Colors"] and "Visible Color" or "Enemy Color"] or Color3.new(1, 0, 0)
+		local enemyColor = flags["Enemy Color"] or Color3.new(1, 0, 0)
+
+		-- visible: chams look or the plain body
+		local chamsOn = flags["Chams Enabled"] == true
+		local look = CHAM_LOOK[flags["Chams Material"]] or CHAM_LOOK.Flat
+		local chamCol = chamColor(flags["Chams Color"], flags["Rainbow Chams"], 0)
+		local chamT = chamTransparency(look, flags["Chams Transparency"])
+		for _, p in ipairs(vis.body.parts) do
+			if chamsOn then
+				p.part.Material, p.part.Color, p.part.Transparency = look.material, chamCol, chamT
+				p.part.Reflectance = look.reflectance or 0
+			else
+				p.part.Material, p.part.Color, p.part.Transparency, p.part.Reflectance = p.Material, p.Color, p.Transparency, 0
+			end
+		end
+		vis.outline.vp.Visible, vis.fill.vp.Visible = espOn, espOn and fillT < 1
+		paint(vis.outline, seenColor)
+		paint(vis.fill, seenColor)
+		vis.fill.vp.ImageTransparency = fillT
+
+		-- hidden: through-walls chams fill/outline, then the ESP highlight on top of it
+		local fill, outlineCol, anything = WALL, nil, false
+		if chamsOn and flags["Chams XQZ"] then
+			local hidden = chamColor(flags["Hidden Color"], flags["Rainbow Chams"], 0.5)
+			local style = flags["Hidden Material"] or "Flat"
+			local ft, ot = 0.2, 1
+			if style == "Glow" then ft, ot = 0.3, 0
+			elseif style == "Outline" then ft, ot = 1, 0
+			elseif style == "Pulse" then ft, ot = 0.15 + (math.sin(os.clock() * 5) + 1) * 0.3, 0.4
+			elseif style == "Ghost" then ft, ot = 0.7, 1 end
+			fill = fill:Lerp(hidden, 1 - ft)
+			if ot < 1 then outlineCol = WALL:Lerp(hidden:Lerp(Color3.new(1, 1, 1), 0.5), 1 - ot) end
+			anything = true
+		end
+		if espOn then
+			fill = fill:Lerp(enemyColor, 1 - fillT)
+			outlineCol = enemyColor
+			anything = true
+		end
+		hid.fill.vp.Visible = anything
+		hid.outline.vp.Visible = outlineCol ~= nil
+		paint(hid.fill, fill)
+		if outlineCol then paint(hid.outline, outlineCol) end
+
+		placeOverlay(vis.esp, cf, w, h, seenColor)
+		placeOverlay(hid.esp, cf, w, h, enemyColor)
+	end)
+end
+task.spawn(function() pcall(buildEspPreview) end)
 
 -- Roblox never sees mouse buttons 4/5; side-buttons.ahk sends F13/F14 for them while Roblox is
 -- focused. Init defines SetKey, so the label swap wraps it afterwards.
@@ -2135,6 +2610,7 @@ end)
 
 library:AddCleanup(function()
 	unloaded = true
+	for _, conn in ipairs(killHooks) do pcall(function() conn:Enable() end) end
 	pcall(blockGameInput, false)
 	for _, c in ipairs(connections) do c:Disconnect() end
 	RunService:UnbindFromRenderStep("XHAsAim")
