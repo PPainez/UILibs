@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.25.0
+-- xanhub | Arsenal | Release 1.26.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -59,9 +59,17 @@ local function isAlive(player)
 		and not (deployed and deployed:IsA("BoolValue") and deployed.Value == false)
 end
 
--- NoTeam is set by free-for-all modes; otherwise Team decides.
+-- The game's own rule (TeamCheck.isteam) decides, so free-for-all, Juggernaut, Battle Royale and
+-- friendly-fire modes are right. In FFA every player shares one team (Status.Team), which made the old
+-- team compare treat everybody as a teammate.
+local okTeamCheck, TeamCheck = pcall(function() return require(ReplicatedStorage.Modules.TeamCheck) end)
 local function isEnemy(player)
 	if not flags["Team Check"] then return true end
+	local char = player.Character
+	if okTeamCheck and char then
+		local ok, teammate = pcall(TeamCheck.isteam, LocalPlayer, char)
+		if ok then return not teammate end
+	end
 	local noTeam = ReplicatedStorage:FindFirstChild("NoTeam")
 	return (noTeam and noTeam.Value) or LocalPlayer.Team == nil or player.Team ~= LocalPlayer.Team
 end
@@ -226,6 +234,29 @@ do
 	trig:AddList({text = "Trigger Activation", values = {"Always", "With Aim Key"}})
 	trig:AddList({text = "Fire Mode", values = {"Hold", "Tap"}, tip = "Hold suits automatics; Tap re-clicks for semi-autos"})
 	trig:AddSlider({text = "Trigger Delay", min = 0, max = 300, value = 60, suffix = " ms"})
+
+	local rage = library:AddTab("Rage")
+	local rl, rr = rage:AddColumn(), rage:AddColumn()
+	local rm = rl:AddSection("Master")
+	rm:AddToggle({text = "Rage Mode", tip = "Master switch. Spinbot and 360 Autoshoot only run while this is on"})
+	local sp = rl:AddSection("Spinbot")
+	sp:AddToggle({text = "Spinbot", tip = "Turns your body on your screen and for everyone else. Your view is not affected"})
+	sp:AddList({text = "Spin Mode", values = {"Spin", "Jitter", "Sway", "Backwards", "Random"},
+		tip = "Spin turns all the way round; Jitter flips side to side behind you; Sway swings behind you; Backwards faces away; Random picks a new angle each tick"})
+	sp:AddList({text = "Spin Direction", values = {"Clockwise", "Counter", "Alternate"}, tip = "Spin mode only"})
+	sp:AddSlider({text = "Spinbot Speed", min = 30, max = 3000, value = 720, suffix = " deg/s", tip = "Spin turn rate; Sway swings at this many degrees a second"})
+	sp:AddSlider({text = "Jitter Angle", min = 10, max = 180, value = 90, suffix = " deg"})
+	sp:AddSlider({text = "Jitter Rate", min = 1, max = 30, value = 12, suffix = " Hz", tip = "Jitter flips and Random re-rolls this many times a second"})
+	sp:AddSlider({text = "Sway Range", min = 10, max = 180, value = 60, suffix = " deg"})
+	sp:AddToggle({text = "Spin While Moving", state = true})
+	local af = rr:AddSection("360 Autoshoot")
+	af:AddToggle({text = "360 Autoshoot", tip = "Shoots any enemy you can see in any direction, without turning your view"})
+	af:AddList({text = "Rage Aim Part", values = {"Head", "UpperTorso", "Mixed"}})
+	af:AddSlider({text = "Rage Head Chance", min = 0, max = 100, value = 60, suffix = "%", tip = "Only used by Mixed"})
+	af:AddList({text = "Rage Priority", values = {"Distance", "Lowest Health", "Crosshair"}})
+	af:AddSlider({text = "Autoshoot Range", min = 20, max = 2000, value = 500, suffix = " studs"})
+	af:AddSlider({text = "Autoshoot Delay", min = 0, max = 300, value = 40, suffix = " ms", tip = "Wait after an enemy shows up before the first shot"})
+	af:AddToggle({text = "Rage Visible Check", state = true, tip = "Only enemies with a clear line to them"})
 
 	local visuals = library:AddTab("Visuals")
 	local vl, vr = visuals:AddColumn(), visuals:AddColumn()
@@ -2433,12 +2464,52 @@ local function silentAim()
 	if best then silent.aim = best.part.Position + best.root.AssemblyLinearVelocity * flags["Prediction"] end
 	return silent.aim
 end
+-- 360 autoshoot target: anyone alive and visible in any direction, picked once per volley.
+local rageCache = {at = 0, target = nil}
+local function ragePick()
+	if os.clock() - rageCache.at < 0.03 then return rageCache.target end
+	rageCache.at, rageCache.target = os.clock(), nil
+	local cf = workspace.CurrentCamera.CFrame
+	local mode = flags["Rage Aim Part"]
+	local wantHead = math.random(100) <= flags["Rage Head Chance"]
+	local best, bestScore
+	for _, player in ipairs(Players:GetPlayers()) do
+		if canTarget(player) then
+			local char = player.Character
+			local part = char:FindFirstChild((mode == "Head" or (mode == "Mixed" and wantHead)) and "HeadHB" or "UpperTorso")
+				or char.HumanoidRootPart
+			local offset = part.Position - cf.Position
+			if offset.Magnitude <= flags["Autoshoot Range"] and (not flags["Rage Visible Check"] or lineOfSight(part, char)) then
+				local priority = flags["Rage Priority"]
+				local score = priority == "Lowest Health" and (stat(player, "Health") or 100)
+					or priority == "Crosshair" and math.acos(math.clamp(cf.LookVector:Dot(offset.Unit), -1, 1))
+					or offset.Magnitude
+				if not bestScore or score < bestScore then
+					best, bestScore = char.HumanoidRootPart, score
+					rageCache.target = part.Position + char.HumanoidRootPart.AssemblyLinearVelocity * flags["Prediction"]
+				end
+			end
+		end
+	end
+	if not best then rageCache.target = nil end
+	return rageCache.target
+end
+
 Spread.calcspread = function(...)
 	local base = origSpread(...)
 	local char = select(5, ...)
 	if unloaded or char ~= LocalPlayer.Character or not isAlive(LocalPlayer) then return base end
 	local rot = base
-	if flags["Silent Aim"] then
+	if flags["Rage Mode"] and flags["360 Autoshoot"] then
+		local ok, aimed = pcall(function()
+			local aim = ragePick()
+			if not aim then return nil end
+			local cf = workspace.CurrentCamera.CFrame
+			local look = CFrame.new(cf.Position, cf.Position + cf.LookVector * 999)
+			return look:ToObjectSpace(CFrame.new(cf.Position, aim))
+		end)
+		rot = ok and aimed or base
+	elseif flags["Silent Aim"] then
 		local ok, aimed = pcall(function()
 			local aim = silentAim()
 			if not aim then return nil end
@@ -2876,6 +2947,76 @@ connect(RunService.Heartbeat, function() pcall(applyFov) end)
 -- Knife aura: with the knife equipped, the nearest enemy inside reach and the chosen angle gets a swing.
 -- The view turns onto them for the length of the swing (the game casts the knife from the camera), then
 -- the game takes the camera back. Clicks are the executor's OS-level press, like the triggerbot.
+-- Spinbot: the body is turned by setting the root part's rotation every physics step, which the server
+-- and other players receive as your facing. The camera is separate, so your view stays put.
+local spin = {yaw = 0, sign = 1, nextAt = 0, active = false}
+local function updateSpin(dt)
+	local char = LocalPlayer.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local on = not unloaded and flags["Rage Mode"] and flags["Spinbot"] and hrp and isAlive(LocalPlayer)
+		and not (okState and (State.taunting or State.died))
+	if not on then
+		if spin.active and hum then hum.AutoRotate = true end
+		spin.active = false
+		return
+	end
+	if not flags["Spin While Moving"] and hum and hum.MoveDirection.Magnitude > 0.1 then return end
+	spin.active = true
+	if hum then hum.AutoRotate = false end
+	local now = os.clock()
+	local look = workspace.CurrentCamera.CFrame.LookVector
+	local behind = math.atan2(-look.X, -look.Z) + math.pi
+	local mode = flags["Spin Mode"]
+	local interval = 1 / math.max(flags["Jitter Rate"], 1)
+	local yaw
+	if mode == "Spin" then
+		local direction = flags["Spin Direction"]
+		local sign = direction == "Counter" and -1 or (direction == "Alternate" and math.floor(now * 0.5) % 2 == 1 and -1 or 1)
+		spin.yaw = (spin.yaw + math.rad(flags["Spinbot Speed"]) * dt * sign) % (math.pi * 2)
+		yaw = spin.yaw
+	elseif mode == "Jitter" then
+		if now >= spin.nextAt then spin.nextAt, spin.sign = now + interval, -spin.sign end
+		yaw = behind + spin.sign * math.rad(flags["Jitter Angle"])
+	elseif mode == "Sway" then
+		yaw = behind + math.sin(now * flags["Spinbot Speed"] / 360 * math.pi * 2) * math.rad(flags["Sway Range"])
+	elseif mode == "Random" then
+		if now >= spin.nextAt then spin.nextAt, spin.yaw = now + interval, math.random() * math.pi * 2 end
+		yaw = spin.yaw
+	else
+		yaw = behind
+	end
+	hrp.CFrame = CFrame.new(hrp.Position) * CFrame.Angles(0, yaw, 0)
+	hrp.AssemblyAngularVelocity = Vector3.zero
+end
+connect(RunService.Stepped, function(_, dt) pcall(updateSpin, dt) end)
+
+-- 360 autoshoot: taps the fire button while ragePick finds someone; the bullet itself is redirected in
+-- Spread.calcspread, so the view never turns.
+local rageFire = {down = false, since = nil, lastTap = 0}
+local function updateRageFire()
+	local now = os.clock()
+	local on = not unloaded and flags["Rage Mode"] and flags["360 Autoshoot"] and okState and isAlive(LocalPlayer)
+		and not library.open and State.equipped ~= "melee" and State.equipped ~= "none"
+		and (not isrbxactive or isrbxactive())
+	local target = on and ragePick()
+	if not target then
+		rageFire.since = nil
+		if rageFire.down then rageFire.down = false pcall(mouse1release) end
+		return
+	end
+	rageFire.since = rageFire.since or now
+	if now - rageFire.since < flags["Autoshoot Delay"] / 1000 then return end
+	if rageFire.down then
+		rageFire.down = false
+		mouse1release()
+	elseif now - rageFire.lastTap >= 0.1 then
+		rageFire.down, rageFire.lastTap = true, now
+		mouse1press()
+	end
+end
+RunService:BindToRenderStep("XHRage", Enum.RenderPriority.Camera.Value + 3, function() pcall(updateRageFire) end)
+
 local aura = {down = false, releaseAt = 0, lastSwing = 0, untilAt = 0, target = nil}
 local function auraPick(range, angle, preferBack)
 	local camera = workspace.CurrentCamera
@@ -3003,6 +3144,9 @@ library:AddCleanup(function()
 	RunService:UnbindFromRenderStep("XHAsAim")
 	RunService:UnbindFromRenderStep("XHAsDraw")
 	RunService:UnbindFromRenderStep("XHAura")
+	RunService:UnbindFromRenderStep("XHRage")
+	if rageFire.down then pcall(mouse1release) end
+	pcall(updateSpin, 0)
 	if aura.down then pcall(mouse1release) end
 	if pull then pull.untilAt = 0 pcall(holdPull) end
 	Spread.calcspread = origSpread
