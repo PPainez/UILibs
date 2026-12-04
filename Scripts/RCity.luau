@@ -1,10 +1,16 @@
--- xanhub | R City | Release 1.0.0
+-- xanhub | R City | Release 1.0.1
 -- Round state comes from workspace attributes, my role from the game's shared.RcRole, allies from
 -- RoundRemote "Teammates" (UserIds). Aim drives the game's CamState yaw/pitch.
 -- Anti-cheat kicks for any __namecall hook and for VirtualUser/VirtualInputManager; use neither.
 -- XHlib is pinned to the 4.1.2 commit so later lib changes cannot alter a released build.
 local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/PPainez/UILibs/09220ed811c0aeb1b8d4fd2d63eff6b37742ca5a/XHlib.lua"))()
 library:SetTitle("R City")
+-- Configs and autoload live in workspace/XHlib/RCity instead of the shared xanhub_configs folder.
+pcall(function()
+	if not isfolder("XHlib") then makefolder("XHlib") end
+	if not isfolder("XHlib/RCity") then makefolder("XHlib/RCity") end
+	library.foldername = "XHlib/RCity"
+end)
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
