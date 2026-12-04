@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.30.0
+-- xanhub | Arsenal | Release 1.31.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -227,9 +227,8 @@ do
 	auraSec:AddSlider({text = "Aura Range", min = 4, max = 25, value = 10, suffix = " studs", tip = "Never longer than your knife's own reach"})
 	auraSec:AddSlider({text = "Aura Angle", min = 180, max = 360, value = 360, suffix = " deg", tip = "180 only swings at what is in front of you; 360 swings at anyone around you"})
 	auraSec:AddToggle({text = "Silent Stab", tip = "Doesn't turn your view. For the swing, the target's body is placed right in front of your knife with their back to you, on your screen only"})
-	auraSec:AddToggle({text = "Backstab Warp", tip = "Moves you right behind the enemy for the swing so the knife lands as a backstab. Takes over from Silent Stab. The server sees you move, so keep the range short"})
-	auraSec:AddSlider({text = "Warp Range", min = 3, max = 25, value = 6, suffix = " studs", tip = "Only warps once you are this close AND behind the enemy, so it never pulls you across the map"})
-	auraSec:AddToggle({text = "Return After Stab", state = true, tip = "Puts you back where you were once the swing is done"})
+	auraSec:AddToggle({text = "Backstab Hitbox", tip = "Swings the instant an enemy is in reach, with their hitbox made much bigger and their body turned away from you on your screen, so the knife counts as a backstab. Takes over from Silent Stab"})
+	auraSec:AddSlider({text = "Stab Reach", min = 6, max = 30, value = 14, suffix = " studs", tip = "How far away an enemy can be and still get stabbed; the hitbox is grown by this much"})
 	auraSec:AddToggle({text = "Prefer Backstab", state = true, tip = "Picks enemies whose back is turned to you first"})
 
 	local trig = right:AddSection("Triggerbot")
@@ -3286,28 +3285,50 @@ end
 local pull
 local function holdPull()
 	if not pull then return end
-	if os.clock() >= pull.untilAt or not pull.char.Parent then
-		for part, cf in pairs(pull.saved) do
-			if part.Parent then part.CFrame = cf end
+	local rootPart = pull.char:FindFirstChild("HumanoidRootPart")
+	if os.clock() >= pull.untilAt or not pull.char.Parent or not rootPart then
+		if pull.inPlace and rootPart then
+			-- put the body back facing its real way, wherever it has got to
+			local back = CFrame.new(rootPart.Position) * (pull.old - pull.old.Position)
+			for part, rel in pairs(pull.rel) do
+				if part.Parent then part.CFrame = back * rel end
+			end
+		else
+			for part, cf in pairs(pull.saved) do
+				if part.Parent then part.CFrame = cf end
+			end
 		end
+		if pull.hitbox and pull.hitbox.Parent then pull.hitbox.Size = pull.size end
 		pull = nil
 		return
 	end
-	local cf = workspace.CurrentCamera.CFrame
-	local flat = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
-	flat = flat.Magnitude > 1e-3 and flat.Unit or Vector3.new(0, 0, -1)
-	local at = cf.Position + flat * 2.5 + Vector3.new(0, -1.2, 0)
-	local root = CFrame.lookAt(at, at + flat)
+	local root
+	if pull.inPlace then
+		-- stays where it is, turned to face directly away from us
+		local away = rootPart.Position - workspace.CurrentCamera.CFrame.Position
+		away = Vector3.new(away.X, 0, away.Z)
+		away = away.Magnitude > 1e-3 and away.Unit or Vector3.new(0, 0, -1)
+		root = CFrame.lookAt(rootPart.Position, rootPart.Position + away)
+		if pull.hitbox then pull.hitbox.Size = pull.size + Vector3.new(1, 1, 1) * pull.grow end
+	else
+		local cf = workspace.CurrentCamera.CFrame
+		local flat = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
+		flat = flat.Magnitude > 1e-3 and flat.Unit or Vector3.new(0, 0, -1)
+		local at = cf.Position + flat * 2.5 + Vector3.new(0, -1.2, 0)
+		root = CFrame.lookAt(at, at + flat)
+	end
 	for part, rel in pairs(pull.rel) do
 		if part.Parent then part.CFrame = root * rel end
 	end
 end
-local function startPull(target, now)
+local function startPull(target, now, grow)
 	local char = target.player.Character
 	local rootPart = char and char:FindFirstChild("HumanoidRootPart")
 	if not rootPart then return end
 	local old = rootPart.CFrame
-	pull = {char = char, untilAt = now + 0.35, saved = {}, rel = {}}
+	local hitbox = grow and char:FindFirstChild("Hitbox")
+	pull = {char = char, untilAt = now + (grow and 0.4 or 0.35), saved = {}, rel = {}, inPlace = grow ~= nil, grow = grow,
+		old = old, hitbox = hitbox, size = hitbox and hitbox.Size}
 	for _, part in ipairs(char:GetChildren()) do
 		if part:IsA("BasePart") then
 			pull.saved[part] = part.CFrame
@@ -3318,41 +3339,9 @@ end
 connect(RunService.Stepped, function() pcall(holdPull) end)
 connect(RunService.Heartbeat, function() pcall(holdPull) end)
 
--- Backstab warp: for the length of a swing the root part is placed 2.2 studs behind the target, facing the
--- way they face, and re-placed every step so it follows them; then it goes back where it started.
--- (Kept on the aura table: the file is at Luau's 200-local limit.)
-function aura.holdWarp(now)
-	local w = aura.warp
-	if not w then return end
-	local char = LocalPlayer.Character
-	local hrp = char and char:FindFirstChild("HumanoidRootPart")
-	local troot = w.char.Parent and w.char:FindFirstChild("HumanoidRootPart")
-	if not hrp or not troot or now >= w.untilAt or not isAlive(LocalPlayer) then
-		if hrp and flags["Return After Stab"] then
-			hrp.CFrame = w.home
-			hrp.AssemblyLinearVelocity = Vector3.zero
-		end
-		aura.warp = nil
-		return
-	end
-	local look = Vector3.new(troot.CFrame.LookVector.X, 0, troot.CFrame.LookVector.Z)
-	look = look.Magnitude > 1e-3 and look.Unit or Vector3.new(0, 0, -1)
-	local at = troot.Position - look * 2.2
-	hrp.CFrame = CFrame.lookAt(at, at + look)
-	hrp.AssemblyLinearVelocity = Vector3.zero
-end
-connect(RunService.Stepped, function() pcall(aura.holdWarp, os.clock()) end)
-connect(RunService.Heartbeat, function() pcall(aura.holdWarp, os.clock()) end)
-
 local function updateAura()
 	local now = os.clock()
 	pcall(holdPull)
-	pcall(aura.holdWarp, now)
-	if aura.pressAt and now >= aura.pressAt then
-		aura.pressAt = nil
-		aura.down, aura.releaseAt = true, now + 0.06
-		pcall(mouse1press)
-	end
 	if aura.down and now >= aura.releaseAt then
 		aura.down = false
 		pcall(mouse1release)
@@ -3365,43 +3354,32 @@ local function updateAura()
 	end
 	local camera = workspace.CurrentCamera
 	if now < aura.untilAt and aura.target and aura.target.part.Parent then
-		if flags["Silent Stab"] and not aura.warp then return end
-		local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-		local from = aura.warp and hrp and hrp.Position + Vector3.new(0, 1.5, 0) or camera.CFrame.Position
-		camera.CFrame = CFrame.lookAt(from, aura.target.part.Position)
+		if flags["Silent Stab"] and not flags["Backstab Hitbox"] then return end
+		camera.CFrame = CFrame.lookAt(camera.CFrame.Position, aura.target.part.Position)
 		return
 	end
 	aura.target = nil
 	if now - aura.lastSwing < 0.4 then return end
 	local reach = State.gun and State.gun:FindFirstChild("Range") and State.gun.Range.Value + 1 or 8
-	local warping = flags["Backstab Warp"]
-	local target = warping and auraPick(flags["Warp Range"], 360, false, true)
+	local stab = flags["Backstab Hitbox"]
+	local target = stab and auraPick(flags["Stab Reach"], 360, false)
 		or auraPick(math.min(flags["Aura Range"], reach), flags["Aura Angle"], flags["Prefer Backstab"])
 	if not target then return end
 	aura.target, aura.lastSwing, aura.untilAt = target, now, now + 0.3
-	local settle = 0
-	local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-	if warping and hrp then
-		-- the server only learns where you stand a ping later, and decides backstabs from that, so the click
-		-- waits for it and the stance is held past the swing
-		local okPing, ping = pcall(function() return LocalPlayer:GetNetworkPing() end)
-		settle = math.clamp((okPing and ping or 0.05) * 2 + 0.05, 0.1, 0.3)
-		aura.untilAt = now + settle + 0.45
-		aura.warp = {char = target.player.Character, home = hrp.CFrame, untilAt = aura.untilAt}
-		aura.holdWarp(now)
-		camera.CFrame = CFrame.lookAt(hrp.Position + Vector3.new(0, 1.5, 0), target.part.Position)
+	if stab then
+		-- the game finds the stab target by what touches a zone around you, in front of the camera: the grown
+		-- hitbox is touched from further away, and the swing starts this same frame
+		startPull(target, now, flags["Stab Reach"])
+		pcall(holdPull)
+		camera.CFrame = CFrame.lookAt(camera.CFrame.Position, target.part.Position)
 	elseif flags["Silent Stab"] then
 		startPull(target, now)
 		pcall(holdPull)
 	else
 		camera.CFrame = CFrame.lookAt(camera.CFrame.Position, target.part.Position)
 	end
-	if aura.warp then
-		aura.pressAt = now + settle
-	else
-		aura.down, aura.releaseAt = true, now + 0.06
-		pcall(mouse1press)
-	end
+	aura.down, aura.releaseAt = true, now + 0.06
+	pcall(mouse1press)
 end
 RunService:BindToRenderStep("XHAura", Enum.RenderPriority.Camera.Value + 3, function() pcall(updateAura) end)
 
@@ -3444,7 +3422,6 @@ library:AddCleanup(function()
 	pcall(updateSpin, 0)
 	if aura.down then pcall(mouse1release) end
 	if pull then pull.untilAt = 0 pcall(holdPull) end
-	if aura.warp then pcall(aura.holdWarp, math.huge) end
 	Spread.calcspread = origSpread
 	pcall(destroyGhosts)
 	pcall(applyFov)
