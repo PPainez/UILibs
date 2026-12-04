@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.22.0
+-- xanhub | Arsenal | Release 1.23.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -183,12 +183,10 @@ do
 	aim:AddList({text = "Priority", values = {"Crosshair", "Distance", "Lowest Health"}, tip = "How a new target is picked inside the circle"})
 
 	local silent = left:AddSection("Silent Aim")
-	silent:AddToggle({text = "Silent Aim", tip = "Your shots fly at the target without your view moving. Replaces the normal aimbot and uses its FOV circle, Aim Part, Checks and Prediction"})
+	silent:AddToggle({text = "Silent Aim", tip = "Your shots fly at the target without your view moving. Replaces the normal aimbot and uses its FOV circle, Checks and Prediction. Only targets you can see"})
 	silent:AddList({text = "Silent Aim Part", values = {"Head", "UpperTorso", "Closest", "Mixed"}, tip = "Mixed rolls head or body per volley using Silent Head Chance"})
 	silent:AddSlider({text = "Silent Head Chance", min = 0, max = 100, value = 60, suffix = "%", tip = "Only used by Mixed"})
 	silent:AddList({text = "Silent Priority", values = {"Crosshair", "Distance", "Lowest Health"}, tip = "Who gets the shot when several are inside the circle"})
-	silent:AddToggle({text = "Backtrack", tip = "When nobody is in the circle now, shoots at where someone was a moment ago"})
-	silent:AddSlider({text = "Backtrack Time", min = 50, max = 400, value = 200, suffix = " ms"})
 	silent:AddSlider({text = "Silent Hit Chance", min = 1, max = 100, value = 85, suffix = "%", tip = "Share of shots that get redirected; the rest fly normally"})
 
 	local checks = left:AddSection("Checks")
@@ -211,6 +209,10 @@ do
 	fov:AddToggle({text = "Show FOV", state = true}):AddColor({text = "FOV Color", color = Color3.fromRGB(255, 255, 255)})
 	fov:AddToggle({text = "Target Line"})
 	fov:AddToggle({text = "Target Info", state = true, tip = "Name, health and distance of the current target under the circle"})
+
+	local btSec = right:AddSection("Backtrack")
+	btSec:AddToggle({text = "Backtrack", tip = "Your shots can hit where an enemy was a moment ago, not only where they are now"})
+	btSec:AddSlider({text = "Backtrack Time", min = 50, max = 400, value = 200, suffix = " ms"})
 
 	local trig = right:AddSection("Triggerbot")
 	trig:AddToggle({text = "Triggerbot", tip = "Fires when your crosshair is on an enemy"})
@@ -247,6 +249,11 @@ do
 	chamsSec:AddList({text = "Hidden Material", values = {"Flat", "Glow", "Outline", "Pulse", "Ghost"},
 		tip = "Roblox can only draw through walls as a fill and outline, so these are the styles that work there"})
 	chamsSec:AddToggle({text = "Chams Teammates"})
+
+	local btChams = vl:AddSection("Backtrack Chams")
+	btChams:AddToggle({text = "Backtrack Chams", tip = "A translucent copy of each enemy where Backtrack would hit them. Hidden behind walls"})
+		:AddColor({text = "Backtrack Color", color = Color3.fromRGB(110, 190, 255)})
+	btChams:AddSlider({text = "Backtrack Chams Transparency", min = 0.3, max = 0.95, value = 0.65, float = 0.05})
 
 	local hands = vl:AddSection("Hand Chams")
 	local handToggle = hands:AddToggle({text = "Hand Chams", tip = "Your own arms in first person"})
@@ -713,7 +720,7 @@ local function canTarget(player)
 		and (workspace.CurrentCamera.CFrame.Position - char.HumanoidRootPart.Position).Magnitude <= flags["Aim Max Distance"]
 end
 
-local function aimPoint(player, maxScreen, wantHead, partMode)
+local function aimPoint(player, maxScreen, wantHead, partMode, forceVisible)
 	local camera = workspace.CurrentCamera
 	local char = player.Character
 	if not canTarget(player) then return nil end
@@ -727,7 +734,7 @@ local function aimPoint(player, maxScreen, wantHead, partMode)
 			if part then
 				local screen, onScreen = project(camera, part.Position)
 				local score = (Vector2.new(screen.X, screen.Y) - mouse).Magnitude
-				if onScreen and score < bestScore and (not flags["Visible Check"] or lineOfSight(part, char)) then
+				if onScreen and score < bestScore and (not (flags["Visible Check"] or forceVisible) or lineOfSight(part, char)) then
 					best, bestScore = part, score
 					-- Head/body groups are one spot each; the first visible part is enough.
 					if names ~= primary or partMode ~= "Closest" then break end
@@ -2220,13 +2227,78 @@ local Spread = require(ReplicatedStorage.Modules.Spread)
 local origSpread = Spread.calcspread
 local silent = {at = 0, aim = nil}
 
--- Backtrack: a short position history per enemy. When a shot goes out, the target's body is put back
--- where it was for that one synchronous cast, then returned at the end of the frame.
+-- Backtrack: a short position history per enemy. When a shot goes out and nothing is under the crosshair
+-- now but an old position is, that body is put back there for the one synchronous cast and returned at
+-- the end of the frame. The chams are translucent copies of those old positions.
 local BT_PARTS = {"HeadHB", "UpperTorso", "LowerTorso", "HumanoidRootPart"}
-local history = {}
+local BT_AIM = {"HeadHB", "UpperTorso"}
+local GHOST_PARTS = {"HeadHB", "UpperTorso", "LowerTorso"}
+local history, ghosts, ghostFolder = {}, {}, nil
+local btMoved = false
+
+local function destroyGhosts()
+	if ghostFolder then pcall(function() ghostFolder:Destroy() end) end
+	ghostFolder, ghosts = nil, {}
+end
+
+local function updateGhosts(now)
+	if not flags["Backtrack Chams"] then
+		if ghostFolder then destroyGhosts() end
+		return
+	end
+	local camera = workspace.CurrentCamera
+	if not (ghostFolder and ghostFolder.Parent) then
+		ghostFolder = Instance.new("Folder")
+		ghostFolder.Name = "XHBacktrack"
+		ghostFolder.Parent = camera
+		ghosts = {}
+	end
+	local window = (flags["Backtrack Time"] or 0) / 1000
+	for player, set in pairs(ghosts) do
+		if not history[player] or player.Parent == nil then
+			for _, part in pairs(set) do part:Destroy() end
+			ghosts[player] = nil
+		end
+	end
+	for player, list in pairs(history) do
+		local char = player.Character
+		local sample
+		for _, candidate in ipairs(list) do
+			if now - candidate.t <= window then sample = candidate break end
+		end
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local show = sample and sample.HumanoidRootPart and root
+			and (sample.HumanoidRootPart.Position - root.Position).Magnitude > 1.5
+		local set = ghosts[player]
+		if show and not set then
+			set = {}
+			ghosts[player] = set
+			for _, name in ipairs(GHOST_PARTS) do
+				local ghost = Instance.new("Part")
+				ghost.Anchored, ghost.CanCollide, ghost.CanQuery, ghost.CanTouch = true, false, false, false
+				ghost.CastShadow, ghost.Material = false, Enum.Material.Neon
+				ghost.Parent = ghostFolder
+				set[name] = ghost
+			end
+		end
+		if set then
+			for name, ghost in pairs(set) do
+				local real = char and char:FindFirstChild(name)
+				local cf = show and real and sample[name]
+				ghost.Transparency = cf and flags["Backtrack Chams Transparency"] or 1
+				if cf then
+					ghost.CFrame, ghost.Size = cf, real.Size
+					ghost.Color = flags["Backtrack Color"]
+				end
+			end
+		end
+	end
+end
+
 connect(RunService.Heartbeat, function()
-	if not (flags["Backtrack"] and flags["Silent Aim"]) then
+	if not (flags["Backtrack"] or flags["Backtrack Chams"]) then
 		if next(history) then history = {} end
+		if ghostFolder then destroyGhosts() end
 		return
 	end
 	pcall(function()
@@ -2236,7 +2308,7 @@ connect(RunService.Heartbeat, function()
 		end
 		for _, player in ipairs(Players:GetPlayers()) do
 			local char = player.Character
-			if player == LocalPlayer or not char or not isAlive(player) then
+			if player == LocalPlayer or not char or not isAlive(player) or not isEnemy(player) then
 				history[player] = nil
 			else
 				local list = history[player]
@@ -2250,85 +2322,98 @@ connect(RunService.Heartbeat, function()
 				while list[1] and now - list[1].t > 0.45 do table.remove(list, 1) end
 			end
 		end
+		updateGhosts(now)
 	end)
 end)
 
-local function backtrackPick(radius, mode, wantHead)
-	local window, now = (flags["Backtrack Time"] or 0) / 1000, os.clock()
-	local camera = workspace.CurrentCamera
-	local mouse = UserInputService:GetMouseLocation()
-	local name = (mode == "Head" or (mode == "Mixed" and wantHead)) and "HeadHB" or "UpperTorso"
-	local best, bestScore
+local function applyBacktrack(player, sample)
+	local char = player.Character
+	if not char then return end
+	local saved = {}
+	for name, cf in pairs(sample) do
+		local part = name ~= "t" and char:FindFirstChild(name)
+		if part then saved[part] = part.CFrame part.CFrame = cf end
+	end
+	btMoved = true
+	task.defer(function()
+		for part, cf in pairs(saved) do
+			if part.Parent then part.CFrame = cf end
+		end
+		btMoved = false
+	end)
+end
+
+-- Called with the rotation the bullet is about to use. If no enemy is under that line now, the old
+-- position that is closest to it gets its body moved there so the game's own cast hits it.
+local function backtrackShot(rot)
+	if btMoved or not flags["Backtrack"] then return end
+	local cf = workspace.CurrentCamera.CFrame
+	local origin = cf.Position
+	local dir = (CFrame.new(origin, origin + cf.LookVector * 999) * rot).LookVector
+	local function miss(pos, size)
+		local d = pos - origin
+		local along = d:Dot(dir)
+		if along <= 0 then return math.huge end
+		return (d - dir * along).Magnitude / size
+	end
+	local now, window = os.clock(), (flags["Backtrack Time"] or 0) / 1000
+	local bestPlayer, bestSample, bestMiss = nil, nil, 1
 	for player, list in pairs(history) do
-		if player.Parent and canTarget(player) then
+		local char = player.Character
+		if player.Parent and char and canTarget(player) then
+			for _, name in ipairs(BT_AIM) do
+				local part = char:FindFirstChild(name)
+				if part and miss(part.Position, math.max(part.Size.X, part.Size.Y, part.Size.Z) / 2) < 1 then return end
+			end
 			for i = #list, 1, -1 do
 				local sample = list[i]
 				if now - sample.t > window then break end
-				local cf = sample[name]
-				if cf then
-					local v, on = project(camera, cf.Position)
-					local score = (Vector2.new(v.X, v.Y) - mouse).Magnitude
-					if on and score < radius and (not bestScore or score < bestScore) then
-						best, bestScore = {player = player, sample = sample, pos = cf.Position}, score
+				for _, name in ipairs(BT_AIM) do
+					local part, old = char:FindFirstChild(name), sample[name]
+					if part and old then
+						local m = miss(old.Position, math.max(part.Size.X, part.Size.Y, part.Size.Z) / 2)
+						if m < bestMiss then bestPlayer, bestSample, bestMiss = player, sample, m end
 					end
 				end
 			end
 		end
 	end
-	return best
-end
-
-local function applyBacktrack(bt)
-	local char = bt.player.Character
-	if not char then return end
-	local saved = {}
-	for name, cf in pairs(bt.sample) do
-		local part = name ~= "t" and char:FindFirstChild(name)
-		if part then saved[part] = part.CFrame part.CFrame = cf end
-	end
-	task.defer(function()
-		for part, cf in pairs(saved) do
-			if part.Parent then part.CFrame = cf end
-		end
-	end)
+	if bestPlayer then applyBacktrack(bestPlayer, bestSample) end
 end
 
 local function silentAim()
 	if os.clock() - silent.at < 0.03 then return silent.aim end -- one pick per volley
-	silent.at, silent.aim, silent.bt = os.clock(), nil, nil
+	silent.at, silent.aim = os.clock(), nil
 	if math.random(100) > flags["Silent Hit Chance"] then return nil end
 	local wantHead = math.random(100) <= flags["Silent Head Chance"]
 	local best, bestScore
 	for _, player in ipairs(Players:GetPlayers()) do
-		local t, score = aimPoint(player, fovRadius(), wantHead, flags["Silent Aim Part"])
+		local t, score = aimPoint(player, fovRadius(), wantHead, flags["Silent Aim Part"], true)
 		if t then
 			score = priorityScore(t, score, flags["Silent Priority"])
 			if not bestScore or score < bestScore then best, bestScore = t, score end
 		end
 	end
-	if best then
-		silent.aim = best.part.Position + best.root.AssemblyLinearVelocity * flags["Prediction"]
-	elseif flags["Backtrack"] then
-		local bt = backtrackPick(fovRadius(), flags["Silent Aim Part"], wantHead)
-		if bt then
-			silent.aim, silent.bt = bt.pos, bt
-			applyBacktrack(bt)
-		end
-	end
+	if best then silent.aim = best.part.Position + best.root.AssemblyLinearVelocity * flags["Prediction"] end
 	return silent.aim
 end
 Spread.calcspread = function(...)
 	local base = origSpread(...)
 	local char = select(5, ...)
-	if unloaded or not flags["Silent Aim"] or char ~= LocalPlayer.Character or not isAlive(LocalPlayer) then return base end
-	local ok, rot = pcall(function()
-		local aim = silentAim()
-		if not aim then return nil end
-		local cf = workspace.CurrentCamera.CFrame
-		local look = CFrame.new(cf.Position, cf.Position + cf.LookVector * 999)
-		return look:ToObjectSpace(CFrame.new(cf.Position, aim))
-	end)
-	return ok and rot or base
+	if unloaded or char ~= LocalPlayer.Character or not isAlive(LocalPlayer) then return base end
+	local rot = base
+	if flags["Silent Aim"] then
+		local ok, aimed = pcall(function()
+			local aim = silentAim()
+			if not aim then return nil end
+			local cf = workspace.CurrentCamera.CFrame
+			local look = CFrame.new(cf.Position, cf.Position + cf.LookVector * 999)
+			return look:ToObjectSpace(CFrame.new(cf.Position, aim))
+		end)
+		rot = ok and aimed or base
+	end
+	pcall(backtrackShot, rot)
+	return rot
 end
 
 local killHooks = {}
@@ -2782,6 +2867,7 @@ library:AddCleanup(function()
 	RunService:UnbindFromRenderStep("XHAsAim")
 	RunService:UnbindFromRenderStep("XHAsDraw")
 	Spread.calcspread = origSpread
+	pcall(destroyGhosts)
 	pcall(applyFov)
 	pcall(releaseTrigger)
 	pcall(updateWorld)
