@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.18.1
+-- xanhub | Arsenal | Release 1.19.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -249,6 +249,10 @@ do
 	local previewSec = vr:AddSection("Preview")
 	-- replaced by the live preview after Init
 	espUi.slot = previewSec:AddLabel(" ")
+
+	local camSec = vr:AddSection("Camera")
+	camSec:AddToggle({text = "Custom FOV", tip = "Widens or narrows your view. Scopes still zoom in from it"})
+	camSec:AddSlider({text = "Field Of View", min = 40, max = 120, value = 90, suffix = " deg"})
 
 	local text = vr:AddSection("Text")
 	text:AddToggle({text = "Names", flag = "ESP Names", state = true})
@@ -2565,6 +2569,20 @@ RunService:BindToRenderStep("XHAsDraw", Enum.RenderPriority.Last.Value + 2, func
 	pcall(placeDrawings)
 end)
 
+-- The game sets FieldOfView back to 70 every frame, so this runs right after the camera. It scales
+-- whatever the game wrote (scoping included) by slider/70, and tells its own write from the game's.
+local fov = {wrote = nil, base = nil}
+RunService:BindToRenderStep("XHFov", Enum.RenderPriority.Camera.Value + 2, function()
+	local cam = workspace.CurrentCamera
+	if unloaded or not flags["Custom FOV"] then
+		fov.wrote, fov.base = nil, nil
+		return
+	end
+	if fov.wrote == nil or cam.FieldOfView ~= fov.wrote then fov.base = cam.FieldOfView end
+	fov.wrote = math.clamp(fov.base * (flags["Field Of View"] or 90) / 70, 1, 120)
+	cam.FieldOfView = fov.wrote
+end)
+
 local espAcc, slowAcc = 0, 0
 connect(RunService.RenderStepped, function(dt)
 	espAcc += dt
@@ -2594,6 +2612,7 @@ library:AddCleanup(function()
 	for _, c in ipairs(connections) do c:Disconnect() end
 	RunService:UnbindFromRenderStep("XHAsAim")
 	RunService:UnbindFromRenderStep("XHAsDraw")
+	RunService:UnbindFromRenderStep("XHFov")
 	pcall(releaseTrigger)
 	pcall(updateWorld)
 	pcall(updateVibes, 0)
