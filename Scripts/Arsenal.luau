@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.29.0
+-- xanhub | Arsenal | Release 1.29.1
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -228,7 +228,7 @@ do
 	auraSec:AddSlider({text = "Aura Angle", min = 180, max = 360, value = 360, suffix = " deg", tip = "180 only swings at what is in front of you; 360 swings at anyone around you"})
 	auraSec:AddToggle({text = "Silent Stab", tip = "Doesn't turn your view. For the swing, the target's body is placed right in front of your knife with their back to you, on your screen only"})
 	auraSec:AddToggle({text = "Backstab Warp", tip = "Moves you right behind the enemy for the swing so the knife lands as a backstab. Takes over from Silent Stab. The server sees you move, so keep the range short"})
-	auraSec:AddSlider({text = "Warp Range", min = 5, max = 40, value = 20, suffix = " studs", tip = "How far away an enemy can be and still get warped to"})
+	auraSec:AddSlider({text = "Warp Range", min = 3, max = 25, value = 6, suffix = " studs", tip = "Only warps once you are this close AND behind the enemy, so it never pulls you across the map"})
 	auraSec:AddToggle({text = "Return After Stab", state = true, tip = "Puts you back where you were once the swing is done"})
 	auraSec:AddToggle({text = "Prefer Backstab", state = true, tip = "Picks enemies whose back is turned to you first"})
 
@@ -3225,7 +3225,7 @@ end)
 end -- the movement locals stay in this block: the file is near Luau's 200-local limit
 
 local aura = {down = false, releaseAt = 0, lastSwing = 0, untilAt = 0, target = nil}
-local function auraPick(range, angle, preferBack)
+local function auraPick(range, angle, preferBack, backOnly)
 	local camera = workspace.CurrentCamera
 	local cf = camera.CFrame
 	local best, bestScore
@@ -3239,6 +3239,7 @@ local function auraPick(range, angle, preferBack)
 				and lineOfSight(part, char) then
 				-- we are behind them when their facing points away from us
 				local behind = root.CFrame.LookVector:Dot(-offset.Unit) < 0
+				if backOnly and not behind then continue end
 				local score = dist - ((preferBack and behind) and 100 or 0)
 				if not bestScore or score < bestScore then best, bestScore = {player = player, part = part}, score end
 			end
@@ -3337,7 +3338,7 @@ local function updateAura()
 	if now - aura.lastSwing < 0.4 then return end
 	local reach = State.gun and State.gun:FindFirstChild("Range") and State.gun.Range.Value + 1 or 8
 	local warping = flags["Backstab Warp"]
-	local target = warping and auraPick(flags["Warp Range"], 360, false)
+	local target = warping and auraPick(flags["Warp Range"], 360, false, true)
 		or auraPick(math.min(flags["Aura Range"], reach), flags["Aura Angle"], flags["Prefer Backstab"])
 	if not target then return end
 	aura.target, aura.lastSwing, aura.untilAt = target, now, now + 0.3
