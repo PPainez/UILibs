@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.21.2
+-- xanhub | Arsenal | Release 1.22.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -187,6 +187,8 @@ do
 	silent:AddList({text = "Silent Aim Part", values = {"Head", "UpperTorso", "Closest", "Mixed"}, tip = "Mixed rolls head or body per volley using Silent Head Chance"})
 	silent:AddSlider({text = "Silent Head Chance", min = 0, max = 100, value = 60, suffix = "%", tip = "Only used by Mixed"})
 	silent:AddList({text = "Silent Priority", values = {"Crosshair", "Distance", "Lowest Health"}, tip = "Who gets the shot when several are inside the circle"})
+	silent:AddToggle({text = "Backtrack", tip = "When nobody is in the circle now, shoots at where someone was a moment ago"})
+	silent:AddSlider({text = "Backtrack Time", min = 50, max = 400, value = 200, suffix = " ms"})
 	silent:AddSlider({text = "Silent Hit Chance", min = 1, max = 100, value = 85, suffix = "%", tip = "Share of shots that get redirected; the rest fly normally"})
 
 	local checks = left:AddSection("Checks")
@@ -704,14 +706,17 @@ local function partsFor(mode, wantHead)
 end
 
 -- Best part of one player and its screen distance from the crosshair, or nil.
+local function canTarget(player)
+	local char = player.Character
+	return player ~= LocalPlayer and isAlive(player) and isEnemy(player)
+		and not (flags["Ignore Spawn Shield"] and char:FindFirstChildOfClass("ForceField"))
+		and (workspace.CurrentCamera.CFrame.Position - char.HumanoidRootPart.Position).Magnitude <= flags["Aim Max Distance"]
+end
+
 local function aimPoint(player, maxScreen, wantHead, partMode)
 	local camera = workspace.CurrentCamera
 	local char = player.Character
-	if player == LocalPlayer or not isAlive(player) or not isEnemy(player)
-		or (flags["Ignore Spawn Shield"] and char:FindFirstChildOfClass("ForceField"))
-		or (camera.CFrame.Position - char.HumanoidRootPart.Position).Magnitude > flags["Aim Max Distance"] then
-		return nil
-	end
+	if not canTarget(player) then return nil end
 	local mouse = UserInputService:GetMouseLocation()
 	partMode = partMode or flags["Aim Part"]
 	local primary, fallback = partsFor(partMode, wantHead)
@@ -2214,9 +2219,83 @@ pcall(buildPicGrid, {
 local Spread = require(ReplicatedStorage.Modules.Spread)
 local origSpread = Spread.calcspread
 local silent = {at = 0, aim = nil}
+
+-- Backtrack: a short position history per enemy. When a shot goes out, the target's body is put back
+-- where it was for that one synchronous cast, then returned at the end of the frame.
+local BT_PARTS = {"HeadHB", "UpperTorso", "LowerTorso", "HumanoidRootPart"}
+local history = {}
+connect(RunService.Heartbeat, function()
+	if not (flags["Backtrack"] and flags["Silent Aim"]) then
+		if next(history) then history = {} end
+		return
+	end
+	pcall(function()
+		local now = os.clock()
+		for player in pairs(history) do
+			if player.Parent == nil then history[player] = nil end
+		end
+		for _, player in ipairs(Players:GetPlayers()) do
+			local char = player.Character
+			if player == LocalPlayer or not char or not isAlive(player) then
+				history[player] = nil
+			else
+				local list = history[player]
+				if not list then list = {} history[player] = list end
+				local sample = {t = now}
+				for _, name in ipairs(BT_PARTS) do
+					local part = char:FindFirstChild(name)
+					if part then sample[name] = part.CFrame end
+				end
+				table.insert(list, sample)
+				while list[1] and now - list[1].t > 0.45 do table.remove(list, 1) end
+			end
+		end
+	end)
+end)
+
+local function backtrackPick(radius, mode, wantHead)
+	local window, now = (flags["Backtrack Time"] or 0) / 1000, os.clock()
+	local camera = workspace.CurrentCamera
+	local mouse = UserInputService:GetMouseLocation()
+	local name = (mode == "Head" or (mode == "Mixed" and wantHead)) and "HeadHB" or "UpperTorso"
+	local best, bestScore
+	for player, list in pairs(history) do
+		if player.Parent and canTarget(player) then
+			for i = #list, 1, -1 do
+				local sample = list[i]
+				if now - sample.t > window then break end
+				local cf = sample[name]
+				if cf then
+					local v, on = project(camera, cf.Position)
+					local score = (Vector2.new(v.X, v.Y) - mouse).Magnitude
+					if on and score < radius and (not bestScore or score < bestScore) then
+						best, bestScore = {player = player, sample = sample, pos = cf.Position}, score
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+
+local function applyBacktrack(bt)
+	local char = bt.player.Character
+	if not char then return end
+	local saved = {}
+	for name, cf in pairs(bt.sample) do
+		local part = name ~= "t" and char:FindFirstChild(name)
+		if part then saved[part] = part.CFrame part.CFrame = cf end
+	end
+	task.defer(function()
+		for part, cf in pairs(saved) do
+			if part.Parent then part.CFrame = cf end
+		end
+	end)
+end
+
 local function silentAim()
 	if os.clock() - silent.at < 0.03 then return silent.aim end -- one pick per volley
-	silent.at, silent.aim = os.clock(), nil
+	silent.at, silent.aim, silent.bt = os.clock(), nil, nil
 	if math.random(100) > flags["Silent Hit Chance"] then return nil end
 	local wantHead = math.random(100) <= flags["Silent Head Chance"]
 	local best, bestScore
@@ -2227,7 +2306,15 @@ local function silentAim()
 			if not bestScore or score < bestScore then best, bestScore = t, score end
 		end
 	end
-	if best then silent.aim = best.part.Position + best.root.AssemblyLinearVelocity * flags["Prediction"] end
+	if best then
+		silent.aim = best.part.Position + best.root.AssemblyLinearVelocity * flags["Prediction"]
+	elseif flags["Backtrack"] then
+		local bt = backtrackPick(fovRadius(), flags["Silent Aim Part"], wantHead)
+		if bt then
+			silent.aim, silent.bt = bt.pos, bt
+			applyBacktrack(bt)
+		end
+	end
 	return silent.aim
 end
 Spread.calcspread = function(...)
