@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.27.1
+-- xanhub | Arsenal | Release 1.28.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -257,6 +257,17 @@ do
 	af:AddSlider({text = "Autoshoot Range", min = 20, max = 2000, value = 500, suffix = " studs"})
 	af:AddSlider({text = "Autoshoot Delay", min = 0, max = 300, value = 40, suffix = " ms", tip = "Wait after an enemy shows up before the first shot"})
 	af:AddToggle({text = "Rage Visible Check", state = true, tip = "Only enemies with a clear line to them"})
+
+	local movement = library:AddTab("Movement")
+	local ml, mr = movement:AddColumn(), movement:AddColumn()
+	local mg = ml:AddSection("Ground")
+	mg:AddToggle({text = "Bunny Hop", tip = "Hold Space to keep jumping the moment you land"})
+	mg:AddToggle({text = "Speed Boost", tip = "Multiplies the game's own walk speed, never past the game's own top speed"})
+	mg:AddSlider({text = "Speed Multiplier", min = 1, max = 2, value = 1.2, float = 0.05, suffix = "x"})
+	mg:AddToggle({text = "Jump Boost", tip = "Raises jump height; the game's own value is the floor"})
+	mg:AddSlider({text = "Jump Boost Height", min = 3, max = 15, value = 5, float = 0.5, suffix = " studs"})
+	local ma = mr:AddSection("Air")
+	ma:AddToggle({text = "Infinite Jump", tip = "Space jumps again in the air. Very visible to others and the server"})
 
 	local visuals = library:AddTab("Visuals")
 	local vl, vr = visuals:AddColumn(), visuals:AddColumn()
@@ -3151,6 +3162,53 @@ connect(RunService.Stepped, function()
 	end)
 end)
 
+-- Movement. Everything here acts on the local character the way the player would: jump input, walk speed
+-- and velocity. Speed is rebased whenever the game rewrites WalkSpeed (it does so every frame) so it never
+-- compounds, and is capped at the game's own top speed (44.8).
+do
+local move = {setSpeed = nil, jumpHeld = false}
+local function keyboardFree()
+	return not library.open and UserInputService:GetFocusedTextBox() == nil
+end
+
+local function updateMove(dt, off)
+	local char = LocalPlayer.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	local alive = not off and not unloaded and hum and hrp and isAlive(LocalPlayer)
+		and not (okState and (State.taunting or State.died))
+
+	-- speed
+	if alive and flags["Speed Boost"] then
+		local base = hum.WalkSpeed
+		if move.setSpeed and math.abs(base - move.setSpeed) < 1e-3 then base = move.base end
+		move.base = base
+		move.setSpeed = math.min(base * flags["Speed Multiplier"], math.max(base, 44.8))
+		hum.WalkSpeed = move.setSpeed
+	elseif move.setSpeed then
+		if hum and move.base and math.abs(hum.WalkSpeed - move.setSpeed) < 1e-3 then hum.WalkSpeed = move.base end
+		move.setSpeed = nil
+	end
+
+	-- bunny hop / infinite jump: ordinary jump requests
+	local spaceDown = alive and keyboardFree() and UserInputService:IsKeyDown(Enum.KeyCode.Space)
+	if spaceDown and flags["Bunny Hop"] and hum.FloorMaterial ~= Enum.Material.Air then
+		hum:ChangeState(Enum.HumanoidStateType.Jumping)
+	end
+	if spaceDown and flags["Infinite Jump"] and not move.jumpHeld and hum.FloorMaterial == Enum.Material.Air then
+		hum:ChangeState(Enum.HumanoidStateType.Jumping)
+	end
+	move.jumpHeld = spaceDown or false
+
+	if alive and flags["Jump Boost"] and hum.JumpHeight < flags["Jump Boost Height"] and hum.JumpHeight > 0 then
+		hum.JumpHeight = flags["Jump Boost Height"]
+	end
+
+end
+connect(RunService.Stepped, function(_, dt) pcall(updateMove, dt) end)
+state.updateMove = updateMove
+end -- the movement locals stay in this block: the file is near Luau's 200-local limit
+
 local aura = {down = false, releaseAt = 0, lastSwing = 0, untilAt = 0, target = nil}
 local function auraPick(range, angle, preferBack)
 	local camera = workspace.CurrentCamera
@@ -3282,6 +3340,7 @@ library:AddCleanup(function()
 	RunService:UnbindFromRenderStep("XHThird")
 	RunService:UnbindFromRenderStep("XHThirdArms")
 	pcall(updateThirdPerson, 0)
+	pcall(state.updateMove, 0, true)
 	if rageFire.down then pcall(mouse1release) end
 	pcall(updateSpin, 0)
 	if aura.down then pcall(mouse1release) end
