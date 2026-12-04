@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.24.0
+-- xanhub | Arsenal | Release 1.25.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -218,6 +218,7 @@ do
 	auraSec:AddToggle({text = "Knife Aura", tip = "With a knife out, swings at enemies in reach and turns your view to them for the swing"})
 	auraSec:AddSlider({text = "Aura Range", min = 4, max = 25, value = 10, suffix = " studs", tip = "Never longer than your knife's own reach"})
 	auraSec:AddSlider({text = "Aura Angle", min = 180, max = 360, value = 360, suffix = " deg", tip = "180 only swings at what is in front of you; 360 swings at anyone around you"})
+	auraSec:AddToggle({text = "Silent Stab", tip = "Doesn't turn your view. For the swing, the target's body is placed right in front of your knife with their back to you, on your screen only"})
 	auraSec:AddToggle({text = "Prefer Backstab", state = true, tip = "Picks enemies whose back is turned to you first"})
 
 	local trig = right:AddSection("Triggerbot")
@@ -2898,8 +2899,47 @@ local function auraPick(range, angle, preferBack)
 	return best
 end
 
+-- Silent stab: the game casts the knife straight out of the camera and ignores any spread, so instead of
+-- turning the view the target's body is held in front of the knife, back to us, for the swing, then handed
+-- back. Held on every step so the game's own cast sees it whichever step it runs in.
+local pull
+local function holdPull()
+	if not pull then return end
+	if os.clock() >= pull.untilAt or not pull.char.Parent then
+		for part, cf in pairs(pull.saved) do
+			if part.Parent then part.CFrame = cf end
+		end
+		pull = nil
+		return
+	end
+	local cf = workspace.CurrentCamera.CFrame
+	local flat = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
+	flat = flat.Magnitude > 1e-3 and flat.Unit or Vector3.new(0, 0, -1)
+	local at = cf.Position + flat * 2.5 + Vector3.new(0, -1.2, 0)
+	local root = CFrame.lookAt(at, at + flat)
+	for part, rel in pairs(pull.rel) do
+		if part.Parent then part.CFrame = root * rel end
+	end
+end
+local function startPull(target, now)
+	local char = target.player.Character
+	local rootPart = char and char:FindFirstChild("HumanoidRootPart")
+	if not rootPart then return end
+	local old = rootPart.CFrame
+	pull = {char = char, untilAt = now + 0.35, saved = {}, rel = {}}
+	for _, part in ipairs(char:GetChildren()) do
+		if part:IsA("BasePart") then
+			pull.saved[part] = part.CFrame
+			pull.rel[part] = old:ToObjectSpace(part.CFrame)
+		end
+	end
+end
+connect(RunService.Stepped, function() pcall(holdPull) end)
+connect(RunService.Heartbeat, function() pcall(holdPull) end)
+
 local function updateAura()
 	local now = os.clock()
+	pcall(holdPull)
 	if aura.down and now >= aura.releaseAt then
 		aura.down = false
 		pcall(mouse1release)
@@ -2912,6 +2952,7 @@ local function updateAura()
 	end
 	local camera = workspace.CurrentCamera
 	if now < aura.untilAt and aura.target and aura.target.part.Parent then
+		if flags["Silent Stab"] then return end
 		camera.CFrame = CFrame.lookAt(camera.CFrame.Position, aura.target.part.Position)
 		return
 	end
@@ -2921,7 +2962,12 @@ local function updateAura()
 	local target = auraPick(math.min(flags["Aura Range"], reach), flags["Aura Angle"], flags["Prefer Backstab"])
 	if not target then return end
 	aura.target, aura.lastSwing, aura.untilAt = target, now, now + 0.3
-	camera.CFrame = CFrame.lookAt(camera.CFrame.Position, target.part.Position)
+	if flags["Silent Stab"] then
+		startPull(target, now)
+		pcall(holdPull)
+	else
+		camera.CFrame = CFrame.lookAt(camera.CFrame.Position, target.part.Position)
+	end
 	aura.down, aura.releaseAt = true, now + 0.06
 	pcall(mouse1press)
 end
@@ -2958,6 +3004,7 @@ library:AddCleanup(function()
 	RunService:UnbindFromRenderStep("XHAsDraw")
 	RunService:UnbindFromRenderStep("XHAura")
 	if aura.down then pcall(mouse1release) end
+	if pull then pull.untilAt = 0 pcall(holdPull) end
 	Spread.calcspread = origSpread
 	pcall(destroyGhosts)
 	pcall(applyFov)
