@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.31.1
+-- xanhub | Arsenal | Release 1.31.2
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -3351,6 +3351,7 @@ local function updateAura()
 		aura.target = nil
 		return
 	end
+	local dbg = getgenv().xh_auralog
 	local camera = workspace.CurrentCamera
 	if now < aura.untilAt and aura.target and aura.target.part.Parent then
 		return
@@ -3361,20 +3362,26 @@ local function updateAura()
 	local stab = flags["Backstab Hitbox"]
 	local target = stab and auraPick(flags["Stab Reach"], 360, false)
 		or auraPick(math.min(flags["Aura Range"], reach), flags["Aura Angle"], flags["Prefer Backstab"])
-	if not target then return end
+	if not target then
+		if dbg and now - (aura.lastDbg or 0) > 1 then aura.lastDbg = now dbg("no target; stab=" .. tostring(stab) .. " reach=" .. reach) end
+		return
+	end
 	aura.target, aura.lastSwing, aura.untilAt = target, now, now + 0.3
 	-- Silent: the view never turns. The game aims the knife at whatever touches the zone in front of the
 	-- camera, so a target in front only needs its hitbox grown (and its back turned to us for the stab); one
 	-- behind us has its body held in front of the knife for the swing instead.
 	local cf = camera.CFrame
 	local front = cf.LookVector:Dot((target.part.Position - cf.Position).Unit) > 0.1
-	if front and stab then
-		startPull(target, now, flags["Stab Reach"])
+	if front then
+		-- the touch zone is a narrow box straight ahead of the camera, so an enemy beside the crosshair is
+		-- only touched once their hitbox is grown
+		startPull(target, now, stab and flags["Stab Reach"] or math.max(flags["Aura Range"], 8))
 		pcall(holdPull)
 	elseif not front then
 		startPull(target, now)
 		pcall(holdPull)
 	end
+	if dbg then dbg("swing " .. target.player.Name .. " front=" .. tostring(front) .. " stab=" .. tostring(stab) .. " dist=" .. (target.part.Position - cf.Position).Magnitude) end
 	aura.down, aura.releaseAt = true, now + 0.06
 	pcall(mouse1press)
 end
