@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.32.0
+-- xanhub | Arsenal | Release 1.32.1
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -3066,6 +3066,7 @@ RunService:BindToRenderStep("XHRage", Enum.RenderPriority.Camera.Value + 3, func
 -- places the camera, this pushes it back and to the side of the head, over the shoulder, with a ray so walls
 -- don't clip, and shows the body the game hides. Bullets still leave from the camera, as in the game's own
 -- third-person spots.
+do
 local tp = {dist = 0, side = 0, saved = {}}
 local TP_SKIP = {HumanoidRootPart = true, Hitbox = true, HeadHB = true, ["Particle Area"] = true}
 local tpParams = RaycastParams.new()
@@ -3177,6 +3178,8 @@ connect(RunService.Stepped, function()
 		hrp.CFrame = CFrame.new(hrp.Position) * CFrame.Angles(0, math.atan2(-look.X, -look.Z), 0)
 	end)
 end)
+state.updateThird = updateThirdPerson
+end
 
 -- Movement. Everything here acts on the local character the way the player would: jump input, walk speed
 -- and velocity. Speed is rebased whenever the game rewrites WalkSpeed (it does so every frame) so it never
@@ -3477,7 +3480,7 @@ library:AddCleanup(function()
 	RunService:UnbindFromRenderStep("XHRage")
 	RunService:UnbindFromRenderStep("XHThird")
 	RunService:UnbindFromRenderStep("XHThirdArms")
-	pcall(updateThirdPerson, 0)
+	pcall(state.updateThird, 0)
 	pcall(state.updateMove, 0, true)
 	pcall(state.dropsOff)
 	if rageFire.down then pcall(mouse1release) end
