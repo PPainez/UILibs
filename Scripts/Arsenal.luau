@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.28.1
+-- xanhub | Arsenal | Release 1.29.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -227,6 +227,9 @@ do
 	auraSec:AddSlider({text = "Aura Range", min = 4, max = 25, value = 10, suffix = " studs", tip = "Never longer than your knife's own reach"})
 	auraSec:AddSlider({text = "Aura Angle", min = 180, max = 360, value = 360, suffix = " deg", tip = "180 only swings at what is in front of you; 360 swings at anyone around you"})
 	auraSec:AddToggle({text = "Silent Stab", tip = "Doesn't turn your view. For the swing, the target's body is placed right in front of your knife with their back to you, on your screen only"})
+	auraSec:AddToggle({text = "Backstab Warp", tip = "Moves you right behind the enemy for the swing so the knife lands as a backstab. Takes over from Silent Stab. The server sees you move, so keep the range short"})
+	auraSec:AddSlider({text = "Warp Range", min = 5, max = 40, value = 20, suffix = " studs", tip = "How far away an enemy can be and still get warped to"})
+	auraSec:AddToggle({text = "Return After Stab", state = true, tip = "Puts you back where you were once the swing is done"})
 	auraSec:AddToggle({text = "Prefer Backstab", state = true, tip = "Picks enemies whose back is turned to you first"})
 
 	local trig = right:AddSection("Triggerbot")
@@ -3282,9 +3285,36 @@ end
 connect(RunService.Stepped, function() pcall(holdPull) end)
 connect(RunService.Heartbeat, function() pcall(holdPull) end)
 
+-- Backstab warp: for the length of a swing the root part is placed 2.2 studs behind the target, facing the
+-- way they face, and re-placed every step so it follows them; then it goes back where it started.
+-- (Kept on the aura table: the file is at Luau's 200-local limit.)
+function aura.holdWarp(now)
+	local w = aura.warp
+	if not w then return end
+	local char = LocalPlayer.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	local troot = w.char.Parent and w.char:FindFirstChild("HumanoidRootPart")
+	if not hrp or not troot or now >= w.untilAt or not isAlive(LocalPlayer) then
+		if hrp and flags["Return After Stab"] then
+			hrp.CFrame = w.home
+			hrp.AssemblyLinearVelocity = Vector3.zero
+		end
+		aura.warp = nil
+		return
+	end
+	local look = Vector3.new(troot.CFrame.LookVector.X, 0, troot.CFrame.LookVector.Z)
+	look = look.Magnitude > 1e-3 and look.Unit or Vector3.new(0, 0, -1)
+	local at = troot.Position - look * 2.2
+	hrp.CFrame = CFrame.lookAt(at, at + look)
+	hrp.AssemblyLinearVelocity = Vector3.zero
+end
+connect(RunService.Stepped, function() pcall(aura.holdWarp, os.clock()) end)
+connect(RunService.Heartbeat, function() pcall(aura.holdWarp, os.clock()) end)
+
 local function updateAura()
 	local now = os.clock()
 	pcall(holdPull)
+	pcall(aura.holdWarp, now)
 	if aura.down and now >= aura.releaseAt then
 		aura.down = false
 		pcall(mouse1release)
@@ -3297,17 +3327,26 @@ local function updateAura()
 	end
 	local camera = workspace.CurrentCamera
 	if now < aura.untilAt and aura.target and aura.target.part.Parent then
-		if flags["Silent Stab"] then return end
-		camera.CFrame = CFrame.lookAt(camera.CFrame.Position, aura.target.part.Position)
+		if flags["Silent Stab"] and not aura.warp then return end
+		local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+		local from = aura.warp and hrp and hrp.Position + Vector3.new(0, 1.5, 0) or camera.CFrame.Position
+		camera.CFrame = CFrame.lookAt(from, aura.target.part.Position)
 		return
 	end
 	aura.target = nil
 	if now - aura.lastSwing < 0.4 then return end
 	local reach = State.gun and State.gun:FindFirstChild("Range") and State.gun.Range.Value + 1 or 8
-	local target = auraPick(math.min(flags["Aura Range"], reach), flags["Aura Angle"], flags["Prefer Backstab"])
+	local warping = flags["Backstab Warp"]
+	local target = warping and auraPick(flags["Warp Range"], 360, false)
+		or auraPick(math.min(flags["Aura Range"], reach), flags["Aura Angle"], flags["Prefer Backstab"])
 	if not target then return end
 	aura.target, aura.lastSwing, aura.untilAt = target, now, now + 0.3
-	if flags["Silent Stab"] then
+	local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+	if warping and hrp then
+		aura.warp = {char = target.player.Character, home = hrp.CFrame, untilAt = now + 0.3}
+		aura.holdWarp(now)
+		camera.CFrame = CFrame.lookAt(hrp.Position + Vector3.new(0, 1.5, 0), target.part.Position)
+	elseif flags["Silent Stab"] then
 		startPull(target, now)
 		pcall(holdPull)
 	else
@@ -3357,6 +3396,7 @@ library:AddCleanup(function()
 	pcall(updateSpin, 0)
 	if aura.down then pcall(mouse1release) end
 	if pull then pull.untilAt = 0 pcall(holdPull) end
+	if aura.warp then pcall(aura.holdWarp, math.huge) end
 	Spread.calcspread = origSpread
 	pcall(destroyGhosts)
 	pcall(applyFov)
