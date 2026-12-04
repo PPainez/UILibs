@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.15.1
+-- xanhub | Arsenal | Release 1.16.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -69,20 +69,7 @@ local binds = {}
 local skinUi = {}
 local skyUi = {}
 local espUi = {}
--- Kill effects the game has pictures for (ItemData.Images.KillEffects: name -> image)
-local killUi = {names = {"Default"}, images = {}}
-pcall(function()
-	local skip = {None = true, ["Kill Effects"] = true, IconLoader = true, Shuffle = true}
-	local list = {}
-	for _, v in ipairs(ReplicatedStorage.ItemData.Images.KillEffects:GetChildren()) do
-		if v:IsA("StringValue") and not skip[v.Name] and not killUi.images[v.Name] then
-			killUi.images[v.Name] = v.Value
-			table.insert(list, v.Name)
-		end
-	end
-	table.sort(list)
-	for _, name in ipairs(list) do table.insert(killUi.names, name) end
-end)
+
 local RARITY_ORDER = {"Admin", "Mythic", "Remains of a Comet", "Legendary", "Legendary-Old", "Epic", "Rare",
 	"Common", "Bundle", "Promo", "Retired", "Quest Item", "Default", "Unknown"}
 
@@ -95,9 +82,10 @@ local function buildCatalog(items, category, imageFolder)
 			return ItemUtil.GetInfo(item.Name, category):unwrapOr(nil)
 		end)) or nil
 		info = type(info) == "table" and info or nil
-		local rarity = info and (info.DisplayRarity or info.Rarity) or "Unknown"
-		local qv = quality:FindFirstChild(rarity)
 		local img = imageFolder and imageFolder:FindFirstChild(item.Name)
+		local q = img and img:FindFirstChild("Quality")
+		local rarity = info and (info.DisplayRarity or info.Rarity) or (q and q:IsA("StringValue") and q.Value) or "Unknown"
+		local qv = quality:FindFirstChild(rarity)
 		table.insert(list, {
 			name = item.Name,
 			display = info and info.DisplayName or item.Name,
@@ -123,6 +111,20 @@ for _, melee in ipairs(ReplicatedStorage.Melees:GetChildren()) do
 end
 
 local images = ReplicatedStorage.ItemData.Images
+
+-- Kill effects the game has pictures for; "Default" leaves the game's own effect alone.
+local killItems, killSeen = {}, {None = true, ["Kill Effects"] = true, IconLoader = true, Shuffle = true}
+pcall(function()
+	for _, v in ipairs(images.KillEffects:GetChildren()) do
+		if v:IsA("StringValue") and not killSeen[v.Name] then
+			killSeen[v.Name] = true
+			table.insert(killItems, v)
+		end
+	end
+end)
+local killCatalog = buildCatalog(killItems, "KillEffects", images:FindFirstChild("KillEffects"))
+table.insert(killCatalog, 1, {name = "Default", display = "Default", rarity = "Default",
+	color = Color3.fromRGB(120, 120, 120), image = "", rank = 0})
 local shops = {
 	skin = {kind = "skin", flag = "Weapon Skin",
 		catalog = buildCatalog(ReplicatedStorage.Skins:GetChildren(), "WeaponSkins", images:FindFirstChild("WeaponSkins")),
@@ -133,6 +135,7 @@ local shops = {
 	knife = {kind = "knife", flag = "Knife",
 		catalog = buildCatalog(knifeItems, "Melees", images:FindFirstChild("Melees")),
 		cards = {}},
+	kill = {kind = "kill", flag = "Kill Effect", catalog = killCatalog, cards = {}},
 }
 
 local function rarityFilter(shop)
@@ -285,6 +288,9 @@ do
 	loadout:AddDivider()
 	loadout:AddToggle({text = "Sleeve Changer", tip = "Only you see it. Switch weapons or respawn to apply"})
 	shops.sleeve.label = loadout:AddLabel("Sleeves: none")
+	loadout:AddDivider()
+	loadout:AddToggle({text = "Kill Effect Changer", tip = "Your kills play the effect you pick. Only you see it"})
+	shops.kill.label = loadout:AddLabel("Kill Effect: none")
 
 	-- Restyles whatever skin is on your gun and in the preview. Only you see it.
 	local custom = sl:AddSection("Customization")
@@ -297,29 +303,22 @@ do
 		tip = "Below 1 tiles the pattern smaller, above 1 stretches it"})
 	custom:AddList({text = "Skin Material", values = {"Default", "Neon", "ForceField", "Glass", "Foil", "SmoothPlastic", "Metal"}})
 
-	local killSec = sl:AddSection("Kill Effect")
-	killSec:AddToggle({text = "Kill Effect Changer", tip = "Your kills play the effect you pick. Only you see it"})
-	killSec:AddBox({text = "Search", flag = "Kill Effect Search", tip = "Filters by name; press Enter"})
-	killUi.list = killSec:AddList({text = "Kill Effect", values = killUi.names})
-	-- replaced by a picture grid after Init
-	killUi.slot = killSec:AddLabel(" ")
-
 	-- One inventory section with a category switch, sized to fit the column so only the card grid
 	-- scrolls (two stacked grids inside a scrolling column fought over the mouse wheel).
 	-- The placeholder row is replaced by the grids after Init; the hidden fields hold each pick so
 	-- configs save and restore it like any other control.
 	local browse = sr:AddSection("Inventory")
-	browse:AddList({text = "Category", flag = "Inventory Category", values = {"Weapon Skins", "Knives", "Sleeves"}})
+	browse:AddList({text = "Category", flag = "Inventory Category", values = {"Weapon Skins", "Knives", "Sleeves", "Kill Effects"}})
 	browse:AddBox({text = "Search", flag = "Inventory Search", tip = "Filters by name; press Enter"})
 	local rarities, seen = {"All"}, {}
-	for _, shop in ipairs({shops.skin, shops.knife, shops.sleeve}) do
+	for _, shop in ipairs({shops.skin, shops.knife, shops.sleeve, shops.kill}) do
 		for _, r in ipairs(rarityFilter(shop)) do
 			if r ~= "All" and not seen[r] then seen[r] = true table.insert(rarities, r) end
 		end
 	end
 	browse:AddList({text = "Rarity", flag = "Inventory Rarity", values = rarities})
 	shops.skin.slot = browse:AddLabel(" ")
-	for _, shop in ipairs({shops.skin, shops.knife, shops.sleeve}) do
+	for _, shop in ipairs({shops.skin, shops.knife, shops.sleeve, shops.kill}) do
 		shop.saved = browse:AddBox({text = shop.flag, flag = shop.flag})
 	end
 
@@ -353,8 +352,8 @@ do
 	fx:AddSlider({text = "Blur Size", min = 0, max = 24, value = 4})
 
 	local skySec = wr:AddSection("Sky")
-	skySec:AddToggle({text = "Sky Preset", flag = "Sky Preset On", tip = "Colors the sky and horizon haze, sets the time of day"})
-	skySec:AddList({text = "Preset", flag = "Sky Preset", values = {"Synthwave", "Sunset", "Blood Moon", "Arctic", "Toxic", "Dreamy", "Void"}})
+	skySec:AddToggle({text = "Sky Lighting", state = true,
+		tip = "Each sky below is a preset: it brings lighting, color grading, bloom and weather that match it"})
 	skySec:AddToggle({text = "Rainbow Sky", tip = "Cycles the haze color"})
 	skyUi.names = {"Map Default", "Sunset", "Anime Island", "Space", "Golden Sunset", "Anime Sky", "Orange Sunset", "Night Fog", "Red Night", "Realistic Space", "Christmas Night", "Pink", "Aurora", "Purple Sky", "Purple Classic", "Ecliptic", "Aurora Galaxy", "Purple Nebula", "Pink Nebula", "Mountains", "Mountain Valley", "Rainbow", "Snow", "Skybox HD", "Magenta Orange", "Gray Clouds", "Cloudy", "Rainy Day", "Clear Day", "Dark Storm", "Night City", "Desert", "Ocean", "Cartoon", "Scary Red", "Blue Moon", "Space Planet", "Fantasy", "Black Hole", "Blue Nebula", "Minecraft", "Storm Approaches"}
 	skyUi.list = skySec:AddList({text = "Sky Image", values = skyUi.names})
@@ -854,15 +853,6 @@ end
 
 -- World vibes: our own Lighting effects (made while on, destroyed when off), skybox/atmosphere/clock
 -- overrides through override() so the map's values come back, and a weather emitter over the camera.
-local SKY_PRESETS = {
-	Synthwave = {image = "Purple Nebula", clock = 0, color = Color3.fromRGB(255, 70, 200), decay = Color3.fromRGB(70, 20, 160), density = 0.35, haze = 2.6, glare = 1.2, offset = 0.1, ambient = Color3.fromRGB(110, 50, 150), grade = {Color3.fromRGB(255, 185, 255), 0.4, 0.2, 0.05}, bloom = {1, 28, 1.1}, rays = 0.2, weather = "Fireflies", shift = Color3.fromRGB(255, 70, 220)},
-	Sunset = {image = "Golden Sunset", clock = 17.7, color = Color3.fromRGB(255, 165, 110), decay = Color3.fromRGB(255, 80, 60), density = 0.3, haze = 2, glare = 2, offset = 0.2, ambient = Color3.fromRGB(150, 90, 70), grade = {Color3.fromRGB(255, 200, 150), 0.35, 0.15, 0.05}, bloom = {0.8, 28, 1.2}, rays = 0.4, weather = "Fireflies", shift = Color3.fromRGB(255, 130, 50)},
-	["Blood Moon"] = {image = "Red Night", clock = 0, color = Color3.fromRGB(210, 30, 30), decay = Color3.fromRGB(60, 0, 0), density = 0.4, haze = 2.2, glare = 0.5, offset = 0, ambient = Color3.fromRGB(120, 20, 20), grade = {Color3.fromRGB(255, 140, 140), 0.25, 0.25, -0.05}, bloom = {0.9, 24, 1.1}, rays = 0.15, weather = "Embers", shift = Color3.fromRGB(255, 25, 25)},
-	Arctic = {image = "Snow", clock = 10, color = Color3.fromRGB(200, 232, 255), decay = Color3.fromRGB(120, 170, 225), density = 0.35, haze = 1.6, glare = 0.3, offset = 0.1, ambient = Color3.fromRGB(150, 170, 200), grade = {Color3.fromRGB(195, 222, 255), -0.15, 0.15, 0.08}, bloom = {0.6, 20, 1.4}, rays = 0.15, weather = "Snow", shift = Color3.fromRGB(140, 195, 255)},
-	Toxic = {image = "Dark Storm", clock = 20, color = Color3.fromRGB(120, 255, 80), decay = Color3.fromRGB(20, 80, 20), density = 0.4, haze = 2.5, glare = 0.8, offset = 0.05, ambient = Color3.fromRGB(60, 120, 40), grade = {Color3.fromRGB(180, 255, 140), 0.4, 0.2, 0}, bloom = {1, 28, 1.1}, rays = 0.1, weather = "Fireflies", shift = Color3.fromRGB(110, 255, 50)},
-	Dreamy = {image = "Pink", clock = 6.5, color = Color3.fromRGB(255, 200, 240), decay = Color3.fromRGB(150, 200, 255), density = 0.3, haze = 3, glare = 1.5, offset = 0.25, ambient = Color3.fromRGB(170, 150, 190), grade = {Color3.fromRGB(255, 200, 238), 0.3, 0.05, 0.1}, bloom = {1.2, 36, 1}, rays = 0.3, weather = "Sakura", shift = Color3.fromRGB(255, 150, 225)},
-	Void = {image = "Black Hole", clock = 0, color = Color3.fromRGB(10, 10, 20), decay = Color3.fromRGB(0, 0, 0), density = 0.5, haze = 0, glare = 0, offset = 0, ambient = Color3.fromRGB(40, 40, 60), grade = {Color3.fromRGB(185, 185, 225), -0.5, 0.35, -0.12}, bloom = {0.6, 20, 1.3}, weather = "Embers", shift = Color3.fromRGB(90, 70, 170)},
-}
 -- Skybox images from popular public Toolbox skies (faces Bk, Dn, Ft, Lf, Rt, Up), checked in game.
 local SKY_IMAGES = {
 	["Sunset"] = {"rbxassetid://600830446", "rbxassetid://600831635", "rbxassetid://600832720", "rbxassetid://600886090", "rbxassetid://600833862", "rbxassetid://600835177"},
@@ -907,6 +897,77 @@ local SKY_IMAGES = {
 	["Minecraft"] = {"http://www.roblox.com/asset/?id=3754796725", "http://www.roblox.com/asset/?id=3754833439", "http://www.roblox.com/asset/?id=3754795891", "http://www.roblox.com/asset/?id=3754798649", "http://www.roblox.com/asset/?id=3754799327", "http://www.roblox.com/asset/?id=3754888841"},
 	["Storm Approaches"] = {"http://www.roblox.com/asset/?id=49593143", "http://www.roblox.com/asset/?id=49593134", "http://www.roblox.com/asset/?id=49593148", "http://www.roblox.com/asset/?id=49593126", "http://www.roblox.com/asset/?id=49593140", "http://www.roblox.com/asset/?id=49593154"},
 }
+-- Each skybox is its own preset. Its tone, brightness and saturation were measured from the sky's side
+-- faces; the lighting below is built from them so the world matches the picture.
+local SKY_TONES = {
+	["Sunset"] = {Color3.fromRGB(255, 219, 180), 0.64, 0.16},
+	["Anime Island"] = {Color3.fromRGB(64, 193, 255), 0.87, 0.55},
+	["Space"] = {Color3.fromRGB(241, 248, 255), 0.07, 0.22},
+	["Golden Sunset"] = {Color3.fromRGB(255, 138, 33), 0.78, 0.87, "Embers"},
+	["Anime Sky"] = {Color3.fromRGB(48, 173, 255), 0.86, 0.70},
+	["Orange Sunset"] = {Color3.fromRGB(255, 157, 94), 0.85, 0.62},
+	["Night Fog"] = {Color3.fromRGB(184, 198, 255), 0.46, 0.28, "Fireflies"},
+	["Red Night"] = {Color3.fromRGB(255, 65, 65), 0.22, 0.75, "Embers"},
+	["Realistic Space"] = {Color3.fromRGB(255, 244, 255), 0.02, 0.17},
+	["Christmas Night"] = {Color3.fromRGB(0, 0, 255), 0.40, 1.00, "Snow"},
+	["Pink"] = {Color3.fromRGB(255, 193, 166), 0.59, 0.30, "Sakura"},
+	["Aurora"] = {Color3.fromRGB(150, 249, 255), 0.47, 0.36, "Fireflies"},
+	["Purple Sky"] = {Color3.fromRGB(149, 96, 255), 0.76, 0.60},
+	["Purple Classic"] = {Color3.fromRGB(184, 142, 255), 0.92, 0.27, "Sakura"},
+	["Ecliptic"] = {Color3.fromRGB(255, 252, 255), 0.08, 0.05},
+	["Aurora Galaxy"] = {Color3.fromRGB(32, 227, 255), 0.44, 0.83, "Fireflies"},
+	["Purple Nebula"] = {Color3.fromRGB(145, 88, 255), 0.12, 0.73},
+	["Pink Nebula"] = {Color3.fromRGB(255, 114, 179), 0.42, 0.49, "Sakura"},
+	["Mountains"] = {Color3.fromRGB(186, 229, 255), 0.57, 0.18},
+	["Mountain Valley"] = {Color3.fromRGB(156, 198, 255), 0.55, 0.24},
+	["Rainbow"] = {Color3.fromRGB(65, 108, 255), 0.98, 0.40},
+	["Snow"] = {Color3.fromRGB(254, 255, 255), 0.88, 0.01, "Snow"},
+	["Skybox HD"] = {Color3.fromRGB(166, 87, 255), 0.42, 0.62},
+	["Magenta Orange"] = {Color3.fromRGB(255, 95, 88), 0.97, 0.66, "Embers"},
+	["Gray Clouds"] = {Color3.fromRGB(252, 252, 255), 0.64, 0.05},
+	["Cloudy"] = {Color3.fromRGB(255, 255, 255), 0.29, 0.00},
+	["Rainy Day"] = {Color3.fromRGB(187, 228, 255), 0.51, 0.18, "Rain"},
+	["Clear Day"] = {Color3.fromRGB(74, 167, 255), 0.89, 0.63},
+	["Dark Storm"] = {Color3.fromRGB(243, 250, 255), 0.15, 0.19, "Rain"},
+	["Night City"] = {Color3.fromRGB(198, 75, 255), 0.40, 0.50, "Fireflies"},
+	["Desert"] = {Color3.fromRGB(255, 244, 223), 0.45, 0.06},
+	["Ocean"] = {Color3.fromRGB(152, 195, 255), 0.66, 0.36},
+	["Cartoon"] = {Color3.fromRGB(58, 216, 255), 0.94, 0.58},
+	["Scary Red"] = {Color3.fromRGB(255, 44, 44), 0.34, 0.81, "Embers"},
+	["Blue Moon"] = {Color3.fromRGB(216, 240, 255), 0.08, 0.62},
+	["Space Planet"] = {Color3.fromRGB(123, 172, 255), 0.35, 0.46},
+	["Fantasy"] = {Color3.fromRGB(90, 182, 255), 0.62, 0.55},
+	["Black Hole"] = {Color3.fromRGB(255, 247, 248), 0.21, 0.13},
+	["Blue Nebula"] = {Color3.fromRGB(194, 226, 255), 0.08, 0.95},
+	["Minecraft"] = {Color3.fromRGB(150, 191, 255), 0.63, 0.31},
+	["Storm Approaches"] = {Color3.fromRGB(184, 225, 255), 0.54, 0.23, "Rain"},
+}
+local skyLooks = {}
+local function skyLook(name)
+	local t = SKY_TONES[name]
+	if not t then return nil end
+	if skyLooks[name] then return skyLooks[name] end
+	local tone, v, sat = t[1], t[2], t[3]
+	local white, black = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+	local dark = v < 0.3
+	local look = {
+		weather = t[4],
+		color = tone, decay = tone:Lerp(black, 0.55),
+		density = 0.3, haze = 2, glare = 0.4, offset = 0.1,
+		-- shade light takes the sky's color, dimmer under dark skies
+		ambient = black:Lerp(tone, 0.3 + 0.35 * v),
+		-- sunlit surfaces take the sky's color, more for colorful skies
+		shift = white:Lerp(tone, 0.35 + 0.45 * sat),
+		grade = {white:Lerp(tone, 0.12 + 0.2 * sat), math.clamp((sat - 0.25) * 0.5, -0.25, 0.25),
+			0.05 + (1 - v) * 0.2, dark and -0.08 or (v - 0.6) * 0.1},
+		bloom = dark and {0.8, 28, 1.1} or {0.45, 24, 1.5},
+		rays = (v > 0.6 and sat > 0.3) and 0.25 or nil,
+	}
+	skyLooks[name] = look
+	return look
+end
+-- haze settings for Rainbow Sky when no sky look is active
+local RAINBOW_ATMO = {density = 0.3, haze = 2, glare = 0.4, offset = 0.1}
 local PARTICLES = {
 	Snow = {color = Color3.fromRGB(255, 255, 255), size = 0.25, speed = NumberRange.new(4, 8), rate = 150, life = 9, spread = 35, light = 0.3},
 	Rain = {color = Color3.fromRGB(170, 200, 255), size = 0.08, speed = NumberRange.new(70, 90), rate = 450, life = 1.3, spread = 4, light = 0.2, squash = 4},
@@ -945,8 +1006,8 @@ local function updateVibes(dt)
 	local hue = os.clock()
 
 	-- color grading
-	-- a sky preset is a whole look (grading, bloom, rays, light, time, sky, weather); your own toggles win
-	local preset = on("Sky Preset On") and SKY_PRESETS[flags["Sky Preset"]]
+	-- the picked sky is a whole look (grading, bloom, rays, light, haze, weather); your own toggles win
+	local preset = on("Sky Lighting") and skyLook(flags["Sky Image"])
 	local pGrade = not on("Color Grading") and preset and preset.grade
 	local cc = own("ColorCorrectionEffect", "XHGrade", Lighting, on("Color Grading") or on("Rainbow World") or (pGrade and true or false))
 	if cc then
@@ -991,16 +1052,16 @@ local function updateVibes(dt)
 	-- sky preset: our Atmosphere when the map has none, else the map's own one overridden
 	-- With a sky image showing, the haze only tints the horizon (thick haze hid the image completely).
 	local showImage = not unloaded and (tostring(flags["Skybox ID"] or ""):match("%d+") ~= nil
-		or SKY_IMAGES[flags["Sky Image"]] ~= nil or (preset and preset.image ~= nil))
+		or SKY_IMAGES[flags["Sky Image"]] ~= nil)
 	local skyColored = preset or on("Rainbow Sky")
 	local mapAtmo = Lighting:FindFirstChildOfClass("Atmosphere")
 	if mapAtmo == owned.XHAtmo then mapAtmo = nil end
 	local atmo = mapAtmo or own("Atmosphere", "XHAtmo", Lighting, skyColored)
 	if not skyColored then own("Atmosphere", "XHAtmo", Lighting, false) end
 	if atmo then
-		local base = preset or SKY_PRESETS.Synthwave
-		local color = on("Rainbow Sky") and Color3.fromHSV((hue * 0.08) % 1, 0.75, 1) or base.color
-		local decay = on("Rainbow Sky") and Color3.fromHSV((hue * 0.08 + 0.15) % 1, 0.8, 0.6) or base.decay
+		local base = preset or RAINBOW_ATMO
+		local color = on("Rainbow Sky") and Color3.fromHSV((hue * 0.08) % 1, 0.75, 1) or base.color or Color3.new(1, 1, 1)
+		local decay = on("Rainbow Sky") and Color3.fromHSV((hue * 0.08 + 0.15) % 1, 0.8, 0.6) or base.decay or Color3.new(1, 1, 1)
 		local haze = showImage and math.min(base.haze, 0.35) or base.haze
 		local glare = showImage and 0 or base.glare
 		local density = showImage and math.min(base.density, 0.2) or base.density
@@ -1022,14 +1083,13 @@ local function updateVibes(dt)
 	else
 		vibe.clock = nil
 		-- Roblox darkens skyboxes at night (some maps are set to midnight), so a sky image brings daytime
-		clock = on("Time Of Day") and (flags["Clock Time"] or 0) or (showImage and 14) or (preset and preset.clock) or nil
+		clock = on("Time Of Day") and (flags["Clock Time"] or 0) or (showImage and 14) or nil
 	end
 	override("ClockTime", Lighting, "ClockTime", clock ~= nil, clock)
 
 	-- skybox: custom texture, spin, stars, celestial bodies
 	local id = not unloaded and tostring(flags["Skybox ID"] or ""):match("%d+")
-	-- a picked card wins; otherwise an active preset brings its own sky
-	local image = not unloaded and (SKY_IMAGES[flags["Sky Image"]] or (preset and SKY_IMAGES[preset.image]))
+	local image = not unloaded and SKY_IMAGES[flags["Sky Image"]]
 	local faces = id and table.create(6, "rbxassetid://" .. id) or image or nil
 	local wantSky = faces or on("Spin Sky") or on("Hide Sun & Moon") or skyColored
 	-- Every Sky in Lighting gets it: maps add or swap their own sky between rounds, and with two skies
@@ -1688,7 +1748,8 @@ local function refreshPreview()
 	local view = skinUi.view
 	local shop = preview.focus
 	local entry = shop and shop.selected
-	if not (view and entry) then return end
+	-- kill effects have no model to show; the preview keeps what it had
+	if not (view and entry) or shop.kind == "kill" then return end
 	local rig, subject
 	if shop.kind == "knife" then
 		rig, subject = ReplicatedStorage.Viewmodels:FindFirstChild("v_" .. entry.name), "Knife"
@@ -1745,7 +1806,7 @@ local function selectCard(shop, entry)
 		card.stroke.Thickness = on and 2 or 1
 	end
 	if shop.label then
-		local noun = ({skin = "Skin", knife = "Knife", sleeve = "Sleeves"})[shop.kind]
+		local noun = ({skin = "Skin", knife = "Knife", sleeve = "Sleeves", kill = "Kill Effect"})[shop.kind]
 		shop.label.Text = string.format("%s: %s (%s)", noun, entry.display, entry.rarity)
 	end
 end
@@ -1792,7 +1853,7 @@ local function buildGrid(shop, height, current)
 	local slot = shops.skin.slot and shops.skin.slot.main
 	if not slot or not slot.Parent then return end
 	local grid = Instance.new("ScrollingFrame")
-	grid.Name = ({skin = "SkinGrid", knife = "KnifeGrid", sleeve = "SleeveGrid"})[shop.kind]
+	grid.Name = ({skin = "SkinGrid", knife = "KnifeGrid", sleeve = "SleeveGrid", kill = "KillGrid"})[shop.kind]
 	grid.LayoutOrder = slot.LayoutOrder
 	grid.Size = UDim2.new(1, -12, 0, height)
 	grid.BackgroundTransparency = 1
@@ -1910,10 +1971,11 @@ local function buildGrids()
 	buildGrid(shops.skin, 350, equipped and string.split(equipped.Value, "_")[1])
 	buildGrid(shops.knife, 350, realKnife())
 	buildGrid(shops.sleeve, 350, previewSleeves())
+	buildGrid(shops.kill, 350, "Default")
 end
 
 local function filterGrid()
-	local category = ({Knives = shops.knife, Sleeves = shops.sleeve})[flags["Inventory Category"]] or shops.skin
+	local category = ({Knives = shops.knife, Sleeves = shops.sleeve, ["Kill Effects"] = shops.kill})[flags["Inventory Category"]] or shops.skin
 	for _, shop in pairs(shops) do
 		if shop.grid then
 			shop.grid.Visible = shop == category
@@ -2083,11 +2145,6 @@ pcall(buildPicGrid, {
 		for _, orig in pairs(vibe.skySaved or {}) do mapFt = orig.SkyboxFt end
 		return faces and faces[3] or mapFt or (mapSky and mapSky.SkyboxFt)
 	end,
-})
-pcall(buildPicGrid, {
-	name = "KillEffectGrid", slot = killUi.slot, list = killUi.list, names = killUi.names, flag = "Kill Effect",
-	default = "Default", height = 270, search = "Kill Effect Search", fit = true,
-	image = function(name) return killUi.images[name] end,
 })
 
 -- Kill effect changer. The server tells every client about a kill through CreateRagdoll
