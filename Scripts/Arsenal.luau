@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.15.0
+-- xanhub | Arsenal | Release 1.15.1
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -855,13 +855,13 @@ end
 -- World vibes: our own Lighting effects (made while on, destroyed when off), skybox/atmosphere/clock
 -- overrides through override() so the map's values come back, and a weather emitter over the camera.
 local SKY_PRESETS = {
-	Synthwave = {image = "Purple Nebula", clock = 0, color = Color3.fromRGB(255, 70, 200), decay = Color3.fromRGB(70, 20, 160), density = 0.35, haze = 2.6, glare = 1.2, offset = 0.1, ambient = Color3.fromRGB(110, 50, 150), grade = {Color3.fromRGB(255, 225, 255), 0.15, 0.05, 0}, bloom = {0.6, 24, 1.4}, rays = 0.15, weather = "Fireflies"},
-	Sunset = {image = "Golden Sunset", clock = 17.7, color = Color3.fromRGB(255, 165, 110), decay = Color3.fromRGB(255, 80, 60), density = 0.3, haze = 2, glare = 2, offset = 0.2, ambient = Color3.fromRGB(150, 90, 70), grade = {Color3.fromRGB(255, 230, 205), 0.1, 0.05, 0}, bloom = {0.4, 24, 1.6}, rays = 0.3},
-	["Blood Moon"] = {image = "Red Night", clock = 0, color = Color3.fromRGB(210, 30, 30), decay = Color3.fromRGB(60, 0, 0), density = 0.4, haze = 2.2, glare = 0.5, offset = 0, ambient = Color3.fromRGB(120, 20, 20), grade = {Color3.fromRGB(255, 205, 205), 0.05, 0.1, -0.03}, bloom = {0.5, 24, 1.4}, rays = 0.1, weather = "Embers"},
-	Arctic = {image = "Snow", clock = 10, color = Color3.fromRGB(200, 232, 255), decay = Color3.fromRGB(120, 170, 225), density = 0.35, haze = 1.6, glare = 0.3, offset = 0.1, ambient = Color3.fromRGB(150, 170, 200), grade = {Color3.fromRGB(225, 240, 255), -0.05, 0.05, 0.03}, bloom = {0.3, 20, 1.8}, rays = 0.1, weather = "Snow"},
-	Toxic = {image = "Dark Storm", clock = 20, color = Color3.fromRGB(120, 255, 80), decay = Color3.fromRGB(20, 80, 20), density = 0.4, haze = 2.5, glare = 0.8, offset = 0.05, ambient = Color3.fromRGB(60, 120, 40), grade = {Color3.fromRGB(220, 255, 205), 0.12, 0.05, 0}, bloom = {0.6, 24, 1.4}, weather = "Fireflies"},
-	Dreamy = {image = "Pink", clock = 6.5, color = Color3.fromRGB(255, 200, 240), decay = Color3.fromRGB(150, 200, 255), density = 0.3, haze = 3, glare = 1.5, offset = 0.25, ambient = Color3.fromRGB(170, 150, 190), grade = {Color3.fromRGB(255, 232, 248), 0.1, 0, 0.03}, bloom = {0.7, 30, 1.2}, rays = 0.2, weather = "Sakura"},
-	Void = {image = "Black Hole", clock = 0, color = Color3.fromRGB(10, 10, 20), decay = Color3.fromRGB(0, 0, 0), density = 0.5, haze = 0, glare = 0, offset = 0, ambient = Color3.fromRGB(40, 40, 60), grade = {Color3.fromRGB(215, 215, 235), -0.25, 0.1, -0.05}, bloom = {0.4, 20, 1.6}},
+	Synthwave = {image = "Purple Nebula", clock = 0, color = Color3.fromRGB(255, 70, 200), decay = Color3.fromRGB(70, 20, 160), density = 0.35, haze = 2.6, glare = 1.2, offset = 0.1, ambient = Color3.fromRGB(110, 50, 150), grade = {Color3.fromRGB(255, 185, 255), 0.4, 0.2, 0.05}, bloom = {1, 28, 1.1}, rays = 0.2, weather = "Fireflies", shift = Color3.fromRGB(255, 70, 220)},
+	Sunset = {image = "Golden Sunset", clock = 17.7, color = Color3.fromRGB(255, 165, 110), decay = Color3.fromRGB(255, 80, 60), density = 0.3, haze = 2, glare = 2, offset = 0.2, ambient = Color3.fromRGB(150, 90, 70), grade = {Color3.fromRGB(255, 200, 150), 0.35, 0.15, 0.05}, bloom = {0.8, 28, 1.2}, rays = 0.4, weather = "Fireflies", shift = Color3.fromRGB(255, 130, 50)},
+	["Blood Moon"] = {image = "Red Night", clock = 0, color = Color3.fromRGB(210, 30, 30), decay = Color3.fromRGB(60, 0, 0), density = 0.4, haze = 2.2, glare = 0.5, offset = 0, ambient = Color3.fromRGB(120, 20, 20), grade = {Color3.fromRGB(255, 140, 140), 0.25, 0.25, -0.05}, bloom = {0.9, 24, 1.1}, rays = 0.15, weather = "Embers", shift = Color3.fromRGB(255, 25, 25)},
+	Arctic = {image = "Snow", clock = 10, color = Color3.fromRGB(200, 232, 255), decay = Color3.fromRGB(120, 170, 225), density = 0.35, haze = 1.6, glare = 0.3, offset = 0.1, ambient = Color3.fromRGB(150, 170, 200), grade = {Color3.fromRGB(195, 222, 255), -0.15, 0.15, 0.08}, bloom = {0.6, 20, 1.4}, rays = 0.15, weather = "Snow", shift = Color3.fromRGB(140, 195, 255)},
+	Toxic = {image = "Dark Storm", clock = 20, color = Color3.fromRGB(120, 255, 80), decay = Color3.fromRGB(20, 80, 20), density = 0.4, haze = 2.5, glare = 0.8, offset = 0.05, ambient = Color3.fromRGB(60, 120, 40), grade = {Color3.fromRGB(180, 255, 140), 0.4, 0.2, 0}, bloom = {1, 28, 1.1}, rays = 0.1, weather = "Fireflies", shift = Color3.fromRGB(110, 255, 50)},
+	Dreamy = {image = "Pink", clock = 6.5, color = Color3.fromRGB(255, 200, 240), decay = Color3.fromRGB(150, 200, 255), density = 0.3, haze = 3, glare = 1.5, offset = 0.25, ambient = Color3.fromRGB(170, 150, 190), grade = {Color3.fromRGB(255, 200, 238), 0.3, 0.05, 0.1}, bloom = {1.2, 36, 1}, rays = 0.3, weather = "Sakura", shift = Color3.fromRGB(255, 150, 225)},
+	Void = {image = "Black Hole", clock = 0, color = Color3.fromRGB(10, 10, 20), decay = Color3.fromRGB(0, 0, 0), density = 0.5, haze = 0, glare = 0, offset = 0, ambient = Color3.fromRGB(40, 40, 60), grade = {Color3.fromRGB(185, 185, 225), -0.5, 0.35, -0.12}, bloom = {0.6, 20, 1.3}, weather = "Embers", shift = Color3.fromRGB(90, 70, 170)},
 }
 -- Skybox images from popular public Toolbox skies (faces Bk, Dn, Ft, Lf, Rt, Up), checked in game.
 local SKY_IMAGES = {
@@ -1012,6 +1012,7 @@ local function updateVibes(dt)
 		for _, prop in ipairs({"Color", "Decay", "Density", "Haze", "Glare", "Offset"}) do saved["Atmo" .. prop] = nil end
 	end
 	override("SkyAmbient", Lighting, "OutdoorAmbient", preset and not on("Fullbright"), preset and preset.ambient)
+	override("SkyShift", Lighting, "ColorShift_Top", preset and preset.shift ~= nil, preset and preset.shift)
 
 	-- clock: day cycle, else fixed time, else the preset's time
 	local clock
