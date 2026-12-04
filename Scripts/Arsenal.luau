@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.26.0
+-- xanhub | Arsenal | Release 1.27.1
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -308,6 +308,22 @@ do
 	local camSec = vr:AddSection("Camera")
 	camSec:AddToggle({text = "Custom FOV", tip = "Widens or narrows your view. Scopes still zoom in from it"})
 	camSec:AddSlider({text = "Field Of View", min = 40, max = 120, value = 90, suffix = " deg"})
+
+	local tpSec = vr:AddSection("Third Person")
+	local tpToggle = tpSec:AddToggle({text = "Third Person", tip = "Over-the-shoulder camera like Fortnite or Rivals. Your shots still come out of the camera"})
+	table.insert(binds, tpSec:AddBind({text = "Third Person Key", mode = "toggle", callback = function()
+		tpToggle:SetState(not flags["Third Person"])
+	end}))
+	table.insert(binds, tpSec:AddBind({text = "Swap Shoulder Key", mode = "toggle", callback = function()
+		flags["Shoulder Flip"] = not flags["Shoulder Flip"]
+	end}))
+	tpSec:AddSlider({text = "Camera Distance", min = 3, max = 15, value = 7, float = 0.5, suffix = " studs"})
+	tpSec:AddSlider({text = "Shoulder Offset", min = 0, max = 4, value = 1.8, float = 0.1, suffix = " studs"})
+	tpSec:AddSlider({text = "Camera Height", min = -1, max = 3, value = 0.6, float = 0.1, suffix = " studs"})
+	tpSec:AddSlider({text = "Camera Smoothing", min = 1, max = 20, value = 10, float = 1, tip = "Higher follows faster"})
+	tpSec:AddToggle({text = "Zoom In When Aiming", state = true, tip = "Pulls the camera closer while aiming down sights"})
+	tpSec:AddToggle({text = "Face Aim Direction", state = true, tip = "Turns your body to where you aim"})
+	tpSec:AddToggle({text = "Hide Viewmodel", state = true, tip = "Hides the first-person arms and gun"})
 
 	local text = vr:AddSection("Text")
 	text:AddToggle({text = "Names", flag = "ESP Names", state = true})
@@ -1703,8 +1719,10 @@ local function styleView(part, look, color)
 end
 local function updateViewChams()
 	local arms = workspace.CurrentCamera:FindFirstChild("Arms")
-	local handOn = not unloaded and flags["Hand Chams"] == true
-	local gunOn = not unloaded and flags["Weapon Chams"] == true
+	-- third person hides the first-person arms and gun, so their chams would only float in the view
+	local hidden = state.tpHide == true
+	local handOn = not unloaded and not hidden and flags["Hand Chams"] == true
+	local gunOn = not unloaded and not hidden and flags["Weapon Chams"] == true
 	for part, saved in pairs(viewOriginals) do
 		local owner = (part:IsA("Decal") and part.Parent) or (part:IsA("SurfaceAppearance") and saved.Parent) or part
 		local isArm = owner and (owner.Name:find("Arm") ~= nil or owner:FindFirstAncestor("CSSArms") ~= nil)
@@ -3017,6 +3035,122 @@ local function updateRageFire()
 end
 RunService:BindToRenderStep("XHRage", Enum.RenderPriority.Camera.Value + 3, function() pcall(updateRageFire) end)
 
+-- Third person: the game stays in first person (so aiming, firing and animations are untouched); after it
+-- places the camera, this pushes it back and to the side of the head, over the shoulder, with a ray so walls
+-- don't clip, and shows the body the game hides. Bullets still leave from the camera, as in the game's own
+-- third-person spots.
+local tp = {dist = 0, side = 0, saved = {}}
+local TP_SKIP = {HumanoidRootPart = true, Hitbox = true, HeadHB = true, ["Particle Area"] = true}
+local tpParams = RaycastParams.new()
+tpParams.FilterType = Enum.RaycastFilterType.Exclude
+tpParams.IgnoreWater = true
+
+local function setLocal(root, value)
+	for _, d in ipairs(root:GetDescendants()) do
+		if d:IsA("BasePart") and not TP_SKIP[d.Name] then d.LocalTransparencyModifier = value end
+	end
+end
+
+-- The first-person arms: local transparency alone didn't hide the textured gun, so their own transparency
+-- is forced to 1 as well and put back afterwards.
+local armSaved = {}
+local ARM_GUI = {"Beam", "Trail", "ParticleEmitter", "SurfaceGui", "BillboardGui", "Highlight", "PointLight", "SpotLight", "SurfaceLight"}
+local function hideArms(arms, on)
+	if on then
+		for _, d in ipairs(arms:GetDescendants()) do
+			if d:IsA("BasePart") or d:IsA("Decal") or d:IsA("Texture") then
+				if armSaved[d] == nil then armSaved[d] = {"Transparency", d.Transparency} end
+				d.Transparency = 1
+				if d:IsA("BasePart") then d.LocalTransparencyModifier = 1 end
+			else
+				for _, class in ipairs(ARM_GUI) do
+					if d:IsA(class) then
+						if armSaved[d] == nil then armSaved[d] = {"Enabled", d.Enabled} end
+						d.Enabled = false
+						break
+					end
+				end
+			end
+		end
+	else
+		for d, saved in pairs(armSaved) do
+			if d.Parent then
+				pcall(function() d[saved[1]] = saved[2] end)
+				if d:IsA("BasePart") then d.LocalTransparencyModifier = 0 end
+			end
+			armSaved[d] = nil
+		end
+	end
+end
+
+local function updateThirdPerson(dt)
+	local camera = workspace.CurrentCamera
+	local char = LocalPlayer.Character
+	local scoped = okState and State.ads and State.gun and State.gun:FindFirstChild("Scoped")
+	local on = not unloaded and flags["Third Person"] and char and isAlive(LocalPlayer) and not scoped
+		and camera.CameraType ~= Enum.CameraType.Scriptable
+		and not (okState and (State.taunting or State.died or State.thirdperson))
+	if not on then
+		state.tpHide = false
+		if tp.active then
+			tp.active = false
+			if char then setLocal(char, 0) end
+			pcall(hideArms, camera, false)
+		end
+		tp.dist = 0
+		return
+	end
+	tp.active = true
+	state.tpHide = flags["Hide Viewmodel"] == true
+	local cf = camera.CFrame
+	local aiming = flags["Zoom In When Aiming"] and okState and State.ads
+	local scale = aiming and 0.55 or 1
+	local wantDist = flags["Camera Distance"] * scale
+	local wantSide = flags["Shoulder Offset"] * scale * (flags["Shoulder Flip"] and -1 or 1)
+	local alpha = 1 - math.exp(-flags["Camera Smoothing"] * dt)
+	tp.side += (wantSide - tp.side) * alpha
+	-- ray from the head to the wanted spot; a wall in between pulls the camera in front of it
+	local head = cf.Position
+	local back = -cf.LookVector * wantDist + cf.RightVector * tp.side + cf.UpVector * flags["Camera Height"]
+	tpParams.FilterDescendantsInstances = {char, camera}
+	local hit = workspace:Raycast(head, back, tpParams)
+	local limit = hit and math.max((hit.Position - head).Magnitude - 0.4, 0.5) or back.Magnitude
+	local want = math.min(back.Magnitude, limit)
+	-- coming in from a wall is instant so it never clips; going back out eases
+	tp.dist = tp.dist == 0 and want or (want < tp.dist and want or tp.dist + (want - tp.dist) * alpha)
+	camera.CFrame = CFrame.new(head + back.Unit * tp.dist) * (cf - cf.Position)
+	local arms = camera:FindFirstChild("Arms")
+	if flags["Hide Viewmodel"] and arms then
+		hideArms(arms, true)
+	else
+		hideArms(camera, false)
+	end
+	setLocal(char, 0)
+	local wrap = workspace:FindFirstChild("HWRAP_" .. LocalPlayer.Name)
+	if wrap then setLocal(wrap, 0) end
+end
+RunService:BindToRenderStep("XHThird", Enum.RenderPriority.Camera.Value + 4, function(dt) pcall(updateThirdPerson, dt) end)
+
+-- the game's own gun scripts run after the camera step, so the viewmodel is hidden again as the last thing drawn
+RunService:BindToRenderStep("XHThirdArms", Enum.RenderPriority.Last.Value, function()
+	pcall(function()
+		local arms = workspace.CurrentCamera:FindFirstChild("Arms")
+		if tp.active and arms and flags["Hide Viewmodel"] then hideArms(arms, true) end
+	end)
+end)
+
+-- the body follows your aim, so the back you see is where you are shooting
+connect(RunService.Stepped, function()
+	pcall(function()
+		if not (tp.active and flags["Face Aim Direction"]) then return end
+		if flags["Rage Mode"] and flags["Spinbot"] then return end
+		local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+		if not hrp then return end
+		local look = workspace.CurrentCamera.CFrame.LookVector
+		hrp.CFrame = CFrame.new(hrp.Position) * CFrame.Angles(0, math.atan2(-look.X, -look.Z), 0)
+	end)
+end)
+
 local aura = {down = false, releaseAt = 0, lastSwing = 0, untilAt = 0, target = nil}
 local function auraPick(range, angle, preferBack)
 	local camera = workspace.CurrentCamera
@@ -3145,6 +3279,9 @@ library:AddCleanup(function()
 	RunService:UnbindFromRenderStep("XHAsDraw")
 	RunService:UnbindFromRenderStep("XHAura")
 	RunService:UnbindFromRenderStep("XHRage")
+	RunService:UnbindFromRenderStep("XHThird")
+	RunService:UnbindFromRenderStep("XHThirdArms")
+	pcall(updateThirdPerson, 0)
 	if rageFire.down then pcall(mouse1release) end
 	pcall(updateSpin, 0)
 	if aura.down then pcall(mouse1release) end
