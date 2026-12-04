@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.21.0
+-- xanhub | Arsenal | Release 1.21.1
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -183,8 +183,7 @@ do
 	aim:AddList({text = "Priority", values = {"Crosshair", "Distance", "Lowest Health"}, tip = "How a new target is picked inside the circle"})
 
 	local silent = left:AddSection("Silent Aim")
-	silent:AddToggle({text = "Silent Aim", tip = "Your shots fly at the target without your view moving. Uses Aim Part, Checks and Prediction from above"})
-	silent:AddSlider({text = "Silent FOV", min = 20, max = 600, value = 100, suffix = " px", tip = "Only targets this close to your crosshair"})
+	silent:AddToggle({text = "Silent Aim", tip = "Your shots fly at the target without your view moving. Replaces the normal aimbot and uses its FOV circle, Aim Part, Checks and Prediction"})
 	silent:AddSlider({text = "Silent Hit Chance", min = 1, max = 100, value = 85, suffix = "%", tip = "Share of shots that get redirected; the rest fly normally"})
 
 	local checks = left:AddSection("Checks")
@@ -781,7 +780,7 @@ local function findTarget(radius)
 end
 
 local function aimActive()
-	return flags["Aimbot"] and (flags["Activation"] == "Always" or flags["Aimbot Key"])
+	return flags["Aimbot"] and not flags["Silent Aim"] and (flags["Activation"] == "Always" or flags["Aimbot Key"])
 end
 
 local function applyAimbot(dt)
@@ -851,7 +850,7 @@ end
 local function drawFov(radius)
 	local mouse = UserInputService:GetMouseLocation()
 	-- Drawing properties reject nil, so coerce every Visible to a boolean.
-	local on = flags["Aimbot"] == true
+	local on = flags["Aimbot"] == true or flags["Silent Aim"] == true
 	fovCircle.Visible = on and flags["Show FOV"] == true
 	fovCircle.Position = mouse
 	fovCircle.Radius = radius
@@ -2218,7 +2217,7 @@ local function silentAim()
 	local wantHead = math.random(100) <= flags["Head Chance"]
 	local best, bestScore
 	for _, player in ipairs(Players:GetPlayers()) do
-		local t, score = aimPoint(player, flags["Silent FOV"], wantHead)
+		local t, score = aimPoint(player, fovRadius(), wantHead)
 		if t and (not bestScore or score < bestScore) then best, bestScore = t, score end
 	end
 	if best then silent.aim = best.part.Position + best.root.AssemblyLinearVelocity * flags["Prediction"] end
