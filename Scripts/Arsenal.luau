@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.23.3
+-- xanhub | Arsenal | Release 1.24.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -213,6 +213,12 @@ do
 	local btSec = right:AddSection("Backtrack")
 	btSec:AddToggle({text = "Backtrack", tip = "Your shots can hit where an enemy was a moment ago, not only where they are now"})
 	btSec:AddSlider({text = "Backtrack Time", min = 50, max = 400, value = 200, suffix = " ms"})
+
+	local auraSec = right:AddSection("Knife Aura")
+	auraSec:AddToggle({text = "Knife Aura", tip = "With a knife out, swings at enemies in reach and turns your view to them for the swing"})
+	auraSec:AddSlider({text = "Aura Range", min = 4, max = 25, value = 10, suffix = " studs", tip = "Never longer than your knife's own reach"})
+	auraSec:AddSlider({text = "Aura Angle", min = 180, max = 360, value = 360, suffix = " deg", tip = "180 only swings at what is in front of you; 360 swings at anyone around you"})
+	auraSec:AddToggle({text = "Prefer Backstab", state = true, tip = "Picks enemies whose back is turned to you first"})
 
 	local trig = right:AddSection("Triggerbot")
 	trig:AddToggle({text = "Triggerbot", tip = "Fires when your crosshair is on an enemy"})
@@ -2866,6 +2872,61 @@ local function applyFov()
 end
 connect(RunService.Heartbeat, function() pcall(applyFov) end)
 
+-- Knife aura: with the knife equipped, the nearest enemy inside reach and the chosen angle gets a swing.
+-- The view turns onto them for the length of the swing (the game casts the knife from the camera), then
+-- the game takes the camera back. Clicks are the executor's OS-level press, like the triggerbot.
+local aura = {down = false, releaseAt = 0, lastSwing = 0, untilAt = 0, target = nil}
+local function auraPick(range, angle, preferBack)
+	local camera = workspace.CurrentCamera
+	local cf = camera.CFrame
+	local best, bestScore
+	for _, player in ipairs(Players:GetPlayers()) do
+		if canTarget(player) then
+			local char = player.Character
+			local root, part = char.HumanoidRootPart, char:FindFirstChild("UpperTorso") or char.HumanoidRootPart
+			local offset = part.Position - cf.Position
+			local dist = offset.Magnitude
+			if dist <= range and math.deg(math.acos(math.clamp(cf.LookVector:Dot(offset.Unit), -1, 1))) <= angle / 2
+				and lineOfSight(part, char) then
+				-- we are behind them when their facing points away from us
+				local behind = root.CFrame.LookVector:Dot(-offset.Unit) < 0
+				local score = dist - ((preferBack and behind) and 100 or 0)
+				if not bestScore or score < bestScore then best, bestScore = {player = player, part = part}, score end
+			end
+		end
+	end
+	return best
+end
+
+local function updateAura()
+	local now = os.clock()
+	if aura.down and now >= aura.releaseAt then
+		aura.down = false
+		pcall(mouse1release)
+	end
+	local on = not unloaded and flags["Knife Aura"] and okState and State.equipped == "melee"
+		and isAlive(LocalPlayer) and not library.open and (not isrbxactive or isrbxactive())
+	if not on then
+		aura.target = nil
+		return
+	end
+	local camera = workspace.CurrentCamera
+	if now < aura.untilAt and aura.target and aura.target.part.Parent then
+		camera.CFrame = CFrame.lookAt(camera.CFrame.Position, aura.target.part.Position)
+		return
+	end
+	aura.target = nil
+	if now - aura.lastSwing < 0.4 then return end
+	local reach = State.gun and State.gun:FindFirstChild("Range") and State.gun.Range.Value + 1 or 8
+	local target = auraPick(math.min(flags["Aura Range"], reach), flags["Aura Angle"], flags["Prefer Backstab"])
+	if not target then return end
+	aura.target, aura.lastSwing, aura.untilAt = target, now, now + 0.3
+	camera.CFrame = CFrame.lookAt(camera.CFrame.Position, target.part.Position)
+	aura.down, aura.releaseAt = true, now + 0.06
+	pcall(mouse1press)
+end
+RunService:BindToRenderStep("XHAura", Enum.RenderPriority.Camera.Value + 3, function() pcall(updateAura) end)
+
 local espAcc, slowAcc = 0, 0
 connect(RunService.RenderStepped, function(dt)
 	espAcc += dt
@@ -2895,6 +2956,8 @@ library:AddCleanup(function()
 	for _, c in ipairs(connections) do c:Disconnect() end
 	RunService:UnbindFromRenderStep("XHAsAim")
 	RunService:UnbindFromRenderStep("XHAsDraw")
+	RunService:UnbindFromRenderStep("XHAura")
+	if aura.down then pcall(mouse1release) end
 	Spread.calcspread = origSpread
 	pcall(destroyGhosts)
 	pcall(applyFov)
