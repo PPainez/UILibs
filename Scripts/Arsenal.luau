@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.29.1
+-- xanhub | Arsenal | Release 1.30.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -258,13 +258,15 @@ do
 	af:AddSlider({text = "Rage Head Chance", min = 0, max = 100, value = 60, suffix = "%", tip = "Only used by Mixed"})
 	af:AddList({text = "Rage Priority", values = {"Distance", "Lowest Health", "Crosshair"}})
 	af:AddSlider({text = "Autoshoot Range", min = 20, max = 2000, value = 500, suffix = " studs"})
-	af:AddSlider({text = "Autoshoot Delay", min = 0, max = 300, value = 40, suffix = " ms", tip = "Wait after an enemy shows up before the first shot"})
+	af:AddSlider({text = "Autoshoot Delay", min = 0, max = 300, value = 0, suffix = " ms", tip = "Wait after an enemy shows up before the first shot"})
 	af:AddToggle({text = "Rage Visible Check", state = true, tip = "Only enemies with a clear line to them"})
 
 	local movement = library:AddTab("Movement")
 	local ml, mr = movement:AddColumn(), movement:AddColumn()
 	local mg = ml:AddSection("Ground")
 	mg:AddToggle({text = "Bunny Hop", tip = "Hold Space to jump on the exact frame you land, so no speed is lost to landing"})
+	mg:AddSlider({text = "Bhop Gain", min = 0, max = 4, value = 1.5, float = 0.1, suffix = " studs/s", tip = "Speed added with every hop in a row, so the chain builds momentum"})
+	mg:AddSlider({text = "Bhop Max Speed", min = 20, max = 44.8, value = 34, float = 0.5, suffix = " studs/s", tip = "Top speed of a chain; the game's own cap is 44.8"})
 	mg:AddToggle({text = "Speed Boost", tip = "Multiplies the game's own walk speed, never past the game's own top speed"})
 	mg:AddSlider({text = "Speed Multiplier", min = 1, max = 2, value = 1.2, float = 0.05, suffix = "x"})
 	mg:AddToggle({text = "Jump Boost", tip = "Raises jump height; the game's own value is the floor"})
@@ -3039,11 +3041,18 @@ local function updateRageFire()
 	end
 	rageFire.since = rageFire.since or now
 	if now - rageFire.since < flags["Autoshoot Delay"] / 1000 then return end
-	if rageFire.down then
+	-- automatic guns keep the button held; semi-auto ones are clicked every other frame, so only the gun's
+	-- own fire rate limits the speed
+	if State.mode == "automatic" then
+		if not rageFire.down then
+			rageFire.down = true
+			mouse1press()
+		end
+	elseif rageFire.down then
 		rageFire.down = false
 		mouse1release()
-	elseif now - rageFire.lastTap >= 0.1 then
-		rageFire.down, rageFire.lastTap = true, now
+	else
+		rageFire.down = true
 		mouse1press()
 	end
 end
@@ -3211,14 +3220,37 @@ state.updateMove = updateMove
 -- Bunny hop runs right after physics, so the jump goes out in the same frame the feet touch down, before
 -- the game's own RenderStepped landing code (which zeroes the vertical speed, flags a 25% slower "landing"
 -- and recharges the double jump) ever sees that you landed.
+local hop = {speed = 0, airAt = 0}
 connect(RunService.Heartbeat, function()
 	pcall(function()
-		if unloaded or not flags["Bunny Hop"] or not keyboardFree() or not UserInputService:IsKeyDown(Enum.KeyCode.Space) then return end
 		local char = LocalPlayer.Character
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		if hum and isAlive(LocalPlayer) and hum.FloorMaterial ~= Enum.Material.Air
-			and not (okState and (State.taunting or State.died)) then
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		local on = not unloaded and flags["Bunny Hop"] and hum and hrp and keyboardFree()
+			and UserInputService:IsKeyDown(Enum.KeyCode.Space) and isAlive(LocalPlayer)
+			and not (okState and (State.taunting or State.died))
+		if not on then hop.speed = 0 return end
+		local vel = hrp.AssemblyLinearVelocity
+		local flat = Vector3.new(vel.X, 0, vel.Z)
+		local steer = hum.MoveDirection
+		local now = os.clock()
+		if hum.FloorMaterial ~= Enum.Material.Air then
+			-- Each hop starts the frame you land, so the game's landing slowdown never happens, and the speed
+			-- carried so far gets a little more added: that is what builds momentum along the chain.
+			hop.speed = math.min(math.max(hop.speed, flat.Magnitude) + flags["Bhop Gain"], flags["Bhop Max Speed"])
+			local dir = steer.Magnitude > 0.1 and steer.Unit or (flat.Magnitude > 1 and flat.Unit) or nil
 			hum:ChangeState(Enum.HumanoidStateType.Jumping)
+			if dir then hrp.AssemblyLinearVelocity = Vector3.new(dir.X * hop.speed, vel.Y, dir.Z * hop.speed) end
+			hop.airAt = now
+		elseif hop.speed > 0 then
+			if now - hop.airAt > 1.5 then hop.speed = 0 return end
+			-- in the air the carried speed stays and only the heading follows your keys
+			local heading = flat.Magnitude > 1 and flat.Unit or steer
+			if steer.Magnitude > 0.1 then heading = heading:Lerp(steer.Unit, 0.1) end
+			if heading.Magnitude > 0.01 then
+				heading = heading.Unit
+				hrp.AssemblyLinearVelocity = Vector3.new(heading.X * hop.speed, vel.Y, heading.Z * hop.speed)
+			end
 		end
 	end)
 end)
@@ -3316,6 +3348,11 @@ local function updateAura()
 	local now = os.clock()
 	pcall(holdPull)
 	pcall(aura.holdWarp, now)
+	if aura.pressAt and now >= aura.pressAt then
+		aura.pressAt = nil
+		aura.down, aura.releaseAt = true, now + 0.06
+		pcall(mouse1press)
+	end
 	if aura.down and now >= aura.releaseAt then
 		aura.down = false
 		pcall(mouse1release)
@@ -3342,9 +3379,15 @@ local function updateAura()
 		or auraPick(math.min(flags["Aura Range"], reach), flags["Aura Angle"], flags["Prefer Backstab"])
 	if not target then return end
 	aura.target, aura.lastSwing, aura.untilAt = target, now, now + 0.3
+	local settle = 0
 	local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
 	if warping and hrp then
-		aura.warp = {char = target.player.Character, home = hrp.CFrame, untilAt = now + 0.3}
+		-- the server only learns where you stand a ping later, and decides backstabs from that, so the click
+		-- waits for it and the stance is held past the swing
+		local okPing, ping = pcall(function() return LocalPlayer:GetNetworkPing() end)
+		settle = math.clamp((okPing and ping or 0.05) * 2 + 0.05, 0.1, 0.3)
+		aura.untilAt = now + settle + 0.45
+		aura.warp = {char = target.player.Character, home = hrp.CFrame, untilAt = aura.untilAt}
 		aura.holdWarp(now)
 		camera.CFrame = CFrame.lookAt(hrp.Position + Vector3.new(0, 1.5, 0), target.part.Position)
 	elseif flags["Silent Stab"] then
@@ -3353,8 +3396,12 @@ local function updateAura()
 	else
 		camera.CFrame = CFrame.lookAt(camera.CFrame.Position, target.part.Position)
 	end
-	aura.down, aura.releaseAt = true, now + 0.06
-	pcall(mouse1press)
+	if aura.warp then
+		aura.pressAt = now + settle
+	else
+		aura.down, aura.releaseAt = true, now + 0.06
+		pcall(mouse1press)
+	end
 end
 RunService:BindToRenderStep("XHAura", Enum.RenderPriority.Camera.Value + 3, function() pcall(updateAura) end)
 
