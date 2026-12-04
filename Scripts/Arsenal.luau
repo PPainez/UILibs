@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.31.0
+-- xanhub | Arsenal | Release 1.31.1
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -223,11 +223,10 @@ do
 	btSec:AddSlider({text = "Backtrack Time", min = 50, max = 400, value = 200, suffix = " ms"})
 
 	local auraSec = right:AddSection("Knife Aura")
-	auraSec:AddToggle({text = "Knife Aura", tip = "With a knife out, swings at enemies in reach and turns your view to them for the swing"})
+	auraSec:AddToggle({text = "Knife Aura", tip = "With a knife out, swings at enemies in reach. Silent: your view never turns"})
 	auraSec:AddSlider({text = "Aura Range", min = 4, max = 25, value = 10, suffix = " studs", tip = "Never longer than your knife's own reach"})
 	auraSec:AddSlider({text = "Aura Angle", min = 180, max = 360, value = 360, suffix = " deg", tip = "180 only swings at what is in front of you; 360 swings at anyone around you"})
-	auraSec:AddToggle({text = "Silent Stab", tip = "Doesn't turn your view. For the swing, the target's body is placed right in front of your knife with their back to you, on your screen only"})
-	auraSec:AddToggle({text = "Backstab Hitbox", tip = "Swings the instant an enemy is in reach, with their hitbox made much bigger and their body turned away from you on your screen, so the knife counts as a backstab. Takes over from Silent Stab"})
+	auraSec:AddToggle({text = "Backstab Hitbox", tip = "Swings the instant an enemy is in reach, with their hitbox made much bigger and their body turned away from you on your screen, so the knife counts as a backstab. Enemies behind you are held in front of the knife instead"})
 	auraSec:AddSlider({text = "Stab Reach", min = 6, max = 30, value = 14, suffix = " studs", tip = "How far away an enemy can be and still get stabbed; the hitbox is grown by this much"})
 	auraSec:AddToggle({text = "Prefer Backstab", state = true, tip = "Picks enemies whose back is turned to you first"})
 
@@ -3354,8 +3353,6 @@ local function updateAura()
 	end
 	local camera = workspace.CurrentCamera
 	if now < aura.untilAt and aura.target and aura.target.part.Parent then
-		if flags["Silent Stab"] and not flags["Backstab Hitbox"] then return end
-		camera.CFrame = CFrame.lookAt(camera.CFrame.Position, aura.target.part.Position)
 		return
 	end
 	aura.target = nil
@@ -3366,17 +3363,17 @@ local function updateAura()
 		or auraPick(math.min(flags["Aura Range"], reach), flags["Aura Angle"], flags["Prefer Backstab"])
 	if not target then return end
 	aura.target, aura.lastSwing, aura.untilAt = target, now, now + 0.3
-	if stab then
-		-- the game finds the stab target by what touches a zone around you, in front of the camera: the grown
-		-- hitbox is touched from further away, and the swing starts this same frame
+	-- Silent: the view never turns. The game aims the knife at whatever touches the zone in front of the
+	-- camera, so a target in front only needs its hitbox grown (and its back turned to us for the stab); one
+	-- behind us has its body held in front of the knife for the swing instead.
+	local cf = camera.CFrame
+	local front = cf.LookVector:Dot((target.part.Position - cf.Position).Unit) > 0.1
+	if front and stab then
 		startPull(target, now, flags["Stab Reach"])
 		pcall(holdPull)
-		camera.CFrame = CFrame.lookAt(camera.CFrame.Position, target.part.Position)
-	elseif flags["Silent Stab"] then
+	elseif not front then
 		startPull(target, now)
 		pcall(holdPull)
-	else
-		camera.CFrame = CFrame.lookAt(camera.CFrame.Position, target.part.Position)
 	end
 	aura.down, aura.releaseAt = true, now + 0.06
 	pcall(mouse1press)
