@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.16.0
+-- xanhub | Arsenal | Release 1.16.1
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -309,7 +309,7 @@ do
 	-- configs save and restore it like any other control.
 	local browse = sr:AddSection("Inventory")
 	browse:AddList({text = "Category", flag = "Inventory Category", values = {"Weapon Skins", "Knives", "Sleeves", "Kill Effects"}})
-	browse:AddBox({text = "Search", flag = "Inventory Search", tip = "Filters by name; press Enter"})
+	skinUi.search = browse:AddBox({text = "Search", flag = "Inventory Search", tip = "Filters by name as you type"})
 	local rarities, seen = {"All"}, {}
 	for _, shop in ipairs({shops.skin, shops.knife, shops.sleeve, shops.kill}) do
 		for _, r in ipairs(rarityFilter(shop)) do
@@ -359,7 +359,7 @@ do
 	skyUi.list = skySec:AddList({text = "Sky Image", values = skyUi.names})
 	-- replaced by a picture grid after Init; the list above keeps the pick for configs
 	skyUi.slot = skySec:AddLabel(" ")
-	skySec:AddBox({text = "Skybox ID", tip = "A decal/texture asset id put on all six faces; overrides Sky Image. Empty keeps the list's pick"})
+	skyUi.idBox = skySec:AddBox({text = "Skybox ID", tip = "A decal/texture asset id put on all six faces; overrides Sky Image. Erase it to go back to the picked sky"})
 	skySec:AddToggle({text = "Spin Sky", tip = "Turns the skybox slowly"})
 	skySec:AddSlider({text = "Spin Speed", min = 0.5, max = 30, value = 3, float = 0.5, suffix = " deg/s"})
 	skySec:AddToggle({text = "Hide Sun & Moon"})
@@ -2041,6 +2041,22 @@ end)
 
 library:Init()
 pcall(buildGrids)
+
+-- XHlib boxes ignore an empty value (the old text comes back), so a search could never be cleared.
+-- These boxes write their text straight to the flag: the search on every keystroke, the skybox id
+-- once it is erased.
+local function clearableBox(box, live)
+	local input = box and box.input
+	if not input then return end
+	input:GetPropertyChangedSignal("Text"):Connect(function()
+		if live or input.Text == "" then
+			box.value = input.Text
+			flags[box.flag] = input.Text
+		end
+	end)
+end
+pcall(clearableBox, skinUi.search, true)
+pcall(clearableBox, skyUi.idBox, false)
 
 -- Skybox picker in the same card style: each card shows the sky's front face.
 -- Card grid of pictures that drives a (hidden) list, like the skin shop. o: slot, list, names,
