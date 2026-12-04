@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.16.2
+-- xanhub | Arsenal | Release 1.16.3
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -48,10 +48,15 @@ local function stat(player, name)
 	return v and v.Value
 end
 
+-- Players in the menu or spectating keep an invisible character parked in the lobby with full
+-- health; Status.Alive is the game's own "deployed" flag.
 local function isAlive(player)
 	local char = player.Character
+	local status = player:FindFirstChild("Status")
+	local deployed = status and status:FindFirstChild("Alive")
 	return char and char.Parent == workspace and char:FindFirstChild("HumanoidRootPart") ~= nil
 		and (stat(player, "Health") or 0) > 0
+		and not (deployed and deployed:IsA("BoolValue") and deployed.Value == false)
 end
 
 -- NoTeam is set by free-for-all modes; otherwise Team decides.
