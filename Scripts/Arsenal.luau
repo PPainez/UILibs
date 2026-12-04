@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.16.1
+-- xanhub | Arsenal | Release 1.16.2
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -518,7 +518,9 @@ local function drawPlayer(player, camera)
 	e.hl.Adornee = char
 	e.hl.OutlineColor = color
 	e.hl.FillColor = color
-	e.hl.FillTransparency = flags["Fill Transparency"]
+	-- with chams on this player, chams own the fill; two fills stacked into a grey mush
+	local chammed = flags["Chams Enabled"] and (enemy or flags["Chams Teammates"])
+	e.hl.FillTransparency = chammed and 1 or flags["Fill Transparency"]
 	e.hl.Enabled = flags["Outline"] == true
 	local extra = {}
 	local weapon = stat(player, "EquippedTool")
@@ -994,7 +996,7 @@ end
 -- leftovers from an older copy of this script that didn't clean up after itself
 for _, holder in ipairs({Lighting, workspace.CurrentCamera}) do
 	for _, c in ipairs(holder:GetChildren()) do
-		if c.Name:match("^XH") and (c:IsA("PostEffect") or c:IsA("Atmosphere") or c:IsA("Sky") or c.Name == "XHAmbience") then
+		if c.Name:match("^XH") and (c:IsA("PostEffect") or c:IsA("Atmosphere") or c:IsA("Sky") or c.Name == "XHAmbience" or c.Name == "XHChams") then
 			pcall(c.Destroy, c)
 		end
 	end
@@ -1585,6 +1587,10 @@ local function updateChams()
 			end
 		end
 	end
+	-- players who left are no longer in GetPlayers; their copies froze where they stood (ghost bodies)
+	for player in pairs(chams) do
+		if player.Parent ~= Players then dropChams(player) end
+	end
 	if #parts > 0 then workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged) end
 end
 
@@ -2036,6 +2042,7 @@ end
 
 connect(Players.PlayerRemoving, function(player)
 	dropEsp(player)
+	pcall(dropChams, player)
 	if state.lock and state.lock.player == player then state.lock = nil end
 end)
 
