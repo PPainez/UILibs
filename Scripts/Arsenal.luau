@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.23.1
+-- xanhub | Arsenal | Release 1.23.2
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -251,7 +251,7 @@ do
 	chamsSec:AddToggle({text = "Chams Teammates"})
 
 	local btChams = vl:AddSection("Backtrack Chams")
-	btChams:AddToggle({text = "Backtrack Chams", tip = "A trail of playbacks of each enemy, brightest at the oldest moment and fading toward them. Hidden behind walls"})
+	btChams:AddToggle({text = "Backtrack Chams", tip = "A trail of playbacks of each enemy's whole body, brightest at the oldest moment and fading toward them. Hidden behind walls"})
 		:AddColor({text = "Backtrack Color", color = Color3.fromRGB(110, 190, 255)})
 	btChams:AddSlider({text = "Backtrack Chams Transparency", min = 0.1, max = 0.9, value = 0.45, float = 0.05})
 
@@ -2230,9 +2230,10 @@ local silent = {at = 0, aim = nil}
 -- Backtrack: a short position history per enemy. When a shot goes out and nothing is under the crosshair
 -- now but an old position is, that body is put back there for the one synchronous cast and returned at
 -- the end of the frame. The chams are translucent copies of those old positions.
-local BT_PARTS = {"HeadHB", "UpperTorso", "LowerTorso", "HumanoidRootPart"}
 local BT_AIM = {"HeadHB", "UpperTorso"}
-local GHOST_PARTS = {"HeadHB", "UpperTorso", "LowerTorso"}
+-- the whole avatar: every body part plus the head (round, like the real one), not just the hitboxes
+local GHOST_PARTS = {"Head", table.unpack(BODY_PARTS)}
+local BT_PARTS = {"HeadHB", "HumanoidRootPart", table.unpack(GHOST_PARTS)}
 local history, ghosts, ghostFolder = {}, {}, nil
 local btMoved = false
 
@@ -2243,7 +2244,7 @@ end
 
 -- A trail of playbacks from the oldest allowed moment up to the enemy: the oldest is the brightest and
 -- each newer one fades, so the trail dissolves into the real body.
-local GHOST_STEPS = 5
+local GHOST_STEPS = 12
 local function updateGhosts(now)
 	if not flags["Backtrack Chams"] then
 		if ghostFolder then destroyGhosts() end
@@ -2278,6 +2279,7 @@ local function updateGhosts(now)
 					local ghost = Instance.new("Part")
 					ghost.Anchored, ghost.CanCollide, ghost.CanQuery, ghost.CanTouch = true, false, false, false
 					ghost.CastShadow, ghost.Material, ghost.Transparency = false, Enum.Material.Neon, 1
+					if name == "Head" then ghost.Shape = Enum.PartType.Ball end
 					ghost.Parent = ghostFolder
 					set[name] = ghost
 				end
@@ -2299,7 +2301,9 @@ local function updateGhosts(now)
 				local cf = show and real and sample[name]
 				ghost.Transparency = cf and fade or 1
 				if cf then
-					ghost.CFrame, ghost.Size = cf, real.Size
+					local size = real.Size
+					ghost.CFrame = cf
+					ghost.Size = name == "Head" and Vector3.one * math.max(size.X, size.Y, size.Z) or size
 					ghost.Color = flags["Backtrack Color"]
 				end
 			end
