@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.18.0
+-- xanhub | Arsenal | Release 1.18.1
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -927,12 +927,12 @@ local FLICKER = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequ
 local SOFT = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.1),
 	NumberSequenceKeypoint.new(0.85, 0.25), NumberSequenceKeypoint.new(1, 1)})
 local PARTICLES = {
-	Snow = {color = Color3.fromRGB(255, 255, 255), color2 = Color3.fromRGB(190, 220, 255), size = 0.75, speed = NumberRange.new(4, 8), rate = 120, life = 10, spread = 35, light = 0.4, tex = GLOW, sway = 3},
-	Rain = {color = Color3.fromRGB(190, 215, 255), color2 = Color3.fromRGB(120, 160, 230), size = 0.1, speed = NumberRange.new(70, 90), rate = 450, life = 1.3, spread = 4, light = 0.3, squash = 4},
-	Fireflies = {color = Color3.fromRGB(210, 255, 100), size = 0.65, speed = NumberRange.new(0.5, 2), rate = 55, life = 7, spread = 180, light = 1, low = true, tex = GLOW, flicker = true, sway = 2, tint = true},
-	Embers = {color = Color3.fromRGB(255, 190, 70), color2 = Color3.fromRGB(255, 60, 20), size = 0.55, speed = NumberRange.new(1, 3), rate = 80, life = 5, spread = 60, light = 1, low = true, rise = 5, tex = GLOW, flicker = true, sway = 2, tint = true},
-	Sakura = {color = Color3.fromRGB(255, 190, 220), color2 = Color3.fromRGB(255, 150, 190), size = 1, speed = NumberRange.new(3, 6), rate = 60, life = 10, spread = 50, light = 0.1, spin = true, tex = PETAL, sway = 6},
-	Spores = {color = Color3.fromRGB(150, 255, 90), color2 = Color3.fromRGB(60, 200, 120), size = 0.65, speed = NumberRange.new(0.5, 2), rate = 60, life = 8, spread = 180, light = 1, low = true, rise = 1.2, tex = GLOW, flicker = true, sway = 3, tint = true},
+	Snow = {color = Color3.fromRGB(255, 255, 255), color2 = Color3.fromRGB(190, 220, 255), size = 0.12, speed = NumberRange.new(4, 8), rate = 400, life = 10, spread = 35, light = 0.4, tex = GLOW, sway = 3},
+	Rain = {color = Color3.fromRGB(190, 215, 255), color2 = Color3.fromRGB(120, 160, 230), size = 0.05, speed = NumberRange.new(70, 90), rate = 900, life = 1.3, spread = 4, light = 0.3, squash = 4},
+	Fireflies = {color = Color3.fromRGB(210, 255, 100), size = 0.16, speed = NumberRange.new(0.5, 2), rate = 160, life = 7, spread = 180, light = 1, low = true, tex = GLOW, flicker = true, sway = 2, tint = true},
+	Embers = {color = Color3.fromRGB(255, 190, 70), color2 = Color3.fromRGB(255, 60, 20), size = 0.1, speed = NumberRange.new(1, 3), rate = 260, life = 5, spread = 60, light = 1, low = true, rise = 5, tex = GLOW, flicker = true, sway = 2, tint = true},
+	Sakura = {color = Color3.fromRGB(255, 190, 220), color2 = Color3.fromRGB(255, 150, 190), size = 0.22, speed = NumberRange.new(3, 6), rate = 160, life = 10, spread = 50, light = 0.1, spin = true, tex = PETAL, sway = 6},
+	Spores = {color = Color3.fromRGB(150, 255, 90), color2 = Color3.fromRGB(60, 200, 120), size = 0.14, speed = NumberRange.new(0.5, 2), rate = 220, life = 8, spread = 180, light = 1, low = true, rise = 1.2, tex = GLOW, flicker = true, sway = 3, tint = true},
 }
 -- Two layers (near, bigger and brighter; far, smaller and fainter) give the weather depth.
 local function styleEmitter(em, kind, tint, far)
@@ -1142,8 +1142,16 @@ local function updateVibes(dt)
 			styleEmitter(emitter, kind, tint, false)
 			styleEmitter(far, kind, tint, true)
 		end
-		far.Rate = kind.rate * 1.2 * (flags["Particle Amount"] or 1)
-		emitter.Rate = kind.rate * (flags["Particle Amount"] or 1)
+		-- Emit() in bursts instead of Rate: spawns are spread over the whole area every frame, which
+		-- reads as even, natural weather. Frame time is capped so a hitch doesn't dump a flood.
+		emitter.Rate, far.Rate = 0, 0
+		vibe.emit = (vibe.emit or 0) + math.min(dt, 0.1) * kind.rate * (flags["Particle Amount"] or 1)
+		local n = math.floor(vibe.emit)
+		if n > 0 then
+			vibe.emit -= n
+			emitter:Emit(math.ceil(n * 0.45))
+			far:Emit(math.ceil(n * 0.55))
+		end
 		local cam = workspace.CurrentCamera.CFrame.Position
 		part.CFrame = CFrame.new(cam + Vector3.new(0, kind.low and -2 or 30, 0))
 	else
