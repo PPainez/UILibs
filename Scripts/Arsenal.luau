@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.23.0
+-- xanhub | Arsenal | Release 1.23.1
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -251,9 +251,9 @@ do
 	chamsSec:AddToggle({text = "Chams Teammates"})
 
 	local btChams = vl:AddSection("Backtrack Chams")
-	btChams:AddToggle({text = "Backtrack Chams", tip = "A translucent copy of each enemy where Backtrack would hit them. Hidden behind walls"})
+	btChams:AddToggle({text = "Backtrack Chams", tip = "A trail of playbacks of each enemy, brightest at the oldest moment and fading toward them. Hidden behind walls"})
 		:AddColor({text = "Backtrack Color", color = Color3.fromRGB(110, 190, 255)})
-	btChams:AddSlider({text = "Backtrack Chams Transparency", min = 0.3, max = 0.95, value = 0.65, float = 0.05})
+	btChams:AddSlider({text = "Backtrack Chams Transparency", min = 0.1, max = 0.9, value = 0.45, float = 0.05})
 
 	local hands = vl:AddSection("Hand Chams")
 	local handToggle = hands:AddToggle({text = "Hand Chams", tip = "Your own arms in first person"})
@@ -2241,51 +2241,63 @@ local function destroyGhosts()
 	ghostFolder, ghosts = nil, {}
 end
 
+-- A trail of playbacks from the oldest allowed moment up to the enemy: the oldest is the brightest and
+-- each newer one fades, so the trail dissolves into the real body.
+local GHOST_STEPS = 5
 local function updateGhosts(now)
 	if not flags["Backtrack Chams"] then
 		if ghostFolder then destroyGhosts() end
 		return
 	end
-	local camera = workspace.CurrentCamera
 	if not (ghostFolder and ghostFolder.Parent) then
 		ghostFolder = Instance.new("Folder")
 		ghostFolder.Name = "XHBacktrack"
-		ghostFolder.Parent = camera
+		ghostFolder.Parent = workspace.CurrentCamera
 		ghosts = {}
 	end
 	local window = (flags["Backtrack Time"] or 0) / 1000
-	for player, set in pairs(ghosts) do
+	local bright = flags["Backtrack Chams Transparency"]
+	for player, steps in pairs(ghosts) do
 		if not history[player] or player.Parent == nil then
-			for _, part in pairs(set) do part:Destroy() end
+			for _, set in ipairs(steps) do
+				for _, part in pairs(set) do part:Destroy() end
+			end
 			ghosts[player] = nil
 		end
 	end
 	for player, list in pairs(history) do
 		local char = player.Character
-		local sample
-		for _, candidate in ipairs(list) do
-			if now - candidate.t <= window then sample = candidate break end
-		end
 		local root = char and char:FindFirstChild("HumanoidRootPart")
-		local show = sample and sample.HumanoidRootPart and root
-			and (sample.HumanoidRootPart.Position - root.Position).Magnitude > 1.5
-		local set = ghosts[player]
-		if show and not set then
-			set = {}
-			ghosts[player] = set
-			for _, name in ipairs(GHOST_PARTS) do
-				local ghost = Instance.new("Part")
-				ghost.Anchored, ghost.CanCollide, ghost.CanQuery, ghost.CanTouch = true, false, false, false
-				ghost.CastShadow, ghost.Material = false, Enum.Material.Neon
-				ghost.Parent = ghostFolder
-				set[name] = ghost
+		local steps = ghosts[player]
+		if not steps then
+			steps = {}
+			ghosts[player] = steps
+			for i = 1, GHOST_STEPS do
+				local set = {}
+				for _, name in ipairs(GHOST_PARTS) do
+					local ghost = Instance.new("Part")
+					ghost.Anchored, ghost.CanCollide, ghost.CanQuery, ghost.CanTouch = true, false, false, false
+					ghost.CastShadow, ghost.Material, ghost.Transparency = false, Enum.Material.Neon, 1
+					ghost.Parent = ghostFolder
+					set[name] = ghost
+				end
+				steps[i] = set
 			end
 		end
-		if set then
+		for i, set in ipairs(steps) do
+			-- step 1 is the oldest moment, the last step is the most recent
+			local age = window * (1 - (i - 1) / GHOST_STEPS)
+			local sample
+			for _, candidate in ipairs(list) do
+				if now - candidate.t <= age then sample = candidate break end
+			end
+			local show = sample and sample.HumanoidRootPart and root
+				and (sample.HumanoidRootPart.Position - root.Position).Magnitude > 1.5
+			local fade = bright + (0.97 - bright) * (i - 1) / (GHOST_STEPS - 1)
 			for name, ghost in pairs(set) do
 				local real = char and char:FindFirstChild(name)
 				local cf = show and real and sample[name]
-				ghost.Transparency = cf and flags["Backtrack Chams Transparency"] or 1
+				ghost.Transparency = cf and fade or 1
 				if cf then
 					ghost.CFrame, ghost.Size = cf, real.Size
 					ghost.Color = flags["Backtrack Color"]
