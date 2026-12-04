@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.17.0
+-- xanhub | Arsenal | Release 1.18.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -360,7 +360,7 @@ do
 	skySec:AddToggle({text = "Sky Lighting", state = true,
 		tip = "Each sky below is a preset: it brings lighting, color grading, bloom and weather that match it"})
 	skySec:AddToggle({text = "Rainbow Sky", tip = "Cycles the haze color"})
-	skyUi.names = {"Map Default", "Golden Sunset", "Clear Day", "Scary Red", "Purple Nebula", "Snow", "Night City", "Aurora Galaxy", "Dark Storm", "Pink", "Space Planet"}
+	skyUi.names = {"Map Default", "Toxic", "Golden Sunset", "Clear Day", "Scary Red", "Purple Nebula", "Snow", "Night City", "Aurora Galaxy", "Dark Storm", "Pink", "Space Planet"}
 	skyUi.list = skySec:AddList({text = "Sky Image", values = skyUi.names})
 	-- replaced by a picture grid after Init; the list above keeps the pick for configs
 	skyUi.slot = skySec:AddLabel(" ")
@@ -872,20 +872,22 @@ local SKY_IMAGES = {
 	["Night City"] = {"rbxassetid://8773003048", "rbxassetid://8773048741", "rbxassetid://8772999470", "rbxassetid://8773005696", "rbxassetid://8773001251", "rbxassetid://8777332629"},
 	["Scary Red"] = {"rbxassetid://108929045660200", "rbxassetid://78646480540009", "rbxassetid://90546017435179", "rbxassetid://109838453114563", "rbxassetid://94190734796082", "rbxassetid://126944775797063"},
 	["Space Planet"] = {"rbxassetid://15753305495", "rbxassetid://15753362674", "rbxassetid://15753305823", "rbxassetid://15753310707", "rbxassetid://15753304774", "rbxassetid://15753304473"},
+	["Toxic"] = {"rbxassetid://566611187", "rbxassetid://566613198", "rbxassetid://566611142", "rbxassetid://566611266", "rbxassetid://566611300", "rbxassetid://566611218"},
 }
 -- Each skybox is its own preset. Its tone, brightness and saturation were measured from the sky's side
 -- faces; the lighting below is built from them so the world matches the picture.
 local SKY_TONES = {
 	["Golden Sunset"] = {Color3.fromRGB(255, 138, 33), 0.78, 0.87, "Embers"},
-	["Pink"] = {Color3.fromRGB(255, 193, 166), 0.59, 0.30, "Sakura"},
-	["Aurora Galaxy"] = {Color3.fromRGB(32, 227, 255), 0.44, 0.83, "Fireflies"},
-	["Purple Nebula"] = {Color3.fromRGB(145, 88, 255), 0.12, 0.73},
-	["Snow"] = {Color3.fromRGB(254, 255, 255), 0.88, 0.01, "Snow"},
+	["Pink"] = {Color3.fromRGB(235, 130, 255), 0.85, 0.95, "Sakura"},
+	["Aurora Galaxy"] = {Color3.fromRGB(50, 240, 190), 0.50, 0.85, "Fireflies"},
+	["Purple Nebula"] = {Color3.fromRGB(165, 80, 255), 0.45, 0.85, "Fireflies"},
+	["Snow"] = {Color3.fromRGB(150, 205, 255), 0.88, 0.60, "Snow"},
 	["Clear Day"] = {Color3.fromRGB(74, 167, 255), 0.89, 0.63},
-	["Dark Storm"] = {Color3.fromRGB(243, 250, 255), 0.15, 0.19, "Rain"},
+	["Dark Storm"] = {Color3.fromRGB(95, 130, 175), 0.35, 0.60, "Rain"},
 	["Night City"] = {Color3.fromRGB(198, 75, 255), 0.40, 0.50, "Fireflies"},
 	["Scary Red"] = {Color3.fromRGB(255, 44, 44), 0.34, 0.81, "Embers"},
-	["Space Planet"] = {Color3.fromRGB(123, 172, 255), 0.35, 0.46},
+	["Space Planet"] = {Color3.fromRGB(80, 125, 255), 0.45, 0.80},
+	["Toxic"] = {Color3.fromRGB(110, 255, 70), 0.38, 0.90, "Spores"},
 }
 local skyLooks = {}
 local function skyLook(name)
@@ -898,14 +900,18 @@ local function skyLook(name)
 	local look = {
 		weather = t[4],
 		color = tone, decay = tone:Lerp(black, 0.55),
-		density = 0.3, haze = 2, glare = 0.4, offset = 0.1,
+		-- vibey fog: tinted, thick over distant geometry, Offset 1 keeps the skybox visible through it
+		density = 0.42, haze = 1.4, glare = 0, offset = 1,
 		-- shade light takes the sky's color, dimmer under dark skies
-		ambient = black:Lerp(tone, 0.3 + 0.35 * v),
+		ambient = black:Lerp(tone, 0.4 + 0.4 * math.max(v, 0.4)),
 		-- sunlit surfaces take the sky's color, more for colorful skies
-		shift = white:Lerp(tone, 0.35 + 0.45 * sat),
-		grade = {white:Lerp(tone, 0.12 + 0.2 * sat), math.clamp((sat - 0.25) * 0.5, -0.25, 0.25),
-			0.05 + (1 - v) * 0.2, dark and -0.08 or (v - 0.6) * 0.1},
-		bloom = dark and {0.8, 28, 1.1} or {0.45, 24, 1.5},
+		shift = white:Lerp(tone, 0.5 + 0.45 * sat),
+		grade = {white:Lerp(tone, 0.4 + 0.4 * sat), math.clamp((sat - 0.2) * 0.7, -0.3, 0.35),
+			0.05 + (1 - v) * 0.2, dark and 0 or (v - 0.6) * 0.1},
+		bloom = dark and {1, 30, 1} or {0.55, 26, 1.3},
+		indoor = black:Lerp(tone, 0.22 + 0.2 * v),
+		bounce = black:Lerp(tone, 0.45),
+		dof = 0.18,
 		rays = (v > 0.6 and sat > 0.3) and 0.25 or nil,
 	}
 	skyLooks[name] = look
@@ -913,13 +919,43 @@ local function skyLook(name)
 end
 -- haze settings for Rainbow Sky when no sky look is active
 local RAINBOW_ATMO = {density = 0.3, haze = 2, glare = 0.4, offset = 0.1}
+-- Textures (image ids behind Toolbox decals 242109932 and 98467848507036): a soft glow orb and a sakura petal.
+local GLOW, PETAL = "rbxassetid://242109931", "rbxassetid://72927888503162"
+local FLICKER = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.1, 0.15),
+	NumberSequenceKeypoint.new(0.3, 0.7), NumberSequenceKeypoint.new(0.45, 0.1), NumberSequenceKeypoint.new(0.65, 0.75),
+	NumberSequenceKeypoint.new(0.8, 0.15), NumberSequenceKeypoint.new(1, 1)})
+local SOFT = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.1),
+	NumberSequenceKeypoint.new(0.85, 0.25), NumberSequenceKeypoint.new(1, 1)})
 local PARTICLES = {
-	Snow = {color = Color3.fromRGB(255, 255, 255), size = 0.25, speed = NumberRange.new(4, 8), rate = 150, life = 9, spread = 35, light = 0.3},
-	Rain = {color = Color3.fromRGB(170, 200, 255), size = 0.08, speed = NumberRange.new(70, 90), rate = 450, life = 1.3, spread = 4, light = 0.2, squash = 4},
-	Fireflies = {color = Color3.fromRGB(200, 255, 90), size = 0.3, speed = NumberRange.new(0.5, 2), rate = 70, life = 6, spread = 180, light = 1, low = true},
-	Embers = {color = Color3.fromRGB(255, 120, 40), size = 0.18, speed = NumberRange.new(1, 3), rate = 90, life = 5, spread = 60, light = 1, low = true, rise = 5},
-	Sakura = {color = Color3.fromRGB(255, 170, 210), size = 0.3, speed = NumberRange.new(3, 6), rate = 80, life = 9, spread = 50, light = 0.1, spin = true},
+	Snow = {color = Color3.fromRGB(255, 255, 255), color2 = Color3.fromRGB(190, 220, 255), size = 0.75, speed = NumberRange.new(4, 8), rate = 120, life = 10, spread = 35, light = 0.4, tex = GLOW, sway = 3},
+	Rain = {color = Color3.fromRGB(190, 215, 255), color2 = Color3.fromRGB(120, 160, 230), size = 0.1, speed = NumberRange.new(70, 90), rate = 450, life = 1.3, spread = 4, light = 0.3, squash = 4},
+	Fireflies = {color = Color3.fromRGB(210, 255, 100), size = 0.65, speed = NumberRange.new(0.5, 2), rate = 55, life = 7, spread = 180, light = 1, low = true, tex = GLOW, flicker = true, sway = 2, tint = true},
+	Embers = {color = Color3.fromRGB(255, 190, 70), color2 = Color3.fromRGB(255, 60, 20), size = 0.55, speed = NumberRange.new(1, 3), rate = 80, life = 5, spread = 60, light = 1, low = true, rise = 5, tex = GLOW, flicker = true, sway = 2, tint = true},
+	Sakura = {color = Color3.fromRGB(255, 190, 220), color2 = Color3.fromRGB(255, 150, 190), size = 1, speed = NumberRange.new(3, 6), rate = 60, life = 10, spread = 50, light = 0.1, spin = true, tex = PETAL, sway = 6},
+	Spores = {color = Color3.fromRGB(150, 255, 90), color2 = Color3.fromRGB(60, 200, 120), size = 0.65, speed = NumberRange.new(0.5, 2), rate = 60, life = 8, spread = 180, light = 1, low = true, rise = 1.2, tex = GLOW, flicker = true, sway = 3, tint = true},
 }
+-- Two layers (near, bigger and brighter; far, smaller and fainter) give the weather depth.
+local function styleEmitter(em, kind, tint, far)
+	local c1, c2 = kind.color, kind.color2 or kind.color
+	if kind.tint and tint then c1, c2 = c1:Lerp(tint, 0.55), c2:Lerp(tint, 0.55) end
+	local size = kind.size * (far and 0.55 or 1)
+	em.Texture = kind.tex or ""
+	em.Color = ColorSequence.new(c1, c2)
+	em.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, size), NumberSequenceKeypoint.new(1, size * 0.6)})
+	em.Transparency = kind.flicker and FLICKER or SOFT
+	em.Speed = far and NumberRange.new(kind.speed.Min * 0.6, kind.speed.Max * 0.6) or kind.speed
+	em.Lifetime = NumberRange.new(kind.life * 0.7, kind.life)
+	em.SpreadAngle = Vector2.new(kind.spread, kind.spread)
+	em.LightEmission, em.LightInfluence = kind.light, 1 - kind.light
+	em.EmissionDirection = kind.rise and Enum.NormalId.Top or Enum.NormalId.Bottom
+	-- sideways drift makes snow and petals sway instead of falling straight
+	em.Acceleration = Vector3.new(kind.sway or 0, kind.rise or 0, (kind.sway or 0) * 0.6)
+	em.Rotation = NumberRange.new(0, 360)
+	em.RotSpeed = kind.spin and NumberRange.new(-90, 90) or NumberRange.new(0, 0)
+	em.Orientation = kind.squash and Enum.ParticleOrientation.VelocityParallel or Enum.ParticleOrientation.FacingCamera
+	pcall(function() em.Squash = NumberSequence.new(kind.squash or 0) end)
+	em.Brightness = far and 1 or 2
+end
 local owned = {}
 local function own(class, name, parent, active)
 	local inst = owned[name]
@@ -991,6 +1027,9 @@ local function updateVibes(dt)
 	local pRays = not on("Sun Rays") and preset and preset.rays
 	local rays = own("SunRaysEffect", "XHRays", Lighting, on("Sun Rays") or (pRays and true or false))
 	if rays then rays.Intensity, rays.Spread = pRays or flags["Sun Rays Intensity"] or 0.25, 1 end
+	-- soft distance blur for a cinematic look
+	local dof = own("DepthOfFieldEffect", "XHDof", Lighting, (preset and preset.dof) and true or false)
+	if dof then dof.FarIntensity, dof.NearIntensity, dof.FocusDistance, dof.InFocusRadius = preset.dof, 0, 35, 60 end
 	local blur = own("BlurEffect", "XHBlur", Lighting, on("Blur"))
 	if blur then blur.Size = flags["Blur Size"] or 4 end
 
@@ -1007,9 +1046,9 @@ local function updateVibes(dt)
 		local base = preset or RAINBOW_ATMO
 		local color = on("Rainbow Sky") and Color3.fromHSV((hue * 0.08) % 1, 0.75, 1) or base.color or Color3.new(1, 1, 1)
 		local decay = on("Rainbow Sky") and Color3.fromHSV((hue * 0.08 + 0.15) % 1, 0.8, 0.6) or base.decay or Color3.new(1, 1, 1)
-		local haze = showImage and math.min(base.haze, 0.35) or base.haze
+		local haze = showImage and math.min(base.haze, 0.8) or base.haze
 		local glare = showImage and 0 or base.glare
-		local density = showImage and math.min(base.density, 0.2) or base.density
+		local density = base.density
 		for prop, value in pairs({Color = color, Decay = decay, Density = density, Haze = haze, Glare = glare, Offset = base.offset}) do
 			override("Atmo" .. prop, atmo, prop, skyColored and true or false, value)
 		end
@@ -1019,6 +1058,8 @@ local function updateVibes(dt)
 	end
 	override("SkyAmbient", Lighting, "OutdoorAmbient", preset and not on("Fullbright"), preset and preset.ambient)
 	override("SkyShift", Lighting, "ColorShift_Top", preset and preset.shift ~= nil, preset and preset.shift)
+	override("SkyBounce", Lighting, "ColorShift_Bottom", preset and not on("Fullbright"), preset and preset.bounce)
+	override("SkyIndoor", Lighting, "Ambient", preset and not on("Fullbright"), preset and preset.indoor)
 
 	-- clock: day cycle, else fixed time, else the preset's time
 	local clock
@@ -1083,29 +1124,25 @@ local function updateVibes(dt)
 	local kind = kindName and PARTICLES[kindName]
 	local part = own("Part", "XHAmbience", workspace.CurrentCamera, kind and true or false)
 	if part then
-		local emitter = part:FindFirstChild("Emitter")
+		local emitter, far = part:FindFirstChild("Emitter"), part:FindFirstChild("Far")
 		if not emitter then
 			part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
 			part.Transparency, part.Size = 1, Vector3.new(90, 1, 90)
 			emitter = Instance.new("ParticleEmitter")
 			emitter.Name = "Emitter"
 			emitter.Parent = part
+			far = Instance.new("ParticleEmitter")
+			far.Name = "Far"
+			far.Parent = part
 		end
-		if vibe.particle ~= kindName then
-			vibe.particle = kindName
-			emitter.Color = ColorSequence.new(kind.color)
-			emitter.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, kind.size), NumberSequenceKeypoint.new(1, kind.size * 0.6)})
-			emitter.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.1), NumberSequenceKeypoint.new(0.85, 0.2), NumberSequenceKeypoint.new(1, 1)})
-			emitter.Speed, emitter.Lifetime = kind.speed, NumberRange.new(kind.life * 0.7, kind.life)
-			emitter.SpreadAngle = Vector2.new(kind.spread, kind.spread)
-			emitter.LightEmission, emitter.LightInfluence = kind.light, 1 - kind.light
-			emitter.EmissionDirection = kind.rise and Enum.NormalId.Top or Enum.NormalId.Bottom
-			emitter.Acceleration = Vector3.new(0, kind.rise or 0, 0)
-			emitter.Rotation = NumberRange.new(0, 360)
-			emitter.RotSpeed = kind.spin and NumberRange.new(-90, 90) or NumberRange.new(0, 0)
-			emitter.Orientation = kind.squash and Enum.ParticleOrientation.VelocityParallel or Enum.ParticleOrientation.FacingCamera
-			pcall(function() emitter.Squash = NumberSequence.new(kind.squash or 0) end)
+		local tint = preset and preset.color
+		local key = tostring(kindName) .. tostring(tint)
+		if vibe.particle ~= key then
+			vibe.particle = key
+			styleEmitter(emitter, kind, tint, false)
+			styleEmitter(far, kind, tint, true)
 		end
+		far.Rate = kind.rate * 1.2 * (flags["Particle Amount"] or 1)
 		emitter.Rate = kind.rate * (flags["Particle Amount"] or 1)
 		local cam = workspace.CurrentCamera.CFrame.Position
 		part.CFrame = CFrame.new(cam + Vector3.new(0, kind.low and -2 or 30, 0))
