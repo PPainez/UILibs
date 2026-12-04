@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.14.0
+-- xanhub | Arsenal | Release 1.14.1
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -1147,22 +1147,51 @@ local function updateVibes(dt)
 	override("ClockTime", Lighting, "ClockTime", clock ~= nil, clock)
 
 	-- skybox: custom texture, spin, stars, celestial bodies
-	local id = tostring(flags["Skybox ID"] or ""):match("%d+")
+	local id = not unloaded and tostring(flags["Skybox ID"] or ""):match("%d+")
 	-- a picked card wins; otherwise an active preset brings its own sky
 	local image = not unloaded and (SKY_IMAGES[flags["Sky Image"]] or (preset and SKY_IMAGES[preset.image]))
 	local faces = id and table.create(6, "rbxassetid://" .. id) or image or nil
 	local wantSky = faces or on("Spin Sky") or on("Hide Sun & Moon") or skyColored
-	local sky = Lighting:FindFirstChildOfClass("Sky") or own("Sky", "XHSky", Lighting, wantSky and true or false)
-	if sky then
-		for i, face in ipairs({"SkyboxBk", "SkyboxDn", "SkyboxFt", "SkyboxLf", "SkyboxRt", "SkyboxUp"}) do
-			override("Sky" .. face, sky, face, faces ~= nil, faces and faces[i])
+	-- Every Sky in Lighting gets it: maps add or swap their own sky between rounds, and with two skies
+	-- there it is up to Roblox which one draws. Each sky keeps its own originals; one the game takes
+	-- out of Lighting is put back the way it was.
+	local SKY_PROPS = {"SkyboxBk", "SkyboxDn", "SkyboxFt", "SkyboxLf", "SkyboxRt", "SkyboxUp",
+		"SkyboxOrientation", "CelestialBodiesShown", "StarCount"}
+	vibe.skySaved = vibe.skySaved or {}
+	for sky, orig in pairs(vibe.skySaved) do
+		if sky.Parent ~= Lighting then
+			for _, prop in ipairs(SKY_PROPS) do pcall(function() sky[prop] = orig[prop] end) end
+			vibe.skySaved[sky] = nil
 		end
-		if on("Spin Sky") then vibe.spin = (vibe.spin + dt * (flags["Spin Speed"] or 3)) % 360 end
-		pcall(override, "SkySpin", sky, "SkyboxOrientation", on("Spin Sky"), Vector3.new(0, vibe.spin, 0))
-		override("SkyBodies", sky, "CelestialBodiesShown", on("Hide Sun & Moon"), false)
-		override("SkyStars", sky, "StarCount", skyColored and true or false, flags["Stars"] or 3000)
 	end
-	if not wantSky then own("Sky", "XHSky", Lighting, false) end
+	local skies = {}
+	for _, c in ipairs(Lighting:GetChildren()) do
+		if c:IsA("Sky") and c ~= owned.XHSky then table.insert(skies, c) end
+	end
+	local mine = own("Sky", "XHSky", Lighting, (wantSky and #skies == 0) and true or false)
+	if mine then table.insert(skies, mine) end
+	if on("Spin Sky") then vibe.spin = (vibe.spin + dt * (flags["Spin Speed"] or 3)) % 360 end
+	for _, sky in ipairs(skies) do
+		local orig = vibe.skySaved[sky]
+		if wantSky then
+			if not orig then
+				orig = {}
+				for _, prop in ipairs(SKY_PROPS) do orig[prop] = sky[prop] end
+				vibe.skySaved[sky] = orig
+			end
+			for i, face in ipairs(SKY_PROPS) do
+				if i > 6 then break end
+				local want = faces and faces[i] or orig[face]
+				if sky[face] ~= want then sky[face] = want end
+			end
+			pcall(function() sky.SkyboxOrientation = on("Spin Sky") and Vector3.new(0, vibe.spin, 0) or orig.SkyboxOrientation end)
+			sky.CelestialBodiesShown = (not on("Hide Sun & Moon")) and orig.CelestialBodiesShown
+			sky.StarCount = skyColored and (flags["Stars"] or 3000) or orig.StarCount
+		elseif orig then
+			for _, prop in ipairs(SKY_PROPS) do pcall(function() sky[prop] = orig[prop] end) end
+			vibe.skySaved[sky] = nil
+		end
+	end
 
 	-- weather: an invisible, unqueryable part over (or around) the camera
 	local kindName = on("Ambient Particles") and flags["Particle Type"] or (preset and preset.weather)
@@ -2170,7 +2199,9 @@ pcall(buildPicGrid, {
 	image = function(name)
 		local faces = SKY_IMAGES[name]
 		local mapSky = Lighting:FindFirstChildOfClass("Sky")
-		return faces and faces[3] or (saved.SkySkyboxFt and saved.SkySkyboxFt[2]) or (mapSky and mapSky.SkyboxFt)
+		local mapFt
+		for _, orig in pairs(vibe.skySaved or {}) do mapFt = orig.SkyboxFt end
+		return faces and faces[3] or mapFt or (mapSky and mapSky.SkyboxFt)
 	end,
 })
 pcall(buildPicGrid, {
