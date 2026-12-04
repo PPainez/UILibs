@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.19.4
+-- xanhub | Arsenal | Release 1.20.0
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -220,6 +220,7 @@ do
 	esp:AddToggle({text = "Boxes"})
 	esp:AddToggle({text = "Health Bars", state = true})
 	esp:AddToggle({text = "Tracers"})
+	esp:AddToggle({text = "Offscreen Arrows", tip = "Points at players outside your view. Close ones are bigger, bolder and brighter"})
 	esp:AddList({text = "Tracer Origin", values = {"Bottom", "Center", "Top"}})
 	esp:AddToggle({text = "Hide Teammates", flag = "ESP Hide Team", state = true})
 	esp:AddSlider({text = "Max Distance", flag = "ESP Max Distance", min = 50, max = 3000, value = 1500, suffix = " studs"})
@@ -425,12 +426,14 @@ local function makeEsp(player)
 		name = newText(true),
 		info = newText(true),
 		hp = newText(false),
+		arrowOutline = newDrawing("Triangle", {Filled = false, Thickness = 1, Color = Color3.new(0, 0, 0)}),
+		arrow = newDrawing("Triangle", {Filled = true}),
 	}
 	esp[player] = e
 	return e
 end
 
-local DRAWINGS = {"box", "boxOutline", "tracer", "barBack", "bar", "name", "info", "hp"}
+local DRAWINGS = {"box", "boxOutline", "tracer", "barBack", "bar", "name", "info", "hp", "arrowOutline", "arrow"}
 
 local function hideEsp(e)
 	e.active = false
@@ -576,13 +579,41 @@ end
 
 -- Layout, all anchored to the box: name centered above, weapon · distance centered below,
 -- health bar 4px left of the box, health number left of the bar at the fill line.
+-- Out-of-view players get an arrow on a ring around the crosshair. Distance is the threat: far ones are
+-- small and faint, close ones grow, turn opaque and brighten.
+local ARROW_FAR = 250
+local function placeArrow(e, camera, viewport)
+	local root = e.char and e.char:FindFirstChild("HumanoidRootPart")
+	if not (flags["Offscreen Arrows"] and e.active and root) then return end
+	local rel = camera.CFrame:PointToObjectSpace(root.Position)
+	local dir = Vector2.new(rel.X, -rel.Y)
+	dir = dir.Magnitude > 1e-3 and dir.Unit or Vector2.new(0, 1)
+	local near = 1 - math.clamp((camera.CFrame.Position - root.Position).Magnitude / ARROW_FAR, 0, 1)
+	near = near * near * (3 - 2 * near)
+	local size = 9 + 19 * near
+	local pos = viewport / 2 + dir * math.min(viewport.X, viewport.Y) * 0.36
+	local perp = Vector2.new(-dir.Y, dir.X)
+	local base = pos - dir * size * 0.5
+	local a, b, c = pos + dir * size, base + perp * size * 0.65, base - perp * size * 0.65
+	local opacity = 0.25 + 0.75 * near
+	e.arrow.PointA, e.arrow.PointB, e.arrow.PointC = a, b, c
+	e.arrow.Color = e.color:Lerp(Color3.new(1, 1, 1), near * 0.4)
+	e.arrow.Transparency = opacity
+	e.arrowOutline.PointA, e.arrowOutline.PointB, e.arrowOutline.PointC = a, b, c
+	e.arrowOutline.Thickness = 1 + 2 * near
+	e.arrowOutline.Transparency = opacity * 0.8
+	e.arrow.Visible, e.arrowOutline.Visible = true, true
+end
+
 local function placeOne(e, camera, viewport)
 	local x, y, w, h
 	if e.active and e.char and e.char.Parent then
 		x, y, w, h = screenBounds(camera, e.char)
 	end
+	e.arrow.Visible, e.arrowOutline.Visible = false, false
 	if not x then
 		for _, k in ipairs(DRAWINGS) do e[k].Visible = false end
+		placeArrow(e, camera, viewport)
 		return
 	end
 	local size = flags["Text Size"]
