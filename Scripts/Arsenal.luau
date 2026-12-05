@@ -1,4 +1,4 @@
--- xanhub | Arsenal | Release 1.32.1
+-- xanhub | Arsenal | Release 1.32.2
 -- Passive only: no namecall hooks, no remote calls, no character/hitbox edits. All client scripts
 -- decompile and none watch for this; Arsenal's checks are server-side (movement, hit validation).
 -- Aim writes Camera.CFrame right after the game's own aim assist (RenderPriority.Camera + 1).
@@ -3446,6 +3446,18 @@ do
 	end
 end
 
+-- Watermark: always on, top right.
+do
+	local mark = newText(false)
+	mark.Text, mark.Size, mark.Color = "xanhub | Arsenal | 1.32.2", 14, Color3.fromRGB(0, 170, 255)
+	function state.updateMark()
+		local view = workspace.CurrentCamera.ViewportSize
+		mark.Position = Vector2.new(view.X - textWidth(mark) - 12, 8)
+		mark.Visible = not unloaded
+	end
+	function state.markOff() mark:Remove() end
+end
+
 local espAcc, slowAcc = 0, 0
 connect(RunService.RenderStepped, function(dt)
 	espAcc += dt
@@ -3454,6 +3466,7 @@ connect(RunService.RenderStepped, function(dt)
 	pcall(updateChams)
 	pcall(updateViewChams)
 	pcall(state.updateDrops)
+	pcall(state.updateMark)
 	slowAcc += dt
 	if espAcc >= 1 / 30 then
 		espAcc = 0
@@ -3483,6 +3496,7 @@ library:AddCleanup(function()
 	pcall(state.updateThird, 0)
 	pcall(state.updateMove, 0, true)
 	pcall(state.dropsOff)
+	pcall(state.markOff)
 	if rageFire.down then pcall(mouse1release) end
 	pcall(updateSpin, 0)
 	if aura.down then pcall(mouse1release) end
