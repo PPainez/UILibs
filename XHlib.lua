@@ -68,7 +68,7 @@ local TEXT_SIZE = 15
 local library = {
 	__xanhub = true,
 	brand = "xanhub",
-	version = "4.2.0",
+	version = "4.2.1",
 	design = "xanhub",
 	tabs = {},
 	draggable = true,
@@ -3052,8 +3052,12 @@ function library:SyncCursor(open)
 		runService:BindToRenderStep(CURSOR_STEP, Enum.RenderPriority.Last.Value + 1, function()
 			pcall(freeCursor)
 		end)
+		-- RenderStepped connections run newest first, so an older game connection (spectator
+		-- cameras) would overwrite this one; a deferred write lands after all of them, before render.
 		self.cursorConnection = runService.RenderStepped:Connect(function()
-			pcall(freeCursor)
+			task.defer(function()
+				if self.cursorConnection then pcall(freeCursor) end
+			end)
 		end)
 		pcall(freeCursor)
 	elseif self.cursorSaved then
