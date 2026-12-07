@@ -1,9 +1,9 @@
--- xanhub | R City | Release 1.0.1
+-- xanhub | R City | Release 1.1.0
 -- Round state comes from workspace attributes, my role from the game's shared.RcRole, allies from
 -- RoundRemote "Teammates" (UserIds). Aim drives the game's CamState yaw/pitch.
 -- Anti-cheat kicks for any __namecall hook and for VirtualUser/VirtualInputManager; use neither.
--- XHlib is pinned to the 4.1.2 commit so later lib changes cannot alter a released build.
-local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/PPainez/UILibs/09220ed811c0aeb1b8d4fd2d63eff6b37742ca5a/XHlib.lua"))()
+-- XHlib is pinned to the 4.2.1 commit so later lib changes cannot alter a released build.
+local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/PPainez/UILibs/04482d59fda10b940c88e679921719d4fc85c934/XHlib.lua"))()
 library:SetTitle("R City")
 -- Configs and autoload live in workspace/XHlib/RCity instead of the shared xanhub_configs folder.
 pcall(function()
@@ -52,15 +52,41 @@ local TRAITOR_GEAR = {ied = true, ied_trigger = true}
 
 local state = {
 	teammates = {},
+	kinds = {}, -- player -> classify() result, refreshed by the 30 Hz ESP pass for the aimbot
 	target = nil, -- {player, part, pos}
 	unloaded = false,
 	lock = nil, -- {player, reactAt, offset, goal, nextGoal}
 	action = nil, -- menu button work, run from a load-time thread
+	role = nil, -- {name, traitor} from the round's Intro event
 }
 
+-- Role text is server-sent: "You are a Bystander", "You are The Killer" (Wild West, seen live).
+-- The Homicide traitor's wording is not seen yet, so traitor/murderer are assumed.
+local TRAITOR_WORDS = {"killer", "traitor", "murderer", "outlaw"}
+local function parseRole(text, mode)
+	if type(text) ~= "string" or text == "" then return nil end
+	local name = text:gsub("^[Yy]ou are ", "")
+	name = name:gsub("^[Aa]n? ", ""):gsub("^[Tt]he ", "")
+	local lower = name:lower()
+	local traitor = false
+	if mode == "Homicide" or mode == "WildWest" then
+		for _, word in ipairs(TRAITOR_WORDS) do
+			if lower:find(word, 1, true) then traitor = true end
+		end
+	end
+	return {name = name, traitor = traitor}
+end
+
+-- The old RoleHudClient set shared.RcRole; the current game dropped it, so fall back to the
+-- Intro event, then the intro screen's Role label, which keeps its text after fading out.
 local function myRole()
 	local ok, s = pcall(function() return getrenv().shared end)
-	return ok and s and s.RcRole
+	if ok and s and s.RcRole then return s.RcRole end
+	if state.role then return state.role end
+	local label = LocalPlayer.PlayerGui:FindFirstChild("RoundGui")
+	label = label and label:FindFirstChild("Intro")
+	label = label and label:FindFirstChild("Role")
+	return label and label:IsA("TextLabel") and parseRole(label.Text, workspace:GetAttribute("RoundMode")) or nil
 end
 
 -- Seed allies when injected mid-round: the game outlines teammates with these Highlights.
@@ -121,7 +147,7 @@ local function classify(player, char)
 	if state.teammates[player.UserId] then return "ally" end
 	local mode = workspace:GetAttribute("RoundMode")
 	if mode == "FFA" or next(state.teammates) then return "enemy" end
-	local role = myRole()
+	local role = state.roleNow
 	if role and role.traitor then return "enemy" end
 	if (mode == "Homicide" or mode == "WildWest") and isSuspect(player, char) then return "suspect" end
 	return heldItem(char) and "armed" or "neutral"
@@ -142,7 +168,7 @@ end
 
 local function wantedTarget(kind)
 	local mode = flags["Target"]
-	if kind == "ally" then return false end
+	if not kind or kind == "ally" then return false end
 	if mode == "Everyone But Allies" then return true end
 	if mode == "Enemies + Armed" then return kind ~= "neutral" end
 	return kind == "enemy" or kind == "suspect"
@@ -384,6 +410,7 @@ local function drawPlayer(player, camera)
 	local char = player.Character
 	local root = rootOf(char)
 	local kind = root and isAlive(char) and classify(player, char)
+	state.kinds[player] = kind or nil
 	local dist = root and (camera.CFrame.Position - root.Position).Magnitude
 	local show = flags["ESP Enabled"] and kind and dist <= flags["ESP Max Distance"]
 		and not (kind == "ally" and flags["ESP Hide Allies"])
@@ -406,7 +433,8 @@ local function drawPlayer(player, camera)
 		-- Drawing and GUI properties reject nil, so every visibility below is coerced to a boolean.
 		e.bb.Enabled = flags["ESP Names"] == true and (isTarget == true or dist <= flags["Label Max Distance"])
 		e.text.TextColor3 = color
-		e.text.Text = infoText(player, char, root, dist)
+		local text = infoText(player, char, root, dist)
+		if e.text.Text ~= text then e.text.Text = text end
 
 		-- Screen geometry is placed every frame by placeDrawings; this just records what to draw.
 		e.char, e.color, e.faint, e.active = char, color, faint, true
@@ -430,8 +458,8 @@ local function screenBounds(camera, char)
 		local part = char:FindFirstChild(name)
 		if part then
 			local cf, half = part.CFrame, part.Size.Y / 2
-			for _, point in ipairs({cf.Position + cf.UpVector * half, cf.Position - cf.UpVector * half}) do
-				local p, onScreen = camera:WorldToViewportPoint(point)
+			for sign = -1, 1, 2 do
+				local p, onScreen = camera:WorldToViewportPoint(cf.Position + cf.UpVector * (half * sign))
 				-- Points behind the camera project mirrored; skip them, which matters up close.
 				if p.Z > 0 then
 					if onScreen then any = true end
@@ -485,6 +513,7 @@ end
 
 local function updateEsp()
 	local camera = workspace.CurrentCamera
+	state.roleNow = myRole() -- once per pass; classify() reads it for every player
 	for _, player in ipairs(Players:GetPlayers()) do
 		-- Isolated per player: one half-streamed character must not blank everyone else.
 		if player ~= LocalPlayer and not pcall(drawPlayer, player, camera) and esp[player] then
@@ -564,7 +593,7 @@ local function aimPoint(player, maxScreen)
 	local camera = workspace.CurrentCamera
 	local char = player.Character
 	local root = rootOf(char)
-	if player == LocalPlayer or not root or not isAlive(char) or not wantedTarget(classify(player, char))
+	if player == LocalPlayer or not root or not isAlive(char) or not wantedTarget(state.kinds[player])
 		or (flags["Ignore Downed"] and isDowned(char))
 		or (camera.CFrame.Position - root.Position).Magnitude > flags["Aim Max Distance"] then
 		return nil
@@ -675,7 +704,7 @@ local saved = {}
 local function override(key, inst, prop, active, value)
 	if active then
 		if saved[key] == nil then saved[key] = {inst, inst[prop]} end
-		inst[prop] = value
+		if inst[prop] ~= value then inst[prop] = value end
 	elseif saved[key] ~= nil then
 		pcall(function() inst[prop] = saved[key][2] end)
 		saved[key] = nil
@@ -720,16 +749,21 @@ local function gunAlerts()
 	end
 end
 
+-- XHlib re-measures a label on every Text write, so skip writes that change nothing.
+local function setLabel(label, text)
+	if label.main and label.main.Text ~= text then label.Text = text end
+end
+
 local function updateInfo()
 	local mode = workspace:GetAttribute("RoundMode")
-	labels.mode.Text = "Mode: " .. (mode and ((MODE_NAME[mode] or mode) .. (MODE_BLURB[mode] and (" (" .. MODE_BLURB[mode] .. ")") or "")) or "-")
-	labels.state.Text = "State: " .. tostring(workspace:GetAttribute("RoundState") or "-")
-	labels.map.Text = "Map: " .. tostring(workspace:GetAttribute("MapName") or "-")
+	setLabel(labels.mode, "Mode: " .. (mode and ((MODE_NAME[mode] or mode) .. (MODE_BLURB[mode] and (" (" .. MODE_BLURB[mode] .. ")") or "")) or "-"))
+	setLabel(labels.state, "State: " .. tostring(workspace:GetAttribute("RoundState") or "-"))
+	setLabel(labels.map, "Map: " .. tostring(workspace:GetAttribute("MapName") or "-"))
 	local endsAt = workspace:GetAttribute("RoundEndsAt")
 	local left = endsAt and math.max(0, endsAt - workspace:GetServerTimeNow())
-	labels.time.Text = "Time left: " .. (left and string.format("%d:%02d", left // 60, left % 60) or "-")
+	setLabel(labels.time, "Time left: " .. (left and string.format("%d:%02d", left // 60, left % 60) or "-"))
 	local role = myRole()
-	labels.role.Text = "Role: " .. (role and role.name ~= "" and role.name or "-") .. " / " .. tostring(LocalPlayer:GetAttribute("Profession") or "-")
+	setLabel(labels.role, "Role: " .. (role and role.name ~= "" and role.name or "-") .. " / " .. tostring(LocalPlayer:GetAttribute("Profession") or "-"))
 	local allies, spectating = 0, 0
 	for _ in pairs(state.teammates) do allies += 1 end
 	local armed, suspects = {}, {}
@@ -748,10 +782,10 @@ local function updateInfo()
 	table.sort(armed, function(a, b) return a.d < b.d end)
 	local lines = {}
 	for i = 1, math.min(#armed, 8) do lines[i] = armed[i].text end
-	labels.allies.Text = "Allies: " .. allies
-	labels.spectators.Text = "Spectating: " .. spectating
-	labels.threats.Text = #lines > 0 and table.concat(lines, "\n") or "Nobody armed"
-	labels.suspects.Text = #suspects > 0 and ("Suspects: " .. table.concat(suspects, ", ")) or "No suspects"
+	setLabel(labels.allies, "Allies: " .. allies)
+	setLabel(labels.spectators, "Spectating: " .. spectating)
+	setLabel(labels.threats, #lines > 0 and table.concat(lines, "\n") or "Nobody armed")
+	setLabel(labels.suspects, #suspects > 0 and ("Suspects: " .. table.concat(suspects, ", ")) or "No suspects")
 end
 
 -- Everything below runs from load-time connections: menu callbacks run with reduced capabilities.
@@ -774,13 +808,18 @@ connect(RoundRemote.OnClientEvent, function(kind, data)
 		for _, id in ipairs(type(data) == "table" and data or {}) do state.teammates[id] = true end
 	elseif kind == "Cleanup" or kind == "End" then
 		state.teammates = {}
-	elseif kind == "Intro" and type(data) == "table" and flags["Round Alerts"] then
-		library:SendNotification(6, string.format("%s: %s", MODE_NAME[data.mode] or tostring(data.mode or "Round"), tostring(data.role or "role unknown")))
+		state.role = nil
+	elseif kind == "Intro" and type(data) == "table" then
+		state.role = parseRole(data.role, data.mode)
+		if flags["Round Alerts"] then
+			library:SendNotification(6, string.format("%s: %s", MODE_NAME[data.mode] or tostring(data.mode or "Round"), tostring(data.role or "role unknown")))
+		end
 	end
 end)
 
 connect(Players.PlayerRemoving, function(player)
 	dropEsp(player)
+	state.kinds[player] = nil
 	gunSeen[player] = nil
 end)
 
@@ -789,7 +828,8 @@ library:Init()
 
 -- Before the game's camera reads CamState this frame.
 RunService:BindToRenderStep("RCityAim", Enum.RenderPriority.Camera.Value - 5, function(dt)
-	state.target = (flags["Aimbot"] or flags["Show Target Line"]) and findTarget() or nil
+	local aiming = flags["Aimbot"] and flags["Aimbot Key"]
+	state.target = (aiming or flags["Show Target Line"]) and findTarget() or nil
 	applyAimbot(dt)
 	drawFov()
 end)
