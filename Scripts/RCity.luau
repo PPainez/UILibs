@@ -1,4 +1,4 @@
--- xanhub | R City | Release 1.2.0
+-- xanhub | R City | Release 1.2.1
 -- Round state comes from workspace attributes, my role from the game's shared.RcRole, allies from
 -- RoundRemote "Teammates" (UserIds). Aim drives the game's CamState yaw/pitch.
 -- Anti-cheat kicks for any __namecall hook and for VirtualUser/VirtualInputManager; use neither.
@@ -170,8 +170,9 @@ local function wantedTarget(kind)
 	local mode = flags["Target"]
 	if not kind or kind == "ally" then return false end
 	if mode == "Everyone But Allies" then return true end
-	if mode == "Enemies + Armed" then return kind ~= "neutral" end
-	return kind == "enemy" or kind == "suspect"
+	-- "armed" only exists when no sides are known (Homicide innocent, Fear), where "enemy" never
+	-- occurs; counting it keeps Enemies useful there. Old configs saying "Enemies + Armed" land here too.
+	return kind ~= "neutral"
 end
 
 local window = {
@@ -206,7 +207,7 @@ do
 	aim:AddToggle({text = "Aimbot", tip = "Turns your view toward the target while the key is held"})
 	aim:AddBind({text = "Aimbot Key", key = Enum.UserInputType.MouseButton2, mode = "hold"})
 	aim:AddList({text = "Aim Part", values = {"UpperTorso", "Head", "HumanoidRootPart", "Closest"}})
-	aim:AddList({text = "Target", values = {"Enemies", "Enemies + Armed", "Everyone But Allies"}, tip = "Homicide innocents have no known enemies; pick Enemies + Armed there"})
+	aim:AddList({text = "Target", values = {"Enemies", "Everyone But Allies"}, tip = "Enemies also covers armed players when nobody's side is known, like a Homicide innocent"})
 	aim:AddToggle({text = "Only With Gun", state = true, tip = "Aim only while a gun is in your hands"})
 	aim:AddToggle({text = "Ignore Downed", state = true, tip = "Never aim at unconscious players"})
 	aim:AddToggle({text = "Visible Check", state = true})
