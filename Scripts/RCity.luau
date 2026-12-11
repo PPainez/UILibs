@@ -1,4 +1,4 @@
--- xanhub | R City | Release 1.1.0
+-- xanhub | R City | Release 1.2.0
 -- Round state comes from workspace attributes, my role from the game's shared.RcRole, allies from
 -- RoundRemote "Teammates" (UserIds). Aim drives the game's CamState yaw/pitch.
 -- Anti-cheat kicks for any __namecall hook and for VirtualUser/VirtualInputManager; use neither.
@@ -282,7 +282,8 @@ do
 	alerts:AddSlider({text = "Alert Range", min = 10, max = 300, value = 80, suffix = " studs"})
 
 	local loot = left:AddSection("Loot")
-	loot:AddToggle({text = "Loot Preview", state = true, tip = "Lists everything in a crate or body the moment you open it, with when each item unlocks"})
+	loot:AddToggle({text = "Loot Preview", state = true, tip = "Lists everything in a crate or body the moment you open it, with each item's search time"})
+	loot:AddToggle({text = "Auto Search", tip = "Searches every item back to back at the fastest time the server allows; you still click to take"})
 
 	local server = right:AddSection("Server")
 	-- Menu callbacks run with reduced capabilities, so buttons only queue the work.
@@ -661,8 +662,15 @@ local function applyAimbot(dt)
 	if flags["Only With Gun"] and not char:GetAttribute("RcGunHold") then return end
 	if os.clock() < t.reactAt then return end
 	local pitch, yaw = CamState.DirectionToAngles(t.pos - workspace.CurrentCamera.CFrame.Position)
-	local dYaw = CamState.AngleDifference(yaw, CamState.yaw)
-	local dPitch = pitch - CamState.pitch
+	-- Downed/ragdolled, the view follows the head and the gun aims along shared.MouseLook, which the
+	-- camera steers only by inYaw/inPitch deltas; measure from that and feed those deltas too.
+	local curPitch, curYaw = CamState.pitch, CamState.yaw
+	if char:GetAttribute("Ragdolled") == true or isDowned(char) then
+		local ok, look = pcall(function() return getrenv().shared.MouseLook end)
+		if ok and typeof(look) == "Vector3" then curPitch, curYaw = CamState.DirectionToAngles(look) end
+	end
+	local dYaw = CamState.AngleDifference(yaw, curYaw)
+	local dPitch = pitch - curPitch
 	-- Frame-rate independent ease; the step is then capped so big swings take time.
 	local s = math.max(flags["Smoothing"], 1)
 	local alpha = s <= 1 and 1 or 1 - (1 - 1 / s) ^ (dt * 60)
@@ -672,8 +680,11 @@ local function applyAimbot(dt)
 	if len > maxStep then
 		stepYaw, stepPitch = stepYaw / len * maxStep, stepPitch / len * maxStep
 	end
+	-- Same four fields the game's mouse handler moves.
 	CamState.yaw = CamState.NormalizeAngle(CamState.yaw + stepYaw)
 	CamState.pitch = math.clamp(CamState.pitch + stepPitch, -89, 89)
+	CamState.inYaw = (CamState.inYaw or 0) + stepYaw
+	CamState.inPitch = (CamState.inPitch or 0) + stepPitch
 end
 
 local function drawFov()
@@ -790,14 +801,67 @@ end
 
 -- Everything below runs from load-time connections: menu callbacks run with reduced capabilities.
 
--- The server sends every item up front as {id, name, model, revealTime}. Taking is still gated by
--- reveal time server-side, so this only lists the contents; the game's search UI is left alone.
+-- The server sends every item up front as {id, name, model, searched (0 = yes), size, searchTime}.
+-- It rejects a Search sent before that item's time has passed (measured live), so Auto Search
+-- holds the game's own slots one at a time and lets ItemClient send Search itself.
 local LootAction = ReplicatedStorage:WaitForChild("LootAction")
+
+-- Each real slot has a RenderStepped closure in ItemClient whose upvalues hold the item tuple, the
+-- hold table {over, down, lock} and the "searched" boolean (its only boolean upvalue). Decoys have none.
+local getUpvalues, getUpvalue = debug.getupvalues or getupvalues, debug.getupvalue or getupvalue
+local function lootSlots()
+	local slots = {}
+	for _, c in ipairs(getconnections(RunService.RenderStepped)) do
+		local f = c.Function
+		if f and (debug.info(f, "s") or ""):find("ItemClient", 1, true) then
+			local item, hold, boolIndex
+			for i, u in pairs(getUpvalues(f)) do
+				if type(u) == "table" and u.over ~= nil and u.down ~= nil and u.lock ~= nil then hold = u
+				elseif type(u) == "table" and type(u[1]) == "number" and type(u[2]) == "string" then item = u
+				elseif type(u) == "boolean" then boolIndex = i end
+			end
+			if item and hold and boolIndex then
+				table.insert(slots, {fn = f, item = item, hold = hold, boolIndex = boolIndex})
+			end
+		end
+	end
+	return slots
+end
+
+local searchRun = 0
+local function autoSearch(container)
+	searchRun += 1
+	local run = searchRun
+	task.wait(0.1) -- let ItemClient build the board first
+	-- ItemClient sets LootMenuOpen on the game's shared table; the executor's shared is a different one.
+	local ok, gameShared = pcall(function() return getrenv().shared end)
+	gameShared = ok and gameShared or shared
+	local function alive() return run == searchRun and not state.unloaded and gameShared.LootMenuOpen and flags["Auto Search"] end
+	while alive() do
+		local slot
+		for _, s in ipairs(lootSlots()) do
+			if not getUpvalue(s.fn, s.boolIndex) then slot = s break end
+		end
+		if not slot then return end
+		local started = os.clock()
+		while alive() and not getUpvalue(slot.fn, slot.boolIndex) and os.clock() - started < 6 do
+			slot.hold.over, slot.hold.down = true, true
+			RunService.RenderStepped:Wait()
+		end
+		-- ItemClient sets lock so the release click is not a Take; clear it so the next click takes.
+		slot.hold.over, slot.hold.down, slot.hold.lock, slot.hold.start = false, false, false, nil
+		task.wait(0.05)
+	end
+end
+
 connect(LootAction.OnClientEvent, function(kind, container, items)
-	if kind ~= "Contents" or not flags["Loot Preview"] or type(items) ~= "table" then return end
+	if kind ~= "Contents" or type(items) ~= "table" then return end
+	if flags["Auto Search"] then task.spawn(function() pcall(autoSearch, container) end) end
+	if not flags["Loot Preview"] then return end
 	local names = {}
 	for _, item in ipairs(items) do
-		table.insert(names, string.format("%s (%ds)", tostring(item[2]), math.ceil(tonumber(item[4]) or 0)))
+		local searched = item[4] == 0
+		table.insert(names, string.format("%s (%s)", tostring(item[2]), searched and "searched" or string.format("%.1fs", tonumber(item[6]) or 0)))
 	end
 	library:SendNotification(6, #names > 0 and ("Inside: " .. table.concat(names, ", ")) or "Nothing inside")
 end)
