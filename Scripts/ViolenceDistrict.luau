@@ -1,4 +1,4 @@
--- xanhub | Violence District | Release 1.0.0
+-- xanhub | Violence District | Release 1.1.0
 -- Anti-cheat notes (place 93978595733734, read 2026-12-11):
 --  * No client scanner was found (nothing reads LogService, hooks functions or checks CoreGui), but the
 --    server polices movement: characters carry AC_MovementGraceUntil / AC_StrictAllowedSpeedUntil /
@@ -69,6 +69,7 @@ do
 	world:AddToggle({text = "Hide Finished Gens", state = true})
 	world:AddToggle({text = "Exit Gates"}):AddColor({text = "Exit Color", color = Color3.fromRGB(90, 200, 255)})
 	world:AddToggle({text = "Hooks"}):AddColor({text = "Hook Color", color = Color3.fromRGB(200, 120, 255)})
+	world:AddToggle({text = "Pallet Chams", tip = "Outlines pallets that aren't broken"}):AddColor({text = "Pallet Color", color = Color3.fromRGB(255, 170, 60)})
 	world:AddSlider({text = "Text Size", min = 10, max = 20, value = 13})
 end
 
@@ -157,6 +158,7 @@ end)
 -- (about 5 x 7 x 7) stands in for the stun box. We predict the killer "Drop Lead" seconds ahead and
 -- press when that point (or the killer now) is inside the box.
 local palletCooldown = 0
+local killerVel = Vector3.zero
 
 local function killerRoot()
 	for _, p in ipairs(Players:GetPlayers()) do
@@ -202,15 +204,31 @@ local function palletStep()
 	if not (me and killer) then return end
 	local box = nearestPalletBox(me.Position)
 	if not box then return end
-	local v = killer.AssemblyLinearVelocity
-	local ahead = killer.Position + Vector3.new(v.X, 0, v.Z) * flags["Drop Lead"]
+	local ahead = killer.Position + killerVel * flags["Drop Lead"]
 	local margin = flags["Stun Margin"]
 	if inBox(box, killer.Position, margin) or inBox(box, ahead, margin) then
 		palletCooldown = os.clock() + 1.5
 		task.spawn(pcall, pressBind, "droppallet")
 	end
 end
-connect(RunService.Heartbeat, function() pcall(palletStep) end)
+-- Other players move through the game's own replication (NetMotion), so their
+-- AssemblyLinearVelocity reads 0; the killer's velocity comes from position changes instead.
+local lastKillerPos
+connect(RunService.Heartbeat, function(dt)
+	pcall(function()
+		local k = killerRoot()
+		if k and lastKillerPos and dt > 0 then
+			local d = k.Position - lastKillerPos
+			local v = Vector3.new(d.X, 0, d.Z) / dt
+			-- ignore teleports; smooth out frame jitter
+			killerVel = v.Magnitude > 60 and Vector3.zero or killerVel:Lerp(v, math.min(1, dt * 12))
+		else
+			killerVel = Vector3.zero
+		end
+		lastKillerPos = k and k.Position
+	end)
+	pcall(palletStep)
+end)
 
 ------------------------------------------------------------------ Speed Boost
 -- Character attributes that mean the game is moving you, or you are in an action.
@@ -341,6 +359,12 @@ local function scanObjects()
 			add(hook:FindFirstChild("HookPoint") or hook:FindFirstChildWhichIsA("BasePart"), "hook")
 		end
 	end
+	if flags["Pallet Chams"] and map:FindFirstChild("Pallets") then
+		for _, pallet in ipairs(map.Pallets:GetChildren()) do
+			-- Intact is the standing/dropped mesh; the Broken pieces sit beside it
+			table.insert(objects, {part = pallet:FindFirstChild("hitbox"), kind = "pallet", model = pallet:FindFirstChild("Intact") or pallet, pallet = pallet})
+		end
+	end
 	if flags["Exit Gates"] then
 		for _, gate in ipairs(map:GetChildren()) do
 			local lever = gate.Name == "Gate" and gate:FindFirstChild("ExitLever")
@@ -378,16 +402,6 @@ local function drawEsp(dt)
 			end
 		end
 	end
-	for char, h in pairs(chams) do
-		if not seen[char] then
-			if char.Parent == nil or not h.Parent then
-				h:Destroy()
-				chams[char] = nil
-			else
-				h.Enabled = false
-			end
-		end
-	end
 
 	scanAcc += dt
 	if scanAcc >= 0.5 then
@@ -409,6 +423,19 @@ local function drawEsp(dt)
 				label(o.part.Position, string.format("Hook %dm", dist), flags["Hook Color"])
 			elseif o.kind == "exit" then
 				label(o.part.Position + Vector3.new(0, 2, 0), string.format("Exit %dm", dist), flags["Exit Color"])
+			elseif o.kind == "pallet" and o.pallet:GetAttribute("PalletState") ~= "Broken" then
+				setCham(o.model, flags["Pallet Color"])
+				seen[o.model] = true
+			end
+		end
+	end
+	for key, h in pairs(chams) do
+		if not seen[key] then
+			if key.Parent == nil or not h.Parent then
+				h:Destroy()
+				chams[key] = nil
+			else
+				h.Enabled = false
 			end
 		end
 	end
