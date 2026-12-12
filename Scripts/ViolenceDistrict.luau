@@ -1,4 +1,4 @@
--- xanhub | Violence District | Release 1.1.0
+-- xanhub | Violence District | Release 1.2.0
 -- Anti-cheat notes (place 93978595733734, read 2026-12-11):
 --  * No client scanner was found (nothing reads LogService, hooks functions or checks CoreGui), but the
 --    server polices movement: characters carry AC_MovementGraceUntil / AC_StrictAllowedSpeedUntil /
@@ -50,9 +50,23 @@ do
 	pal:AddSlider({text = "Drop Lead", min = 0.1, max = 0.6, value = 0.3, float = 0.05, suffix = "s", tip = "How far ahead to predict the killer. Raise if the killer gets past before it lands"})
 	pal:AddSlider({text = "Stun Margin", min = 0, max = 3, value = 1, float = 0.5, suffix = " studs", tip = "Extra room around the pallet's stun box"})
 
+	local fl = right:AddSection("Flashlight")
+	fl:AddToggle({text = "Flashlight Aimbot", tip = "While you hold the flashlight button, keeps the beam on the killer's face"})
+	fl:AddSlider({text = "Aim Smoothing", min = 1, max = 10, value = 2, float = 0.5, tip = "1 snaps instantly; higher turns slower and looks more human"})
+
 	local mv = right:AddSection("Movement")
 	speedToggle = mv:AddToggle({text = "Speed Boost", tip = "Only during a round. Pauses during actions and turns itself off if the server pulls you back"})
 	mv:AddSlider({text = "Boost", min = 1, max = 8, value = 5, suffix = "%"})
+
+	local killerTab = library:AddTab("Killer")
+	local kl = killerTab:AddColumn()
+	local att = kl:AddSection("Attacks")
+	att:AddToggle({text = "Swing Aim", tip = "While you hold attack, turns you onto the nearest survivor in front of you"})
+	att:AddSlider({text = "Swing Aim Smoothing", min = 1, max = 10, value = 3, float = 0.5, tip = "1 snaps instantly; higher turns slower and looks more human"})
+	att:AddSlider({text = "Aim Range", min = 6, max = 25, value = 14, suffix = " studs"})
+	att:AddSlider({text = "Aim FOV", min = 20, max = 180, value = 90, suffix = " deg", tip = "Only survivors within this cone in front of you"})
+	att:AddToggle({text = "Auto Swing", tip = "Swings when a standing survivor is in range and in front of you"})
+	att:AddSlider({text = "Swing Range", min = 3, max = 12, value = 6, float = 0.5, suffix = " studs", tip = "Lower if it swings and misses; raise if it waits too long"})
 
 	local visuals = library:AddTab("Visuals")
 	local vl, vr = visuals:AddColumn(), visuals:AddColumn()
@@ -229,6 +243,107 @@ connect(RunService.Heartbeat, function(dt)
 	end)
 	pcall(palletStep)
 end)
+
+------------------------------------------------------------------ Flashlight Aimbot
+-- While the flashlight is on, FlashlightClient (RenderPriority.Character) turns your body to the
+-- camera's look direction and tilts the arm by its pitch; the server judges the blind from that
+-- replicated pose. So the camera is aimed at the killer's head from Camera+1, just before it reads it.
+local function flashlightHeld()
+	local char = LocalPlayer.Character
+	if not (char and char:FindFirstChild("Flashlight")) then return end
+	local raw = tostring(LocalPlayer:GetAttribute("kb_itemtrigger") or "MouseButton1")
+	if raw == "MouseButton1" then return UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) end
+	if raw == "MouseButton2" then return UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) end
+	local ok, key = pcall(function() return Enum.KeyCode[raw] end)
+	return ok and key and UserInputService:IsKeyDown(key)
+end
+
+local function flashlightAim(dt)
+	if not flags["Flashlight Aimbot"] or library.open or not flashlightHeld() then return end
+	local me = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+	local killer = killerRoot()
+	local head = killer and killer.Parent:FindFirstChild("Head") or killer
+	if not (me and head) then return end
+	-- direction from your torso (where the beam starts), applied to the camera
+	local dir = (head.Position - (me.Position + Vector3.new(0, 1.5, 0))).Unit
+	local camera = workspace.CurrentCamera
+	local cf = camera.CFrame
+	local want = CFrame.lookAt(cf.Position, cf.Position + dir)
+	local alpha = 1 - (1 - 1 / flags["Aim Smoothing"]) ^ (dt * 60)
+	camera.CFrame = cf:Lerp(want, alpha)
+end
+RunService:BindToRenderStep("XHVDFlashAim", Enum.RenderPriority.Camera.Value + 1, function(dt)
+	pcall(flashlightAim, dt)
+end)
+
+------------------------------------------------------------------ Killer: Swing Aim / Auto Swing
+-- Hits are judged by the server (BasicAttack is fired with no target), so nothing here changes
+-- reach; it only turns you onto survivors and swings at the right distance. Killer facing follows
+-- the camera (Lookvectorgiver sends it to the server every 0.1 s), so aim is a Camera+1 write.
+local function bindDown(action, default)
+	local raw = tostring(LocalPlayer:GetAttribute("kb_" .. action) or default)
+	if raw == "MouseButton1" then return UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) end
+	if raw == "MouseButton2" then return UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) end
+	local ok, key = pcall(function() return Enum.KeyCode[raw] end)
+	return ok and key and UserInputService:IsKeyDown(key)
+end
+
+-- Nearest standing survivor within range and inside the view cone; returns root, distance.
+local function survivorTarget(range, fovDeg)
+	local me = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+	if not me then return end
+	local look = workspace.CurrentCamera.CFrame.LookVector
+	look = Vector3.new(look.X, 0, look.Z).Unit
+	local cosMax = math.cos(math.rad(fovDeg / 2))
+	local best, bestDist
+	for _, p in ipairs(Players:GetPlayers()) do
+		local ch = p.Character
+		local root = ch and ch:FindFirstChild("HumanoidRootPart")
+		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+		if p.Team and p.Team.Name == "Survivors" and root and hum and hum.Health > 0
+			and not (ch:GetAttribute("Knocked") or ch:GetAttribute("IsHooked") or ch:GetAttribute("IsCarried")) then
+			local d = root.Position - me.Position
+			local flat = Vector3.new(d.X, 0, d.Z)
+			local dist = flat.Magnitude
+			if dist <= range and (dist < 2 or flat.Unit:Dot(look) >= cosMax) and (not best or dist < bestDist) then
+				best, bestDist = root, dist
+			end
+		end
+	end
+	return best, bestDist
+end
+
+local function isKiller()
+	return LocalPlayer.Team ~= nil and LocalPlayer.Team.Name == "Killer"
+end
+
+local function swingAim(dt)
+	if not flags["Swing Aim"] or library.open or not isKiller() or not bindDown("basicattack", "MouseButton1") then return end
+	local target = survivorTarget(flags["Aim Range"], flags["Aim FOV"])
+	if not target then return end
+	local camera = workspace.CurrentCamera
+	local cf = camera.CFrame
+	-- aim at the torso, keeping your current height so the view doesn't dip
+	local want = CFrame.lookAt(cf.Position, Vector3.new(target.Position.X, cf.Position.Y + (target.Position.Y - cf.Position.Y) * 0.5, target.Position.Z))
+	local alpha = 1 - (1 - 1 / flags["Swing Aim Smoothing"]) ^ (dt * 60)
+	camera.CFrame = cf:Lerp(want, alpha)
+end
+RunService:BindToRenderStep("XHVDSwingAim", Enum.RenderPriority.Camera.Value + 1, function(dt)
+	pcall(swingAim, dt)
+end)
+
+local swingCooldown = 0
+local function autoSwing()
+	if not flags["Auto Swing"] or library.open or not isKiller() or os.clock() < swingCooldown then return end
+	local char = LocalPlayer.Character
+	if not char or char:GetAttribute("IsCarrying") or char:GetAttribute("IsStunned") then return end
+	-- a 40 degree cone: the swing only lands on what is roughly in front of you
+	if survivorTarget(flags["Swing Range"], 40) then
+		swingCooldown = os.clock() + 1.2
+		task.spawn(pcall, pressBind, "basicattack")
+	end
+end
+connect(RunService.Heartbeat, function() pcall(autoSwing) end)
 
 ------------------------------------------------------------------ Speed Boost
 -- Character attributes that mean the game is moving you, or you are in an action.
@@ -447,6 +562,8 @@ library:Init()
 
 library:AddCleanup(function()
 	for _, c in ipairs(connections) do pcall(c.Disconnect, c) end
+	pcall(RunService.UnbindFromRenderStep, RunService, "XHVDFlashAim")
+	pcall(RunService.UnbindFromRenderStep, RunService, "XHVDSwingAim")
 	for _, t in ipairs(pool) do pcall(t.Remove, t) end
 	for _, h in pairs(chams) do pcall(h.Destroy, h) end
 end)
