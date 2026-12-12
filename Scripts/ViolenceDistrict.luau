@@ -1,4 +1,4 @@
--- xanhub | Violence District | Release 1.2.0
+-- xanhub | Violence District | Release 1.2.1
 -- Anti-cheat notes (place 93978595733734, read 2026-12-11):
 --  * No client scanner was found (nothing reads LogService, hooks functions or checks CoreGui), but the
 --    server polices movement: characters carry AC_MovementGraceUntil / AC_StrictAllowedSpeedUntil /
@@ -251,7 +251,8 @@ end)
 local function flashlightHeld()
 	local char = LocalPlayer.Character
 	if not (char and char:FindFirstChild("Flashlight")) then return end
-	local raw = tostring(LocalPlayer:GetAttribute("kb_itemtrigger") or "MouseButton1")
+	-- FlashlightClient switches the beam on KeybindsConfig "item" (kb_item, Mouse2 by default)
+	local raw = tostring(LocalPlayer:GetAttribute("kb_item") or "MouseButton2")
 	if raw == "MouseButton1" then return UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) end
 	if raw == "MouseButton2" then return UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) end
 	local ok, key = pcall(function() return Enum.KeyCode[raw] end)
