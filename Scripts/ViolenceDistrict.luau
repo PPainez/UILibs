@@ -1,0 +1,425 @@
+-- xanhub | Violence District | Release 1.0.0
+-- Anti-cheat notes (place 93978595733734, read 2026-12-11):
+--  * No client scanner was found (nothing reads LogService, hooks functions or checks CoreGui), but the
+--    server polices movement: characters carry AC_MovementGraceUntil / AC_StrictAllowedSpeedUntil /
+--    AC_ServerAnchor and a "Speed" attribute, and FlingReport sends the killer's recent motion to the
+--    server when horizontal speed passes 60 or the camera strays 100 studs. So: no noclip, teleports,
+--    WalkSpeed writes or remote calls. Speed Boost is a small per-frame nudge, capped at 8%.
+--  * Skill checks are decided on the client: the Skillcheck-gen / Skillcheck-player InputBegan handler
+--    reads Line.Rotation against Goal.Rotation (great = goal+102..116, good = ..159) and reports it.
+--    Potassium hides game connection functions, so Auto Skill Check presses your bound key with
+--    keypress (an OS-level press: reaches Roblox with gameProcessed=false, creates no
+--    VirtualInputManager). Only while the Roblox window is focused.
+--  * An uncaught error from injected code can reach the console, so every callback is pcalled.
+
+local libChunk = loadstring(game:HttpGet("https://raw.githubusercontent.com/PPainez/UILibs/04482d59fda10b940c88e679921719d4fc85c934/XHlib.lua"))
+local mute = function() end
+setfenv(libChunk, setmetatable({print = mute, warn = mute}, {__index = getfenv(1)}))
+local library = libChunk()
+library:SetTitle("Violence District")
+pcall(function()
+	if not isfolder("XHlib") then makefolder("XHlib") end
+	if not isfolder("XHlib/ViolenceDistrict") then makefolder("XHlib/ViolenceDistrict") end
+	library.foldername = "XHlib/ViolenceDistrict"
+end)
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+local flags = library.flags
+
+local connections = {}
+local function connect(signal, fn)
+	local c = signal:Connect(fn)
+	table.insert(connections, c)
+	return c
+end
+
+local speedToggle
+do
+	local main = library:AddTab("Main")
+	local left, right = main:AddColumn(), main:AddColumn()
+
+	local sc = left:AddSection("Skill Checks")
+	sc:AddToggle({text = "Auto Skill Check", tip = "Hits generator and healing skill checks for you"})
+	sc:AddSlider({text = "Perfect Chance", min = 0, max = 100, value = 85, suffix = "%", tip = "How often it lands a great; the rest land a good. 100% every time stands out"})
+
+	local pal = left:AddSection("Pallets")
+	pal:AddToggle({text = "Auto Pallet", tip = "While you stand at a pallet, drops it when the killer is about to be under it"})
+	pal:AddSlider({text = "Drop Lead", min = 0.1, max = 0.6, value = 0.3, float = 0.05, suffix = "s", tip = "How far ahead to predict the killer. Raise if the killer gets past before it lands"})
+	pal:AddSlider({text = "Stun Margin", min = 0, max = 3, value = 1, float = 0.5, suffix = " studs", tip = "Extra room around the pallet's stun box"})
+
+	local mv = right:AddSection("Movement")
+	speedToggle = mv:AddToggle({text = "Speed Boost", tip = "Only during a round. Pauses during actions and turns itself off if the server pulls you back"})
+	mv:AddSlider({text = "Boost", min = 1, max = 8, value = 5, suffix = "%"})
+
+	local visuals = library:AddTab("Visuals")
+	local vl, vr = visuals:AddColumn(), visuals:AddColumn()
+	local esp = vl:AddSection("Players")
+	esp:AddToggle({text = "Player ESP"})
+	esp:AddToggle({text = "Chams", state = true, tip = "Outlines players through walls"})
+	esp:AddToggle({text = "Show Distance", state = true})
+	esp:AddColor({text = "Killer Color", color = Color3.fromRGB(235, 50, 50)})
+	esp:AddColor({text = "Survivor Color", color = Color3.fromRGB(80, 230, 120)})
+	esp:AddColor({text = "Downed Color", color = Color3.fromRGB(255, 150, 40)})
+
+	local world = vr:AddSection("Objects")
+	world:AddToggle({text = "Generators"}):AddColor({text = "Generator Color", color = Color3.fromRGB(255, 230, 90)})
+	world:AddToggle({text = "Hide Finished Gens", state = true})
+	world:AddToggle({text = "Exit Gates"}):AddColor({text = "Exit Color", color = Color3.fromRGB(90, 200, 255)})
+	world:AddToggle({text = "Hooks"}):AddColor({text = "Hook Color", color = Color3.fromRGB(200, 120, 255)})
+	world:AddSlider({text = "Text Size", min = 10, max = 20, value = 13})
+end
+
+local function inRound()
+	local team = LocalPlayer.Team
+	return team ~= nil and (team.Name == "Survivors" or team.Name == "Killer")
+end
+
+------------------------------------------------------------------ Auto Skill Check
+local check = {visible = false, goal = nil, target = nil, fired = false}
+
+-- Windows virtual-key codes for the binds the settings menu offers most; letters map to themselves.
+local VK = {Space = 0x20, LeftShift = 0xA0, RightShift = 0xA1, LeftControl = 0xA2, RightControl = 0xA3, LeftAlt = 0xA4, RightAlt = 0xA5}
+
+-- Presses one of the player's binds (attribute kb_<action>, e.g. kb_skillcheck) for 30-60 ms.
+local function pressBind(action)
+	if isrbxactive and not isrbxactive() then return end
+	local raw = tostring(LocalPlayer:GetAttribute("kb_" .. action) or "Space")
+	local hold = 0.03 + math.random() * 0.03
+	if raw == "MouseButton1" then
+		mouse1press() task.wait(hold) mouse1release()
+	elseif raw == "MouseButton2" then
+		mouse2press() task.wait(hold) mouse2release()
+	else
+		local vk = VK[raw] or (#raw == 1 and raw:match("%w") and raw:upper():byte())
+		if not vk then return end
+		keypress(vk) task.wait(hold) keyrelease(vk)
+	end
+end
+
+local function pickTarget(goal)
+	-- great zone goal+102..116 (aim near its middle), good zone ..159
+	if math.random(1, 100) <= flags["Perfect Chance"] then
+		return goal + 107 + math.random() * 4
+	end
+	return goal + 125 + math.random() * 22
+end
+
+-- Degrees the needle moves between our press and the game seeing it; learnt from each press.
+local lag = 6
+
+local function checkParts()
+	local gui = LocalPlayer.PlayerGui:FindFirstChild("SkillCheckPromptGui")
+	local frame = gui and gui:FindFirstChild("Check")
+	return frame, frame and frame:FindFirstChild("Line"), frame and frame:FindFirstChild("Goal")
+end
+
+local function skillStep()
+	if not flags["Auto Skill Check"] then return end
+	local frame, line, goal = checkParts()
+	if not (frame and frame.Visible and line and goal) then
+		check.visible = false
+		return
+	end
+	-- a new check, or King's Scourge moving the zone mid-check
+	if not check.visible or goal.Rotation ~= check.goal then
+		check.visible, check.goal, check.fired = true, goal.Rotation, false
+		check.target = pickTarget(goal.Rotation)
+	end
+	if check.fired then return end
+	local rot = line.Rotation
+	if rot + lag >= check.target and rot <= goal.Rotation + 159 then
+		check.fired, check.pressRot = true, rot
+		task.spawn(pcall, pressBind, "skillcheck")
+	end
+end
+connect(RunService.RenderStepped, function() pcall(skillStep) end)
+
+connect(UserInputService.InputBegan, function(input)
+	pcall(function()
+		if not check.pressRot then return end
+		local raw = tostring(LocalPlayer:GetAttribute("kb_skillcheck") or "Space")
+		if input.KeyCode.Name ~= raw and input.UserInputType.Name ~= raw then return end
+		local _, line = checkParts()
+		local moved = line and line.Rotation - check.pressRot
+		check.pressRot = nil
+		if moved and moved >= 0 and moved < 30 then
+			lag = math.clamp(lag * 0.6 + moved * 0.4, 0, 20)
+		end
+	end)
+end)
+
+------------------------------------------------------------------ Auto Pallet
+-- The game shows pcprompts.Frame.PalletDropPromptGui while you can drop a pallet and drops it on your
+-- kb_droppallet press. The stun itself is judged by the server; Map.Pallets.<pallet>.hitbox
+-- (about 5 x 7 x 7) stands in for the stun box. We predict the killer "Drop Lead" seconds ahead and
+-- press when that point (or the killer now) is inside the box.
+local palletCooldown = 0
+
+local function killerRoot()
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p.Team and p.Team.Name == "Killer" then
+			local ch = p.Character
+			return ch and ch:FindFirstChild("HumanoidRootPart")
+		end
+	end
+end
+
+local function nearestPalletBox(origin)
+	local folder = workspace:FindFirstChild("Map")
+	folder = folder and folder:FindFirstChild("Pallets")
+	if not folder then return end
+	local best, bestDist = nil, 12
+	for _, pallet in ipairs(folder:GetChildren()) do
+		local box = pallet:FindFirstChild("hitbox")
+		local state = pallet:GetAttribute("PalletState")
+		if box and (state == nil or state == "Upright") then
+			local d = (box.Position - origin).Magnitude
+			if d < bestDist then best, bestDist = box, d end
+		end
+	end
+	return best
+end
+
+local function inBox(box, point, margin)
+	local p = box.CFrame:PointToObjectSpace(point)
+	local half = box.Size / 2
+	-- height is generous: only the floor plan matters for a standing killer
+	return math.abs(p.X) <= half.X + margin and math.abs(p.Z) <= half.Z + margin and math.abs(p.Y) <= half.Y + 4
+end
+
+local function palletStep()
+	if not flags["Auto Pallet"] or os.clock() < palletCooldown then return end
+	if not (LocalPlayer.Team and LocalPlayer.Team.Name == "Survivors") then return end
+	local frame = LocalPlayer.PlayerGui:FindFirstChild("pcprompts")
+	frame = frame and frame:FindFirstChild("Frame")
+	local prompt = frame and frame:FindFirstChild("PalletDropPromptGui")
+	if not (prompt and prompt.Visible) then return end
+	local me = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+	local killer = killerRoot()
+	if not (me and killer) then return end
+	local box = nearestPalletBox(me.Position)
+	if not box then return end
+	local v = killer.AssemblyLinearVelocity
+	local ahead = killer.Position + Vector3.new(v.X, 0, v.Z) * flags["Drop Lead"]
+	local margin = flags["Stun Margin"]
+	if inBox(box, killer.Position, margin) or inBox(box, ahead, margin) then
+		palletCooldown = os.clock() + 1.5
+		task.spawn(pcall, pressBind, "droppallet")
+	end
+end
+connect(RunService.Heartbeat, function() pcall(palletStep) end)
+
+------------------------------------------------------------------ Speed Boost
+-- Character attributes that mean the game is moving you, or you are in an action.
+local PAUSE = {"Knocked", "IsCarried", "IsCarrying", "IsHooked", "isvaulting", "issliding", "AC_ServerAnchor", "IsStunned", "Immobile"}
+local lastPos, lastNudge
+local lastStrict, strictPause = nil, 0
+
+local function speedOff(reason)
+	lastPos, lastNudge = nil, nil
+	if speedToggle and flags["Speed Boost"] then
+		pcall(speedToggle.SetState, speedToggle, false)
+		pcall(library.SendNotification, library, 5, reason)
+	end
+end
+
+local function speedStep(dt)
+	if not flags["Speed Boost"] or not inRound() then lastPos = nil return end
+	local char = LocalPlayer.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not (hum and root) or hum.Health <= 0 then lastPos = nil return end
+
+	-- Rubberband check: the server snapping us back shows as a jump against our last nudge.
+	if lastPos and lastNudge then
+		local moved = root.Position - lastPos
+		moved = Vector3.new(moved.X, 0, moved.Z)
+		if moved.Magnitude > 4 and moved:Dot(lastNudge) < 0 then
+			speedOff("Speed Boost off: the server pulled you back. Try a lower boost.")
+			return
+		end
+	end
+	lastPos, lastNudge = nil, nil
+
+	if root.Anchored or hum.WalkSpeed <= 0 or hum.FloorMaterial == Enum.Material.Air then return end
+	local dir = hum.MoveDirection
+	if dir.Magnitude < 0.1 then return end
+	for _, name in ipairs(PAUSE) do
+		if char:GetAttribute(name) == true then return end
+	end
+	-- The server re-stamps AC_StrictAllowedSpeedUntil when it opens a strict speed window, on a clock
+	-- the client can't read. shortcut: pauses 3 s per new stamp; measure real window lengths if rubberbands show up.
+	local strict = char:GetAttribute("AC_StrictAllowedSpeedUntil")
+	if strict ~= lastStrict then
+		lastStrict, strictPause = strict, os.clock() + 3
+	end
+	if os.clock() < strictPause then return end
+
+	local nudge = Vector3.new(dir.X, 0, dir.Z).Unit * hum.WalkSpeed * (flags["Boost"] / 100) * dt
+	root.CFrame += nudge
+	lastPos, lastNudge = root.Position, nudge
+end
+connect(RunService.Heartbeat, function(dt) pcall(speedStep, dt) end)
+
+------------------------------------------------------------------ ESP
+local FONT = Drawing.Fonts and Drawing.Fonts.Plex or 2
+local function newText()
+	local t = Drawing.new("Text")
+	t.Center, t.Outline, t.Font, t.Visible = true, true, FONT, false
+	return t
+end
+
+local hlParent
+pcall(function() hlParent = gethui() end)
+
+local pool, poolUsed = {}, 0
+local function label(pos, text, color)
+	local camera = workspace.CurrentCamera
+	local s, on = camera:WorldToViewportPoint(pos)
+	if not on then return end
+	poolUsed += 1
+	local t = pool[poolUsed] or newText()
+	pool[poolUsed] = t
+	t.Text, t.Color, t.Size = text, color, flags["Text Size"]
+	t.Position, t.Visible = Vector2.new(s.X, s.Y), true
+end
+
+local chams = {}
+local function setCham(char, color)
+	local h = chams[char]
+	if not (h and h.Parent) then
+		if not hlParent then return end
+		h = Instance.new("Highlight")
+		h.Archivable = false
+		h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		h.FillTransparency, h.OutlineTransparency = 0.75, 0
+		h.Adornee = char
+		h.Parent = hlParent
+		chams[char] = h
+	end
+	h.FillColor, h.OutlineColor, h.Enabled = color, color, true
+end
+
+-- MorphedKiller is the internal id ("Killer", "Stalker"); the in-game name ("The Killer") is on the
+-- killer's select card, a TextLabel named "Name" somewhere under ReplicatedStorage.Killers[id].Frame.
+local function killerName(id)
+	id = tostring(id or "Killer")
+	local folder = game:GetService("ReplicatedStorage"):FindFirstChild("Killers")
+	local card = folder and folder:FindFirstChild(id)
+	card = card and card:FindFirstChild("Frame")
+	local name = card and card:FindFirstChild("Name", true)
+	return name and name:IsA("TextLabel") and name.Text ~= "" and name.Text or id
+end
+
+local function playerState(char, hum)
+	if char:GetAttribute("IsHooked") then return "hooked", true end
+	if char:GetAttribute("IsCarried") then return "carried", true end
+	if char:GetAttribute("Knocked") then return "down", true end
+	if hum.Health < hum.MaxHealth then return "injured", false end
+	return nil, false
+end
+
+local objects = {}
+local scanAcc = 0
+local function scanObjects()
+	table.clear(objects)
+	local map = workspace:FindFirstChild("Map")
+	if not map then return end
+	local function add(part, kind, gen)
+		if part then table.insert(objects, {part = part, kind = kind, gen = gen}) end
+	end
+	if flags["Generators"] and map:FindFirstChild("Generators") then
+		for _, gen in ipairs(map.Generators:GetChildren()) do
+			add(gen:FindFirstChild("RootPart") or gen:FindFirstChild("HitBox"), "gen", gen)
+		end
+	end
+	if flags["Hooks"] and map:FindFirstChild("Hooks") then
+		for _, hook in ipairs(map.Hooks:GetChildren()) do
+			add(hook:FindFirstChild("HookPoint") or hook:FindFirstChildWhichIsA("BasePart"), "hook")
+		end
+	end
+	if flags["Exit Gates"] then
+		for _, gate in ipairs(map:GetChildren()) do
+			local lever = gate.Name == "Gate" and gate:FindFirstChild("ExitLever")
+			if lever then add(lever:FindFirstChild("Main") or lever:FindFirstChildWhichIsA("BasePart"), "exit") end
+		end
+	end
+end
+
+local function drawEsp(dt)
+	poolUsed = 0
+	local camera = workspace.CurrentCamera
+	local origin = camera.CFrame.Position
+	local seen = {}
+
+	if flags["Player ESP"] then
+		for _, player in ipairs(Players:GetPlayers()) do
+			local char = player.Character
+			local team = player.Team and player.Team.Name
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			-- killer morphs can lack a Head, so fall back to the root
+			local head = char and (char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart"))
+			if player ~= LocalPlayer and hum and head and (team == "Killer" or team == "Survivors") then
+				local killer = team == "Killer"
+				local state, downed = playerState(char, hum)
+				local color = killer and flags["Killer Color"] or downed and flags["Downed Color"] or flags["Survivor Color"]
+				local text = player.DisplayName
+				if killer then text = killerName(char:GetAttribute("MorphedKiller")) end
+				if state then text ..= " (" .. state .. ")" end
+				if flags["Show Distance"] then text ..= string.format(" %dm", (head.Position - origin).Magnitude) end
+				label(head.Position + Vector3.new(0, head.Name == "Head" and 2 or 4, 0), text, color)
+				if flags["Chams"] then
+					setCham(char, color)
+					seen[char] = true
+				end
+			end
+		end
+	end
+	for char, h in pairs(chams) do
+		if not seen[char] then
+			if char.Parent == nil or not h.Parent then
+				h:Destroy()
+				chams[char] = nil
+			else
+				h.Enabled = false
+			end
+		end
+	end
+
+	scanAcc += dt
+	if scanAcc >= 0.5 then
+		scanAcc = 0
+		scanObjects()
+	end
+	for _, o in ipairs(objects) do
+		if o.part.Parent then
+			local dist = (o.part.Position - origin).Magnitude
+			if o.kind == "gen" then
+				local progress = tonumber(o.gen:GetAttribute("RepairProgress")) or 0
+				local done = progress >= 100
+				if not (done and flags["Hide Finished Gens"]) then
+					local color = done and Color3.fromRGB(120, 255, 120) or flags["Generator Color"]
+					local text = done and string.format("Gen done %dm", dist) or string.format("Gen %d%% %dm", math.floor(progress), dist)
+					label(o.part.Position + Vector3.new(0, 3, 0), text, color)
+				end
+			elseif o.kind == "hook" then
+				label(o.part.Position, string.format("Hook %dm", dist), flags["Hook Color"])
+			elseif o.kind == "exit" then
+				label(o.part.Position + Vector3.new(0, 2, 0), string.format("Exit %dm", dist), flags["Exit Color"])
+			end
+		end
+	end
+	for i = poolUsed + 1, #pool do pool[i].Visible = false end
+end
+connect(RunService.RenderStepped, function(dt) pcall(drawEsp, dt) end)
+
+library:Init()
+
+library:AddCleanup(function()
+	for _, c in ipairs(connections) do pcall(c.Disconnect, c) end
+	for _, t in ipairs(pool) do pcall(t.Remove, t) end
+	for _, h in pairs(chams) do pcall(h.Destroy, h) end
+end)
