@@ -1,4 +1,4 @@
--- xanhub | Violence District | Release 1.2.3
+-- xanhub | Violence District | Release 1.3.0
 -- Anti-cheat notes (place 93978595733734, read 2026-12-11):
 --  * No client scanner was found (nothing reads LogService, hooks functions or checks CoreGui), but the
 --    server polices movement: characters carry AC_MovementGraceUntil / AC_StrictAllowedSpeedUntil /
@@ -26,6 +26,7 @@ end)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local CollectionService = game:GetService("CollectionService")
 local LocalPlayer = Players.LocalPlayer
 local flags = library.flags
 
@@ -42,13 +43,17 @@ do
 	local left, right = main:AddColumn(), main:AddColumn()
 
 	local sc = left:AddSection("Skill Checks")
-	sc:AddToggle({text = "Auto Skill Check", tip = "Hits generator and healing skill checks for you"})
+	sc:AddToggle({text = "Auto Skill Check", tip = "Hits generator, healing and bear trap escape skill checks for you"})
 	sc:AddSlider({text = "Perfect Chance", min = 0, max = 100, value = 85, suffix = "%", tip = "How often it lands a great; the rest land a good. 100% every time stands out"})
 
 	local pal = left:AddSection("Pallets")
 	pal:AddToggle({text = "Auto Pallet", tip = "While you stand at a pallet, drops it when the killer is about to be under it"})
 	pal:AddSlider({text = "Drop Lead", min = 0.1, max = 0.6, value = 0.3, float = 0.05, suffix = "s", tip = "How far ahead to predict the killer. Raise if the killer gets past before it lands"})
 	pal:AddSlider({text = "Stun Margin", min = 0, max = 3, value = 1, float = 0.5, suffix = " studs", tip = "Extra room around the pallet's stun box"})
+
+	local bt = left:AddSection("Bear Traps")
+	bt:AddToggle({text = "Avoid Bear Traps", tip = "Steers you around armed bear traps while you move"})
+	bt:AddSlider({text = "Trap Margin", min = 0, max = 3, value = 1, float = 0.5, suffix = " studs", tip = "Extra room kept from the trap's trigger radius"})
 
 	local fl = right:AddSection("Flashlight")
 	fl:AddToggle({text = "Flashlight Aimbot", tip = "While you hold the flashlight button, keeps the beam on the killer's face"})
@@ -84,6 +89,7 @@ do
 	world:AddToggle({text = "Exit Gates"}):AddColor({text = "Exit Color", color = Color3.fromRGB(90, 200, 255)})
 	world:AddToggle({text = "Hooks"}):AddColor({text = "Hook Color", color = Color3.fromRGB(200, 120, 255)})
 	world:AddToggle({text = "Pallet Chams", tip = "Outlines pallets that aren't broken"}):AddColor({text = "Pallet Color", color = Color3.fromRGB(255, 170, 60)})
+	world:AddToggle({text = "Bear Trap Chams", tip = "Outlines armed bear traps"}):AddColor({text = "Bear Trap Color", color = Color3.fromRGB(255, 60, 120)})
 	world:AddSlider({text = "Text Size", min = 10, max = 20, value = 13})
 end
 
@@ -114,38 +120,45 @@ local function pressBind(action)
 	end
 end
 
-local function pickTarget(goal)
-	-- great zone goal+102..116 (aim near its middle), good zone ..159
-	if math.random(1, 100) <= flags["Perfect Chance"] then
+-- great zone goal+102..116 (aim near its middle); good zone from 116 to goodEnd
+local function pickTarget(goal, goodEnd, perfectOnly)
+	if perfectOnly or math.random(1, 100) <= flags["Perfect Chance"] then
 		return goal + 107 + math.random() * 4
 	end
-	return goal + 125 + math.random() * 22
+	return goal + 120 + math.random() * (goodEnd - 124)
 end
 
 -- Degrees the needle moves between our press and the game seeing it; learnt from each press.
 local lag = 6
 
+-- Generator/heal checks use Goal (good up to +159). Bear trap escapes (TrapClient) use TrapGoal
+-- (good only up to +140) or TrapPerfect (only a great counts, anything else cancels the escape).
 local function checkParts()
 	local gui = LocalPlayer.PlayerGui:FindFirstChild("SkillCheckPromptGui")
 	local frame = gui and gui:FindFirstChild("Check")
-	return frame, frame and frame:FindFirstChild("Line"), frame and frame:FindFirstChild("Goal")
+	if not frame then return end
+	local line = frame:FindFirstChild("Line")
+	local trapPerfect, trapGoal = frame:FindFirstChild("TrapPerfect"), frame:FindFirstChild("TrapGoal")
+	if trapPerfect and trapPerfect.Visible then return frame, line, trapPerfect, 116, true end
+	if trapGoal and trapGoal.Visible then return frame, line, trapGoal, 140, false end
+	return frame, line, frame:FindFirstChild("Goal"), 159, false
 end
 
 local function skillStep()
 	if not flags["Auto Skill Check"] then return end
-	local frame, line, goal = checkParts()
+	local frame, line, goal, goodEnd, perfectOnly = checkParts()
 	if not (frame and frame.Visible and line and goal) then
 		check.visible = false
 		return
 	end
-	-- a new check, or King's Scourge moving the zone mid-check
-	if not check.visible or goal.Rotation ~= check.goal then
-		check.visible, check.goal, check.fired = true, goal.Rotation, false
-		check.target = pickTarget(goal.Rotation)
+	-- a new check, King's Scourge moving the zone, or the next check of a trap escape
+	if not check.visible or goal ~= check.goalPart or goal.Rotation ~= check.goal then
+		check.visible, check.goalPart, check.goal, check.fired = true, goal, goal.Rotation, false
+		check.target = pickTarget(goal.Rotation, goodEnd, perfectOnly)
 	end
 	if check.fired then return end
 	local rot = line.Rotation
-	if rot + lag >= check.target and rot <= goal.Rotation + 159 then
+	if rot + lag >= check.target and rot <= goal.Rotation + goodEnd then
 		check.fired, check.pressRot = true, rot
 		task.spawn(pcall, pressBind, "skillcheck")
 	end
@@ -366,6 +379,53 @@ local function autoSwing()
 end
 connect(RunService.Heartbeat, function() pcall(autoSwing) end)
 
+------------------------------------------------------------------ Anti Bear Trap
+-- TrapClient catches you when your horizontal distance to an armed trap's hitbox is within
+-- (max(X, Z) / 2 + 1) studs, x1.2 while sprinting, and |dy| <= 5.
+local function armedTraps()
+	local out = {}
+	for _, trap in ipairs(CollectionService:GetTagged("BearTrap")) do
+		local box = trap:GetAttribute("Armed") and not trap:GetAttribute("Triggered") and (trap:FindFirstChild("hitbox") or trap.PrimaryPart)
+		if box and box:IsA("BasePart") then table.insert(out, {trap = trap, box = box}) end
+	end
+	return out
+end
+
+-- Runs after the control script's Move each frame and removes the part of your movement that heads
+-- into a trap, so you slide around it instead of over it.
+local function trapAvoid()
+	if not flags["Avoid Bear Traps"] or not (LocalPlayer.Team and LocalPlayer.Team.Name == "Survivors") then return end
+	local char = LocalPlayer.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not (hum and root) or hum.Health <= 0 or char:GetAttribute("Rooted") or char:GetAttribute("Knocked") then return end
+	local wanted = Vector3.new(hum.MoveDirection.X, 0, hum.MoveDirection.Z)
+	if wanted.Magnitude < 0.1 then return end
+	local dir, changed = wanted.Unit, false
+	for _, t in ipairs(armedTraps()) do
+		local off = root.Position - t.box.Position
+		local flat = Vector3.new(off.X, 0, off.Z)
+		local d = flat.Magnitude
+		local r = (math.max(t.box.Size.X, t.box.Size.Z) / 2 + 1) * 1.2 + flags["Trap Margin"]
+		if math.abs(off.Y) <= 6 and d < r + 2.5 and d > 0.01 then
+			local away = flat.Unit
+			local inward = -dir:Dot(away)
+			if inward > 0 then
+				local slide = dir + away * inward
+				if slide.Magnitude < 0.3 then
+					-- head-on: go round on the side you were already leaning to
+					local side = Vector3.new(-away.Z, 0, away.X)
+					slide = side:Dot(wanted) >= 0 and side or -side
+				end
+				if d < r + 0.5 then slide += away * 0.5 end
+				dir, changed = slide.Unit, true
+			end
+		end
+	end
+	if changed then hum:Move(dir, false) end
+end
+RunService:BindToRenderStep("XHVDTrapAvoid", Enum.RenderPriority.Character.Value + 1, function() pcall(trapAvoid) end)
+
 ------------------------------------------------------------------ Speed Boost
 -- Character attributes that mean the game is moving you, or you are in an action.
 local PAUSE = {"Knocked", "IsCarried", "IsCarrying", "IsHooked", "isvaulting", "issliding", "AC_ServerAnchor", "IsStunned", "Immobile"}
@@ -565,6 +625,12 @@ local function drawEsp(dt)
 			end
 		end
 	end
+	if flags["Bear Trap Chams"] then
+		for _, t in ipairs(armedTraps()) do
+			setCham(t.trap, flags["Bear Trap Color"])
+			seen[t.trap] = true
+		end
+	end
 	for key, h in pairs(chams) do
 		if not seen[key] then
 			if key.Parent == nil or not h.Parent then
@@ -585,6 +651,7 @@ library:AddCleanup(function()
 	for _, c in ipairs(connections) do pcall(c.Disconnect, c) end
 	pcall(RunService.UnbindFromRenderStep, RunService, "XHVDFlashAim")
 	pcall(RunService.UnbindFromRenderStep, RunService, "XHVDSwingAim")
+	pcall(RunService.UnbindFromRenderStep, RunService, "XHVDTrapAvoid")
 	for _, t in ipairs(pool) do pcall(t.Remove, t) end
 	for _, h in pairs(chams) do pcall(h.Destroy, h) end
 end)
