@@ -1,4 +1,4 @@
--- xanhub | Violence District | Release 1.2.2
+-- xanhub | Violence District | Release 1.2.3
 -- Anti-cheat notes (place 93978595733734, read 2026-12-11):
 --  * No client scanner was found (nothing reads LogService, hooks functions or checks CoreGui), but the
 --    server polices movement: characters carry AC_MovementGraceUntil / AC_StrictAllowedSpeedUntil /
@@ -183,26 +183,32 @@ local function killerRoot()
 	end
 end
 
--- Maps differ: one has Map.Pallets / Map.Hooks folders, another Map.pallets and loose Hook models.
--- Returns the children of a folder matching folderName (any case) plus loose Map children named itemName.
-local function mapItems(folderName, itemName)
-	local items = {}
+-- Maps keep their objects in different places (Generators / Gens, Pallets / pallets, Hooks folder or
+-- loose Hook models, Gate models or Exit1/Exit2 folders), so the whole map is indexed by model name
+-- and rebuilt when the map changes, or every 10 s for things the server adds mid-round.
+local index = {map = nil, at = 0}
+local function mapItems(kind)
 	local map = workspace:FindFirstChild("Map")
-	if not map then return items end
-	for _, c in ipairs(map:GetChildren()) do
-		local n = c.Name:lower()
-		if c:IsA("Folder") and n == folderName:lower() then
-			for _, item in ipairs(c:GetChildren()) do table.insert(items, item) end
-		elseif c:IsA("Model") and n == itemName:lower() then
-			table.insert(items, c)
+	if not map then return {} end
+	if index.map ~= map or os.clock() - index.at > 10 then
+		local found = {map = map, at = os.clock(), gen = {}, pallet = {}, hook = {}, exit = {}}
+		for _, d in ipairs(map:GetDescendants()) do
+			if d:IsA("Model") then
+				local n = d.Name
+				if n == "Generator" then table.insert(found.gen, d)
+				elseif n == "Newpallet" then table.insert(found.pallet, d)
+				elseif n == "Hook" then table.insert(found.hook, d)
+				elseif n == "ExitLever" then table.insert(found.exit, d) end
+			end
 		end
+		index = found
 	end
-	return items
+	return index[kind]
 end
 
 local function nearestPalletBox(origin)
 	local best, bestDist = nil, 12
-	for _, pallet in ipairs(mapItems("Pallets", "Newpallet")) do
+	for _, pallet in ipairs(mapItems("pallet")) do
 		local box = pallet:FindFirstChild("hitbox")
 		local state = pallet:GetAttribute("PalletState")
 		if box and (state == nil or state == "Upright") then
@@ -480,26 +486,25 @@ local function scanObjects()
 		if part then table.insert(objects, {part = part, kind = kind, gen = gen}) end
 	end
 	if flags["Generators"] then
-		for _, gen in ipairs(mapItems("Generators", "Generator")) do
+		for _, gen in ipairs(mapItems("gen")) do
 			add(gen:FindFirstChild("RootPart") or gen:FindFirstChild("HitBox"), "gen", gen)
 		end
 	end
 	if flags["Hooks"] then
-		for _, hook in ipairs(mapItems("Hooks", "Hook")) do
+		for _, hook in ipairs(mapItems("hook")) do
 			add(hook:FindFirstChild("HookPoint") or hook:FindFirstChildWhichIsA("BasePart"), "hook")
 		end
 	end
 	if flags["Pallet Chams"] then
-		for _, pallet in ipairs(mapItems("Pallets", "Newpallet")) do
+		for _, pallet in ipairs(mapItems("pallet")) do
 			local box = pallet:FindFirstChild("hitbox")
 			-- Intact is the standing/dropped mesh; the Broken pieces sit beside it
 			if box then table.insert(objects, {part = box, kind = "pallet", model = pallet:FindFirstChild("Intact") or pallet, pallet = pallet}) end
 		end
 	end
 	if flags["Exit Gates"] then
-		for _, gate in ipairs(map:GetChildren()) do
-			local lever = gate.Name == "Gate" and gate:FindFirstChild("ExitLever")
-			if lever then add(lever:FindFirstChild("Main") or lever:FindFirstChildWhichIsA("BasePart"), "exit") end
+		for _, lever in ipairs(mapItems("exit")) do
+			add(lever:FindFirstChild("Main") or lever:FindFirstChildWhichIsA("BasePart"), "exit")
 		end
 	end
 end
