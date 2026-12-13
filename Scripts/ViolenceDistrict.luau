@@ -1,4 +1,4 @@
--- xanhub | Violence District | Release 1.2.1
+-- xanhub | Violence District | Release 1.2.2
 -- Anti-cheat notes (place 93978595733734, read 2026-12-11):
 --  * No client scanner was found (nothing reads LogService, hooks functions or checks CoreGui), but the
 --    server polices movement: characters carry AC_MovementGraceUntil / AC_StrictAllowedSpeedUntil /
@@ -168,7 +168,7 @@ end)
 
 ------------------------------------------------------------------ Auto Pallet
 -- The game shows pcprompts.Frame.PalletDropPromptGui while you can drop a pallet and drops it on your
--- kb_droppallet press. The stun itself is judged by the server; Map.Pallets.<pallet>.hitbox
+-- kb_droppallet press. The stun itself is judged by the server; the pallet's hitbox part
 -- (about 5 x 7 x 7) stands in for the stun box. We predict the killer "Drop Lead" seconds ahead and
 -- press when that point (or the killer now) is inside the box.
 local palletCooldown = 0
@@ -183,12 +183,26 @@ local function killerRoot()
 	end
 end
 
+-- Maps differ: one has Map.Pallets / Map.Hooks folders, another Map.pallets and loose Hook models.
+-- Returns the children of a folder matching folderName (any case) plus loose Map children named itemName.
+local function mapItems(folderName, itemName)
+	local items = {}
+	local map = workspace:FindFirstChild("Map")
+	if not map then return items end
+	for _, c in ipairs(map:GetChildren()) do
+		local n = c.Name:lower()
+		if c:IsA("Folder") and n == folderName:lower() then
+			for _, item in ipairs(c:GetChildren()) do table.insert(items, item) end
+		elseif c:IsA("Model") and n == itemName:lower() then
+			table.insert(items, c)
+		end
+	end
+	return items
+end
+
 local function nearestPalletBox(origin)
-	local folder = workspace:FindFirstChild("Map")
-	folder = folder and folder:FindFirstChild("Pallets")
-	if not folder then return end
 	local best, bestDist = nil, 12
-	for _, pallet in ipairs(folder:GetChildren()) do
+	for _, pallet in ipairs(mapItems("Pallets", "Newpallet")) do
 		local box = pallet:FindFirstChild("hitbox")
 		local state = pallet:GetAttribute("PalletState")
 		if box and (state == nil or state == "Upright") then
@@ -465,20 +479,21 @@ local function scanObjects()
 	local function add(part, kind, gen)
 		if part then table.insert(objects, {part = part, kind = kind, gen = gen}) end
 	end
-	if flags["Generators"] and map:FindFirstChild("Generators") then
-		for _, gen in ipairs(map.Generators:GetChildren()) do
+	if flags["Generators"] then
+		for _, gen in ipairs(mapItems("Generators", "Generator")) do
 			add(gen:FindFirstChild("RootPart") or gen:FindFirstChild("HitBox"), "gen", gen)
 		end
 	end
-	if flags["Hooks"] and map:FindFirstChild("Hooks") then
-		for _, hook in ipairs(map.Hooks:GetChildren()) do
+	if flags["Hooks"] then
+		for _, hook in ipairs(mapItems("Hooks", "Hook")) do
 			add(hook:FindFirstChild("HookPoint") or hook:FindFirstChildWhichIsA("BasePart"), "hook")
 		end
 	end
-	if flags["Pallet Chams"] and map:FindFirstChild("Pallets") then
-		for _, pallet in ipairs(map.Pallets:GetChildren()) do
+	if flags["Pallet Chams"] then
+		for _, pallet in ipairs(mapItems("Pallets", "Newpallet")) do
+			local box = pallet:FindFirstChild("hitbox")
 			-- Intact is the standing/dropped mesh; the Broken pieces sit beside it
-			table.insert(objects, {part = pallet:FindFirstChild("hitbox"), kind = "pallet", model = pallet:FindFirstChild("Intact") or pallet, pallet = pallet})
+			if box then table.insert(objects, {part = box, kind = "pallet", model = pallet:FindFirstChild("Intact") or pallet, pallet = pallet}) end
 		end
 	end
 	if flags["Exit Gates"] then
