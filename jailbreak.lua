@@ -1,4 +1,4 @@
--- Jailbreak menu (XHlib base) — PPainez  | v9 (ESP shows criminal bounty)
+-- Jailbreak menu (XHlib base) — PPainez  | v10 (ESP respawn/stream fix)
 local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/PPainez/UILibs/main/XHlib.lua"))()
 
 local Players    = game:GetService("Players")
@@ -259,16 +259,18 @@ RunService.Heartbeat:Connect(function()
 	for _,pl in ipairs(Players:GetPlayers()) do
 		if pl~=lp then
 			local c=pl.Character
-			local hrp=c and c:FindFirstChild("HumanoidRootPart")
+			local hrp=c and (c:FindFirstChild("HumanoidRootPart") or c.PrimaryPart or c:FindFirstChildWhichIsA("BasePart"))
 			if hrp then
 				local col=flags["esp_team"] and teamColor(pl) or flags["esp_color"]
 				local hl=highlights[pl]
+				if hl and hl.Parent~=c then hl:Destroy(); hl=nil end
 				if not hl then
 					hl=Instance.new("Highlight"); hl.FillTransparency=0.55; hl.OutlineTransparency=0
 					hl.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop; hl.Parent=c; highlights[pl]=hl
 				end
 				hl.Adornee=c; hl.FillColor=col; hl.OutlineColor=col
 				local g=tags[pl]
+				if g and g.Parent~=c then g:Destroy(); g=nil end
 				if not g then
 					g=Instance.new("BillboardGui"); g.Size=UDim2.fromOffset(200,20); g.StudsOffset=Vector3.new(0,3.2,0)
 					g.AlwaysOnTop=true; g.Adornee=hrp; g.Parent=c
@@ -375,7 +377,7 @@ local scol=settings:AddColumn(); local sinf=scol:AddSection("Info")
 sinf:AddLabel("Game: Jailbreak")
 sinf:AddLabel("Team: "..tostring(lp.Team and lp.Team.Name))
 sinf:AddLabel("AC: Hawkeye (client=locale only)")
-sinf:AddLabel("Base: XHlib v9")
+sinf:AddLabel("Base: XHlib v10")
 
 library:Init()
 
@@ -395,5 +397,5 @@ refreshPlayers()
 Players.PlayerAdded:Connect(function() if alive() then task.defer(refreshPlayers) end end)
 Players.PlayerRemoving:Connect(function() if alive() then task.defer(refreshPlayers) end end)
 
-if library.Notify then library:Notify("XHlib - Jailbreak v9 loaded") end
-print("[JBMENU] v9 loaded ok | players="..#Players:GetPlayers())
+if library.Notify then library:Notify("XHlib - Jailbreak v10 loaded") end
+print("[JBMENU] v10 loaded ok | players="..#Players:GetPlayers())
