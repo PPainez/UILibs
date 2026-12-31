@@ -45,7 +45,7 @@ local PALETTE, FONT = library.palette, library.font
 local HEADER, SIDEBAR = 40, 156
 local BAR_ROWS = 6
 
-library.adminVersion = "1.5.0"
+library.adminVersion = "1.5.1"
 library.windowWidth = 740
 library.windowHeight = 480
 library.commands = {}
@@ -1285,20 +1285,26 @@ function library:AddWheel(wheel)
 end
 
 ------------------------------------------------------------- context menu
-local MENU_WIDTH, MENU_HEADER, MENU_ROW, MENU_LINE = 190, 50, 26, 7
+local MENU_WIDTH, MENU_HEADER, MENU_ROW, MENU_LINE = 200, 52, 28, 9
 
 function library:CloseContextMenu()
-	if not self.contextMenu then return end
-	self.contextMenu.catcher:Destroy()
+	local menu = self.contextMenu
+	if not menu then return end
 	self.contextMenu = nil
+	-- Only a picture from here on: the game gets the mouse back before the fade is over.
+	menu.catcher.Modal, menu.catcher.Active, menu.catcher.Interactable = false, false, false
 	self:SyncCursor(self.open)
+	local from = menu.panel.GroupTransparency
+	self:Animate(menu.panel, 0.1, function(t)
+		menu.show(1 - (from + (1 - from) * t))
+	end, function() menu.catcher:Destroy() end)
 end
 
 -- library.contextMenu is the open one, or nil.
 function library:OpenContextMenu(menu)
 	if not self.base or self.unloaded then return end
 	self:CloseContextMenu()
-	local height = MENU_HEADER + 4
+	local height = MENU_HEADER + 5
 	for _, item in ipairs(menu.items) do
 		height += MENU_ROW + (item.line and MENU_LINE or 0)
 	end
@@ -1314,29 +1320,38 @@ function library:OpenContextMenu(menu)
 		Text = "",
 		Parent = self.base,
 	})
-	local function close() self:CloseContextMenu() end
+	local function close()
+		-- The same click may already have opened the next menu.
+		if self.contextMenu == menu then self:CloseContextMenu() end
+	end
 	menu.catcher.Activated:Connect(close)
 	menu.catcher.MouseButton2Click:Connect(close)
 
 	local mouse, screen = inputService:GetMouseLocation(), self.base.AbsoluteSize
-	local panel = self:Create("Frame", {
+	-- Beside the mouse, on the left when the right has no room, so it never opens under the mouse.
+	local x = mouse.X + 10
+	if x + MENU_WIDTH > screen.X - 4 then x = math.max(4, mouse.X - 10 - MENU_WIDTH) end
+	local top = math.clamp(mouse.Y - 10, 4, math.max(4, screen.Y - height - 4))
+	local panel = self:Create("CanvasGroup", {
 		ZIndex = 35,
 		Active = true,
-		Position = UDim2.fromOffset(
-			math.clamp(mouse.X + 2, 4, math.max(4, screen.X - MENU_WIDTH - 4)),
-			math.clamp(mouse.Y + 2, 4, math.max(4, screen.Y - height - 4))
-		),
-		Size = UDim2.fromOffset(MENU_WIDTH, 0),
+		Size = UDim2.fromOffset(MENU_WIDTH, height),
 		BackgroundColor3 = PALETTE.background,
 		BorderSizePixel = 0,
-		ClipsDescendants = true,
+		GroupTransparency = 1,
 		Parent = menu.catcher,
 	})
-	corner(panel, 6)
-	stroke(panel, PALETTE.controlStroke)
+	corner(panel, 8)
+	local outline = stroke(panel, PALETTE.controlStroke)
+	menu.panel = panel
+	function menu.show(amount)
+		panel.GroupTransparency, outline.Transparency = 1 - amount, 1 - amount
+		panel.Position = UDim2.fromOffset(x, top + 6 * (1 - amount))
+	end
+	menu.show(0)
 	local face = self:Create("ImageLabel", {
 		ZIndex = 36,
-		Position = UDim2.fromOffset(8, 8),
+		Position = UDim2.fromOffset(10, 9),
 		Size = UDim2.fromOffset(34, 34),
 		BackgroundColor3 = PALETTE.control,
 		BorderSizePixel = 0,
@@ -1347,8 +1362,8 @@ function library:OpenContextMenu(menu)
 	for index, line in ipairs({menu.title or "", menu.sub or ""}) do
 		text("TextLabel", {
 			ZIndex = 36,
-			Position = UDim2.fromOffset(50, index == 1 and 9 or 25),
-			Size = UDim2.new(1, -58, 0, 16),
+			Position = UDim2.fromOffset(53, index == 1 and 10 or 26),
+			Size = UDim2.new(1, -61, 0, 16),
 			Text = line,
 			TextSize = index == 1 and 15 or 13,
 			TextColor3 = index == 1 and PALETTE.text or PALETTE.textMuted,
@@ -1362,8 +1377,8 @@ function library:OpenContextMenu(menu)
 		if item.line then
 			self:Create("Frame", {
 				ZIndex = 36,
-				Position = UDim2.fromOffset(8, y + 3),
-				Size = UDim2.new(1, -16, 0, 1),
+				Position = UDim2.fromOffset(10, y + 4),
+				Size = UDim2.new(1, -20, 0, 1),
 				BackgroundColor3 = PALETTE.stroke,
 				BorderSizePixel = 0,
 				Parent = panel,
@@ -1372,16 +1387,16 @@ function library:OpenContextMenu(menu)
 		end
 		local row = text("TextButton", {
 			ZIndex = 36,
-			Position = UDim2.fromOffset(4, y),
-			Size = UDim2.new(1, -8, 0, MENU_ROW),
+			Position = UDim2.fromOffset(5, y),
+			Size = UDim2.new(1, -10, 0, MENU_ROW),
 			BackgroundColor3 = PALETTE.controlHover,
 			AutoButtonColor = false,
 			Text = item.text,
 			TextColor3 = item.on and self:GetAccent() or PALETTE.text,
 			Parent = panel,
 		})
-		corner(row, 4)
-		self:Create("UIPadding", {PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), Parent = row})
+		corner(row, 5)
+		local padding = self:Create("UIPadding", {PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), Parent = row})
 		if item.on then
 			text("TextLabel", {
 				ZIndex = 37,
@@ -1393,11 +1408,19 @@ function library:OpenContextMenu(menu)
 				Parent = row,
 			})
 		end
+		local function light(target)
+			local from = 1 - row.BackgroundTransparency
+			self:Animate(row, 0.12, function(t)
+				local amount = from + (target - from) * t
+				row.BackgroundTransparency = 1 - amount
+				padding.PaddingLeft = UDim.new(0, 8 + 4 * amount)
+			end)
+		end
 		row.MouseEnter:Connect(function()
-			row.BackgroundTransparency = 0
+			light(1)
 			self:PlaySound("hover")
 		end)
-		row.MouseLeave:Connect(function() row.BackgroundTransparency = 1 end)
+		row.MouseLeave:Connect(function() light(0) end)
 		row.Activated:Connect(function()
 			self:PlaySound("click")
 			self:CloseContextMenu()
@@ -1408,9 +1431,7 @@ function library:OpenContextMenu(menu)
 
 	self.contextMenu = menu
 	self:SyncCursor(true)
-	self:Animate(panel, 0.14, function(t)
-		panel.Size = UDim2.fromOffset(MENU_WIDTH, height * t)
-	end)
+	self:Animate(panel, 0.16, menu.show)
 end
 
 -------------------------------------------------------------------- window
