@@ -5,6 +5,7 @@
     Animations: puts any animation pack from the Roblox catalog on your character, or a different one per part.
     It swaps the animations inside your own Animate script, so other players see them too. R15 only.
     Emotes: plays any emote from the catalog. Up to 7 starred ones sit on a wheel that opens with B.
+    Admin: speed, fly, noclip, go to or watch a player and more, as switches and as commands (; opens the bar).
 ]]
 
 local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/PPainez/UILibs/main/XHadmin.lua"))()
@@ -575,8 +576,427 @@ library:AddCommand({
 library:AddCommand({name = "unemote", desc = "Stop the emote", callback = stopEmote})
 library:AddCommand({name = "wheel", desc = "Open the emote wheel", callback = function() wheel:Open() end})
 
+------------------------------------------------------------------- admin
+-- All of this happens on this player's own client. Nothing here can touch another player.
+local runService = game:GetService("RunService")
+local inputService = game:GetService("UserInputService")
+local lighting = game:GetService("Lighting")
+local teleportService = game:GetService("TeleportService")
+
+local function getHumanoid()
+	return player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+end
+
+local function getRoot(character)
+	return character and (character:FindFirstChild("HumanoidRootPart") or character.PrimaryPart or character:FindFirstChildWhichIsA("BasePart"))
+end
+
+-- Properties kept at our value while the game sets them back. The game's last own value returns on release.
+local holds = {}
+
+local function applyHold(held)
+	local object = held.get()
+	if object ~= held.object then
+		held.object, held.original, held.applied = object, nil, nil
+	end
+	if not object then return end
+	local current = object[held.property]
+	if current == held.applied and current == held.value then return end
+	if current ~= held.applied then held.original = current end
+	object[held.property] = held.value
+	held.applied = object[held.property] -- read back: Roblox rounds numbers
+	held.value = held.applied
+end
+
+local function hold(get, property, value)
+	local held = holds[property]
+	if not held then
+		held = {get = get, property = property}
+		holds[property] = held
+	end
+	held.value = value
+	applyHold(held)
+end
+
+local function release(property)
+	local held = holds[property]
+	holds[property] = nil
+	if held and held.object and held.object.Parent and held.original ~= nil then
+		held.object[property] = held.original
+	end
+end
+
+local adminTab = library:AddTab("Admin")
+local you = adminTab:AddColumn():AddSection("You")
+
+-- A switch in the menu plus the commands <name> and un<name>. With an amount: a slider, and <name> takes a number.
+-- set(amount or true) runs on every change, set(nil) when it goes off.
+local function addFeature(feature)
+	local toggle, slider
+	local function update()
+		feature.set(toggle.state and (slider and slider.value or true) or nil)
+	end
+	toggle = you:AddToggle({text = feature.text, flag = feature.text, state = false, callback = update})
+	if feature.value then
+		slider = toggle:AddSlider({text = "Amount", flag = feature.text .. " Amount", min = feature.min, max = feature.max, value = feature.value, callback = function()
+			if toggle.state then update() end
+		end})
+	end
+	library:AddCommand({
+		name = feature.name,
+		aliases = feature.aliases,
+		args = slider and "<number>",
+		desc = feature.desc,
+		callback = function(query)
+			local amount = tonumber(query)
+			if slider and query ~= "" and not amount then
+				library:SendNotification(3, "Type a number after " .. feature.name .. ", such as " .. feature.name .. " " .. feature.value)
+				return
+			end
+			if slider and amount then slider:SetValue(amount) end
+			toggle:SetState(true)
+			library:SendNotification(2, feature.text .. (slider and " " .. slider.value or " on"))
+		end,
+	})
+	library:AddCommand({name = "un" .. feature.name, desc = feature.text .. " off", callback = function()
+		toggle:SetState(false)
+		library:SendNotification(2, feature.text .. " off")
+	end})
+end
+
+addFeature({name = "speed", aliases = {"ws"}, text = "Speed", desc = "Walk faster", min = 1, max = 300, value = 50, set = function(amount)
+	if amount then hold(getHumanoid, "WalkSpeed", amount) else release("WalkSpeed") end
+end})
+
+addFeature({name = "jump", aliases = {"jp"}, text = "Jump power", desc = "Jump higher", min = 1, max = 500, value = 100, set = function(amount)
+	if amount then
+		hold(getHumanoid, "UseJumpPower", true)
+		hold(getHumanoid, "JumpPower", amount)
+	else
+		release("JumpPower")
+		release("UseJumpPower")
+	end
+end})
+
+local flySpeed
+local flight -- {root, humanoid, velocity, turn, attachment}
+
+local function stopFlight()
+	if not flight then return end
+	flight.attachment:Destroy()
+	flight.velocity:Destroy()
+	flight.turn:Destroy()
+	if flight.humanoid.Parent then flight.humanoid.PlatformStand = false end
+	flight = nil
+end
+
+local function updateFlight()
+	local humanoid = getHumanoid()
+	local root = humanoid and humanoid.RootPart
+	if flight and (flight.root ~= root or not flight.velocity.Parent) then stopFlight() end
+	if not flySpeed or not root or humanoid.Health <= 0 then return stopFlight() end
+	if not flight then
+		humanoid.Sit = false
+		local attachment = Instance.new("Attachment")
+		attachment.Parent = root
+		local velocity = Instance.new("LinearVelocity")
+		velocity.Attachment0, velocity.MaxForce, velocity.Parent = attachment, math.huge, root
+		local turn = Instance.new("AlignOrientation")
+		turn.Mode, turn.Attachment0 = Enum.OrientationAlignmentMode.OneAttachment, attachment
+		turn.MaxTorque, turn.Responsiveness, turn.Parent = math.huge, 40, root
+		flight = {root = root, humanoid = humanoid, velocity = velocity, turn = turn, attachment = attachment}
+	end
+	humanoid.PlatformStand = true
+
+	-- MoveDirection is flat and also filled by thumbsticks. Turned back into forward and right, it can follow the camera.
+	local camera = workspace.CurrentCamera.CFrame
+	local flatRight = Vector3.new(camera.RightVector.X, 0, camera.RightVector.Z).Unit
+	local flatForward = Vector3.yAxis:Cross(flatRight)
+	local move = humanoid.MoveDirection
+	local direction = camera.LookVector * move:Dot(flatForward) + camera.RightVector * move:Dot(flatRight)
+	if not inputService:GetFocusedTextBox() then
+		if inputService:IsKeyDown(Enum.KeyCode.Space) then direction += Vector3.yAxis end
+		if inputService:IsKeyDown(Enum.KeyCode.LeftControl) then direction -= Vector3.yAxis end
+	end
+	flight.velocity.VectorVelocity = direction.Magnitude > 0.05 and direction.Unit * flySpeed or Vector3.zero
+	flight.turn.CFrame = camera.Rotation
+end
+
+addFeature({name = "fly", text = "Fly", desc = "Fly. Space goes up, Left Ctrl goes down", min = 5, max = 400, value = 60, set = function(amount)
+	flySpeed = amount
+	updateFlight()
+end})
+
+addFeature({name = "gravity", aliases = {"grav"}, text = "Gravity", desc = "Change your gravity (normal is 196)", min = 0, max = 400, value = 60, set = function(amount)
+	if amount then hold(function() return workspace end, "Gravity", amount) else release("Gravity") end
+end})
+
+local passable -- parts that noclip switched off
+addFeature({name = "noclip", aliases = {"nc"}, text = "Noclip", desc = "Walk through walls", set = function(on)
+	if on then
+		passable = passable or {}
+	elseif passable then
+		for part in pairs(passable) do
+			if part.Parent then part.CanCollide = true end
+		end
+		passable = nil
+	end
+end})
+
+local endlessJump = false
+addFeature({name = "infjump", aliases = {"ij"}, text = "Infinite jump", desc = "Jump again in the air", set = function(on)
+	endlessJump = on == true
+end})
+
+local BRIGHT = {Ambient = Color3.new(1, 1, 1), OutdoorAmbient = Color3.new(1, 1, 1), Brightness = 2, ClockTime = 14, FogEnd = 100000, GlobalShadows = false}
+addFeature({name = "fullbright", aliases = {"fb"}, text = "Full bright", desc = "See in the dark", set = function(on)
+	for property, value in pairs(BRIGHT) do
+		if on then hold(function() return lighting end, property, value) else release(property) end
+	end
+end})
+
+local marks -- while on: player -> {highlight, tag, label}
+local markFolder
+
+local function removeMark(other)
+	if marks and marks[other] then
+		marks[other].highlight:Destroy()
+		marks[other].tag:Destroy()
+		marks[other] = nil
+	end
+end
+
+-- Run on a timer, so joining, respawning and parts that load in later need no events of their own.
+local function updateMarks()
+	if not marks then return end
+	for other in pairs(marks) do
+		if other.Parent ~= players then removeMark(other) end
+	end
+	local camera = workspace.CurrentCamera.CFrame.Position
+	for _, other in ipairs(players:GetPlayers()) do
+		local character = other.Character
+		local anchor = character and (character:FindFirstChild("Head") or getRoot(character))
+		if other == player or not anchor then
+			removeMark(other)
+		else
+			local mark = marks[other]
+			if not mark then
+				local highlight = Instance.new("Highlight")
+				highlight.FillTransparency = 0.8
+				highlight.Parent = markFolder
+				local tag = Instance.new("BillboardGui")
+				tag.AlwaysOnTop, tag.Size, tag.StudsOffsetWorldSpace = true, UDim2.fromOffset(200, 20), Vector3.new(0, 2, 0)
+				tag.Parent = markFolder
+				local label = Instance.new("TextLabel")
+				label.BackgroundTransparency, label.Size = 1, UDim2.fromScale(1, 1)
+				label.Font, label.TextSize, label.TextStrokeTransparency = library.font, 14, 0.4
+				label.Parent = tag
+				mark = {highlight = highlight, tag = tag, label = label}
+				marks[other] = mark
+			end
+			local color = other.Team and other.TeamColor.Color or library:GetAccent()
+			mark.highlight.Adornee, mark.tag.Adornee = character, anchor
+			mark.highlight.FillColor, mark.highlight.OutlineColor, mark.label.TextColor3 = color, color, color
+			mark.label.Text = other.DisplayName .. "  " .. math.floor((anchor.Position - camera).Magnitude) .. " studs"
+		end
+	end
+end
+
+addFeature({name = "esp", text = "See players", desc = "See players and their names through walls", set = function(on)
+	if on and not marks then
+		marks = {}
+		markFolder = Instance.new("Folder")
+		markFolder.Parent = library.base.Parent
+		updateMarks()
+	elseif not on and marks then
+		markFolder:Destroy()
+		marks, markFolder = nil, nil
+	end
+end})
+
+local others = adminTab:AddColumn():AddSection("Players")
+local playerList = others:AddGallery({height = 270, list = true, noun = "players", placeholder = "Nobody else is here"})
+local chosen, watching, lastPlace
+
+local function refreshPlayers()
+	local items = {}
+	for _, other in ipairs(players:GetPlayers()) do
+		if other ~= player then
+			table.insert(items, {id = other.UserId, name = other.DisplayName, sub = "@" .. other.Name, image = "rbxthumb://type=AvatarHeadShot&id=" .. other.UserId .. "&w=48&h=48", player = other})
+		end
+	end
+	table.sort(items, function(a, b) return a.name:lower() < b.name:lower() end)
+	playerList:SetItems(items)
+end
+
+local function goTo(other)
+	local character, target = player.Character, getRoot(other.Character)
+	local humanoid = getHumanoid()
+	if not target or not humanoid or not humanoid.RootPart then
+		library:SendNotification(4, target and "Your character is still loading" or other.DisplayName .. " is too far away. This game only loads players near you.")
+		return
+	end
+	if humanoid.Sit then
+		humanoid.Sit = false
+		task.wait(0.1) -- the seat lets go a moment later, and would come along
+	end
+	lastPlace = character:GetPivot()
+	character:PivotTo(target.CFrame * CFrame.new(0, 0, 4))
+end
+
+local function stopWatching()
+	if not watching then return end
+	watching = nil
+	workspace.CurrentCamera.CameraSubject = getHumanoid()
+end
+
+local function updateWatching()
+	if not watching then return end
+	local humanoid = watching.Character and watching.Character:FindFirstChildOfClass("Humanoid")
+	if watching.Parent ~= players then
+		library:SendNotification(3, watching.DisplayName .. " left")
+		stopWatching()
+	elseif humanoid and workspace.CurrentCamera.CameraSubject ~= humanoid then
+		workspace.CurrentCamera.CameraSubject = humanoid
+	end
+end
+
+local function watch(other)
+	if not getRoot(other.Character) then
+		library:SendNotification(4, other.DisplayName .. " is too far away. This game only loads players near you.")
+		return
+	end
+	watching = other
+	updateWatching()
+	library:SendNotification(3, "Watching " .. other.DisplayName .. ". Type unwatch to stop.")
+end
+
+local function goBack()
+	if not lastPlace or not player.Character then
+		library:SendNotification(3, "Nowhere to go back to yet")
+		return
+	end
+	local place = lastPlace
+	lastPlace = player.Character:GetPivot()
+	player.Character:PivotTo(place)
+end
+
+playerList.callback = function(item)
+	chosen = item.player
+	playerList:SetSelected({[item.id] = true})
+end
+
+local function withChosen(action)
+	return function()
+		if chosen and chosen.Parent == players then
+			action(chosen)
+		else
+			library:SendNotification(3, "Click a player in the list first")
+		end
+	end
+end
+
+others:AddButton({text = "Go to player", callback = withChosen(goTo)})
+others:AddButton({text = "Go back", callback = goBack})
+others:AddButton({text = "Watch player", callback = withChosen(watch)})
+others:AddButton({text = "Stop watching", callback = stopWatching})
+
+-- "bob" finds a name that starts with bob before one that only holds it.
+local function runOnPlayer(action)
+	return function(query)
+		query = query:lower():gsub("^@", "")
+		local found
+		for _, other in ipairs(players:GetPlayers()) do
+			for _, name in ipairs(other ~= player and query ~= "" and {other.Name:lower(), other.DisplayName:lower()} or {}) do
+				local start = name:find(query, 1, true)
+				if start == 1 then return action(other) end
+				if start then found = found or other end
+			end
+		end
+		if found then return action(found) end
+		library:SendNotification(3, query == "" and "Type a player's name too" or "Nobody here is called " .. query)
+	end
+end
+
+local function playerNames()
+	local names = {}
+	for _, other in ipairs(players:GetPlayers()) do
+		if other ~= player then table.insert(names, other.Name) end
+	end
+	return names
+end
+
+local function teleport(...)
+	library:SendNotification(5, "Joining...")
+	local ok, problem = pcall(...)
+	if not ok then library:SendNotification(5, "Could not join: " .. tostring(problem)) end
+end
+
+local function findServer()
+	local url = "https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&excludeFullGames=true&limit=100"
+	local open = {}
+	for _, server in ipairs(httpService:JSONDecode(game:HttpGet(url)).data) do
+		if server.id ~= game.JobId and server.playing and server.playing < server.maxPlayers then table.insert(open, server.id) end
+	end
+	return open[1] and open[math.random(#open)]
+end
+
+library:AddCommand({name = "goto", aliases = {"to"}, args = "<player>", desc = "Teleport to a player", complete = playerNames, callback = runOnPlayer(goTo)})
+library:AddCommand({name = "back", desc = "Go back to where you were before goto", callback = goBack})
+library:AddCommand({name = "watch", aliases = {"view", "spectate"}, args = "<player>", desc = "Look through a player's camera", complete = playerNames, callback = runOnPlayer(watch)})
+library:AddCommand({name = "unwatch", aliases = {"unview"}, desc = "Look at yourself again", callback = stopWatching})
+library:AddCommand({name = "sit", desc = "Sit down", callback = function()
+	if getHumanoid() then getHumanoid().Sit = true end
+end})
+library:AddCommand({name = "reset", aliases = {"re"}, desc = "Reset your character", callback = function()
+	if getHumanoid() then getHumanoid().Health = 0 end
+end})
+library:AddCommand({name = "rejoin", aliases = {"rj"}, desc = "Join this server again", callback = function()
+	teleport(teleportService.TeleportToPlaceInstance, teleportService, game.PlaceId, game.JobId, player)
+end})
+library:AddCommand({name = "serverhop", aliases = {"hop"}, desc = "Join another server", callback = function()
+	local ok, server = pcall(findServer)
+	if not ok or not server then
+		library:SendNotification(4, ok and "Roblox lists no other open server for this game" or "Could not get the server list")
+		return
+	end
+	teleport(teleportService.TeleportToPlaceInstance, teleportService, game.PlaceId, server, player)
+end})
+
+library:AddConnection(teleportService.TeleportInitFailed, function(who, _, problem)
+	if who == player then library:SendNotification(5, "Could not join: " .. tostring(problem)) end
+end)
+library:AddConnection(players.PlayerAdded, refreshPlayers)
+library:AddConnection(players.PlayerRemoving, function()
+	task.defer(refreshPlayers)
+end)
+library:AddConnection(inputService.JumpRequest, function()
+	local humanoid = endlessJump and not flight and getHumanoid()
+	if humanoid then humanoid:ChangeState(Enum.HumanoidStateType.Jumping) end
+end)
+library:AddConnection(runService.Heartbeat, function()
+	for _, held in pairs(holds) do applyHold(held) end
+	updateFlight()
+end)
+library:AddConnection(runService.Stepped, function()
+	if not passable or not player.Character then return end
+	for _, part in ipairs(player.Character:GetDescendants()) do
+		if part:IsA("BasePart") and part.CanCollide then
+			passable[part] = true
+			part.CanCollide = false
+		end
+	end
+end)
+-- Right before Roblox moves the camera, because some games point it back at you every frame.
+runService:BindToRenderStep("XanSocialWatch", Enum.RenderPriority.Camera.Value - 1, updateWatching)
+library:AddCleanup(function()
+	runService:UnbindFromRenderStep("XanSocialWatch")
+	stopWatching()
+end)
+
 library:Init()
 gallery:SetItems(packs)
+refreshPlayers()
 refresh()
 refreshStars()
 refreshFavorites()
@@ -592,6 +1012,7 @@ task.spawn(function()
 	while not library.unloaded do
 		pcall(sync)
 		pcall(updatePreview)
+		pcall(updateMarks)
 		task.wait(0.5)
 	end
 end)
