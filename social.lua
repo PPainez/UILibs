@@ -2,7 +2,7 @@
     xanhub social - universal menu for social games
     loadstring(game:HttpGet("https://raw.githubusercontent.com/PPainez/UILibs/main/social.lua"))()
 
-    Animations: puts any animation pack from the Roblox catalog on your character, or mixes parts of several.
+    Animations: puts any animation pack from the Roblox catalog on your character, or a different one per part.
     It swaps the animations inside your own Animate script, so other players see them too. R15 only.
     Emotes: plays any emote from the catalog. Up to 7 starred ones sit on a wheel that opens with B.
 ]]
@@ -17,6 +17,7 @@ local contentProvider = game:GetService("ContentProvider")
 local player = players.LocalPlayer
 
 local SAVE_FILE = "xanhub_social_animations.json"
+local PACK_FILE = "xanhub_social_packs.json"
 -- Menu part -> the values inside Animate that hold it.
 local PARTS = {
 	{"Idle", {"idle", "pose"}},
@@ -236,76 +237,157 @@ local function shortName(name)
 	return short ~= "" and short or name
 end
 
-local partNames = {"Whole pack"}
-for _, part in ipairs(PARTS) do table.insert(partNames, part[1]) end
+local function packImage(id)
+	return "rbxthumb://type=BundleThumbnail&id=" .. id .. "&w=150&h=150"
+end
 
-local section = library:AddTab("Animations"):AddColumn():AddSection("Animation packs")
-local status = section:AddLabel("Wearing: your own animations")
-section:AddList({text = "Put on", flag = "Animation Part", value = partNames[1], values = partNames, skipflag = true})
-local gallery = section:AddGallery({height = 270, noun = "packs", placeholder = "Loading packs from the Roblox catalog..."})
+local ALL = "All"
+local picked = ALL -- the tile that the next pack goes on
+local starredPacks = {} -- list of packs, saved whole so they show before the catalog has loaded
+
+local animationsTab = library:AddTab("Animations")
+local looks = animationsTab:AddColumn():AddSection("Your animations")
+local preview = looks:AddViewport({text = "nil", height = 180, placeholder = "Your character is still loading"})
+local tiles = looks:AddTiles({selected = ALL})
+looks:AddLabel("Pick All or one part, then click a pack. Click a pack you wear to take it off.")
+
+local gallery = animationsTab:AddColumn():AddSection("Packs"):AddGallery({
+	height = 394,
+	cellWidth = 78,
+	noun = "packs",
+	placeholder = "Loading packs from the Roblox catalog...",
+})
+
+local shownModel, shownAnimation
+
+-- Shows the character doing the picked part. Safe to call any time: it only restarts when something changed.
+local function updatePreview()
+	if not library.open or library.currentTab ~= animationsTab then return end
+	local character = player.Character
+	if not character or not player:HasAppearanceLoaded() or not preview:SetModel(character) then return end
+
+	local name, choice = "idle", equipped.Idle
+	for _, part in ipairs(PARTS) do
+		if part[1] == picked then name, choice = part[2][1], equipped[part[1]] end
+	end
+	local id = choice and choice.anims[name] and choice.anims[name][1].id
+	if not id then
+		local animate = character:FindFirstChild("Animate")
+		local value = animate and animate:FindFirstChild(name)
+		local animation = value and value:FindFirstChildOfClass("Animation")
+		id = animation and digits(animation.AnimationId)
+	end
+	if character ~= shownModel then
+		-- The viewport's camera starts behind the model.
+		local copy = preview.frame:FindFirstChildWhichIsA("Model", true)
+		copy:PivotTo(copy:GetPivot() * CFrame.Angles(0, math.pi, 0))
+	elseif id == shownAnimation then
+		return
+	end
+	shownModel, shownAnimation = character, id
+	if id then preview:Play("rbxassetid://" .. id) end
+end
 
 local function refresh(message)
-	local selected, names, order = {}, {}, {}
+	local selected, items = {}, {}
+	local first = equipped[PARTS[1][1]]
+	local same, any = true, false
 	for _, part in ipairs(PARTS) do
 		local choice = equipped[part[1]]
 		if choice then
-			selected[choice.id] = true
-			if not names[choice.name] then
-				names[choice.name] = {}
-				table.insert(order, choice.name)
-			end
-			table.insert(names[choice.name], part[1]:lower())
+			any = true
+			if picked == ALL or picked == part[1] then selected[choice.id] = true end
 		end
+		same = same and (choice and choice.id) == (first and first.id)
+		table.insert(items, {id = part[1], name = part[1], image = choice and packImage(choice.id), value = "Own"})
 	end
-	for index, name in ipairs(order) do
-		order[index] = #names[name] == #PARTS and name or name .. " (" .. table.concat(names[name], ", ") .. ")"
-	end
-	status.Text = message or "Wearing: " .. (#order > 0 and table.concat(order, ", ") or "your own animations")
+	table.insert(items, 1, {id = ALL, name = ALL, image = same and first and packImage(first.id), value = any and "Mix" or "Own"})
+	tiles:SetItems(items)
 	gallery:SetSelected(selected)
+
+	local worn = equipped[picked] or picked == ALL and same and first
+	preview:SetCaption(message or picked .. ": " .. (worn and worn.name or picked == ALL and any and "a mix of packs" or "your own"))
+	updatePreview()
+end
+
+tiles.callback = function(tile)
+	picked = tile.id
+	refresh()
 end
 
 local request = 0
-local function equip(pack, only)
+-- only = ALL or a part name. With toggle, a pack that is already on there comes off.
+local function equip(pack, only, toggle)
 	request += 1
 	local mine = request
 	refresh("Loading " .. pack.name .. "...")
 	local anims = loadPack(pack)
 	if mine ~= request or library.unloaded then return end
 
-	local found = false
+	local choices, worn = {}, true
 	for _, part in ipairs(PARTS) do
-		if only == partNames[1] or only == part[1] then
+		if only == ALL or only == part[1] then
 			local choice = {}
 			for _, name in ipairs(part[2]) do choice[name] = anims[name] end
 			if next(choice) then
-				found = true
-				equipped[part[1]] = {id = pack.id, name = pack.name, anims = choice}
+				choices[part[1]] = {id = pack.id, name = pack.name, anims = choice}
+				worn = worn and equipped[part[1]] ~= nil and equipped[part[1]].id == pack.id
 			end
 		end
 	end
-	if not found then
+	if not next(choices) then
 		refresh()
-		library:SendNotification(3, "Could not load " .. pack.name .. (only ~= partNames[1] and " (" .. only:lower() .. ")" or ""))
+		library:SendNotification(3, next(anims) and pack.name .. " has no " .. only:lower() .. " animation" or "Could not load " .. pack.name)
 		return
 	end
+	local takeOff = toggle and worn
+	for name, choice in pairs(choices) do
+		equipped[name] = not takeOff and choice or nil
+	end
 	save()
-	refresh()
 	local ok, reason = sync()
-	library:SendNotification(3, ok and "Equipped " .. pack.name or reason)
+	refresh()
+	library:SendNotification(3, ok and (takeOff and "Took off " or "Equipped ") .. pack.name .. (only ~= ALL and " (" .. only:lower() .. ")" or "") or reason)
 end
 
 local function reset()
 	request += 1
 	table.clear(equipped)
 	save()
-	refresh()
 	sync()
+	refresh()
+end
+
+local function refreshStars()
+	local starred = {}
+	for _, pack in ipairs(starredPacks) do starred[pack.id] = true end
+	gallery:SetStarred(starred)
+end
+
+for _, pack in ipairs(readJson(PACK_FILE)) do
+	if type(pack) == "table" and type(pack.id) == "number" and type(pack.name) == "string" and type(pack.outfit) == "number" then
+		table.insert(starredPacks, pack)
+		table.insert(packs, pack)
+	end
 end
 
 gallery.callback = function(pack)
-	equip(pack, library.flags["Animation Part"] or partNames[1])
+	equip(pack, picked, true)
 end
-section:AddButton({text = "Back to my own animations", callback = reset})
+gallery.star = function(pack)
+	local position
+	for index, starred in ipairs(starredPacks) do
+		if starred.id == pack.id then position = index end
+	end
+	if position then
+		table.remove(starredPacks, position)
+	else
+		table.insert(starredPacks, pack)
+	end
+	writeJson(PACK_FILE, starredPacks)
+	refreshStars()
+end
+looks:AddButton({text = "Back to my own animations", callback = reset})
 
 library:AddCommand({
 	name = "anim",
@@ -314,7 +396,7 @@ library:AddCommand({
 	desc = "Put on an animation pack",
 	complete = function() return namesOf(packs) end,
 	callback = function(query)
-		runByName(packs, query, "animation pack", function(pack) equip(pack, partNames[1]) end)
+		runByName(packs, query, "animation pack", function(pack) equip(pack, ALL) end)
 	end,
 })
 library:AddCommand({name = "unanim", desc = "Back to your own animations", callback = reset})
@@ -494,7 +576,9 @@ library:AddCommand({name = "unemote", desc = "Stop the emote", callback = stopEm
 library:AddCommand({name = "wheel", desc = "Open the emote wheel", callback = function() wheel:Open() end})
 
 library:Init()
+gallery:SetItems(packs)
 refresh()
+refreshStars()
 refreshFavorites()
 
 library:AddCleanup(function()
@@ -507,13 +591,15 @@ end)
 task.spawn(function()
 	while not library.unloaded do
 		pcall(sync)
+		pcall(updatePreview)
 		task.wait(0.5)
 	end
 end)
 
 ------------------------------------------------------------------ catalog
 local function loadCatalog(gallery, list, filter, toItem)
-	local seen = {}
+	local seen = {} -- favorites are in the list before the catalog
+	for _, item in ipairs(list) do seen[item.id] = true end
 	local function try(fn, ...)
 		for attempt = 1, 4 do
 			local ok, result = pcall(fn, ...)
@@ -555,7 +641,7 @@ task.spawn(loadCatalog, gallery, packs, {BundleTypes = {Enum.BundleType.Animatio
 		id = bundle.Id,
 		name = shortName(bundle.Name),
 		sub = bundle.CreatorName,
-		image = "rbxthumb://type=BundleThumbnail&id=" .. bundle.Id .. "&w=150&h=150",
+		image = packImage(bundle.Id),
 		outfit = outfit,
 	}
 end)
