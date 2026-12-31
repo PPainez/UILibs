@@ -7,6 +7,7 @@
     Emotes: plays any emote from the catalog. Up to 7 starred ones sit on a wheel that opens with B.
     Admin: speed, fly, noclip, go to or watch a player and more, as switches and as commands (; opens the bar).
     Friends in the same server get their face above their head. Click it to teleport to them.
+    Right-click a player near you for things to do together: sync emotes, follow, sit on their head and more.
 ]]
 
 local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/PPainez/UILibs/main/XHadmin.lua"))()
@@ -186,7 +187,7 @@ local loadedPacks = {}
 -- Roblox builds a throwaway character wearing the pack and we read its Animate script. Loading the pack's assets
 -- with GetObjects gives the same ids but freezes the game for seconds.
 local function readPack(pack)
-	local outfit = players:GetHumanoidDescriptionFromOutfitId(pack.outfit)
+	local outfit = pack.user and players:GetHumanoidDescriptionFromUserId(pack.user) or players:GetHumanoidDescriptionFromOutfitId(pack.outfit)
 	local description = Instance.new("HumanoidDescription")
 	for _, part in ipairs(PARTS) do
 		description[part[1] .. "Animation"] = outfit[part[1] .. "Animation"]
@@ -239,7 +240,9 @@ local function shortName(name)
 	return short ~= "" and short or name
 end
 
+-- A style copied from a player has minus their user id, and shows their face.
 local function packImage(id)
+	if id < 0 then return "rbxthumb://type=AvatarHeadShot&id=" .. -id .. "&w=100&h=100" end
 	return "rbxthumb://type=BundleThumbnail&id=" .. id .. "&w=150&h=150"
 end
 
@@ -412,6 +415,8 @@ local favorites = {} -- wheel slot -> {id = catalog id, name = emote name, anim 
 local emoteAnims = {} -- catalog id -> animation id
 local playing -- the AnimationTrack of the emote that is on
 local emoteRequest = 0
+local emoteSpeed = 1
+local matching -- while copying somebody's emotes: {player, id = animation id, track, animator, nextFix}
 
 local function emoteImage(id)
 	return "rbxthumb://type=Asset&id=" .. id .. "&w=150&h=150"
@@ -436,13 +441,17 @@ end
 local emotesTab = library:AddTab("Emotes")
 local emoteSection = emotesTab:AddColumn():AddSection("Emotes")
 local emoteStatus = emoteSection:AddLabel("")
-local emoteGallery = emoteSection:AddGallery({height = 290, noun = "emotes", placeholder = "Loading emotes from the Roblox catalog..."})
+local emoteGallery = emoteSection:AddGallery({height = 246, noun = "emotes", placeholder = "Loading emotes from the Roblox catalog..."})
 
 local function stopEmote()
 	emoteRequest += 1
 	if playing then
 		playing:Stop(0.2)
 		playing = nil
+	end
+	if matching then
+		if matching.track then matching.track:Stop(0.2) end
+		matching = nil
 	end
 	emoteGallery:SetSelected({})
 end
@@ -470,7 +479,7 @@ local function playEmote(emote)
 	animation.AnimationId = "rbxassetid://" .. animId
 	local track = animator:LoadAnimation(animation)
 	track.Priority = Enum.AnimationPriority.Action -- many emotes are Core, which the idle would mix into
-	track:Play(0.1)
+	track:Play(0.1, 1, emoteSpeed)
 	playing = track
 
 	-- Ends like Roblox's own emotes: when you start walking or jump. Walking already when it starts does not count.
@@ -560,6 +569,10 @@ end
 
 emoteGallery.callback = playEmote
 emoteGallery.star = toggleFavorite
+local speedSlider = emoteSection:AddSlider({text = "Emote speed", flag = "Emote Speed", min = 0.1, max = 3, value = 1, float = 0.1, suffix = "x", callback = function(value)
+	emoteSpeed = value
+	if playing then playing:AdjustSpeed(value) end
+end})
 emoteSection:AddBind({text = "Emote wheel key", flag = "Emote Wheel Key", nomouse = true, key = "B", callback = function()
 	wheel:Toggle()
 end})
@@ -575,6 +588,13 @@ library:AddCommand({
 	callback = function(query) runByName(emotes, query, "emote", playEmote) end,
 })
 library:AddCommand({name = "unemote", desc = "Stop the emote", callback = stopEmote})
+library:AddCommand({name = "emotespeed", args = "<number>", desc = "How fast your emotes play, 0.1 to 3", callback = function(query)
+	if tonumber(query) then
+		speedSlider:SetValue(tonumber(query))
+	else
+		library:SendNotification(3, "Type a number too, such as emotespeed 0.5")
+	end
+end})
 library:AddCommand({name = "wheel", desc = "Open the emote wheel", callback = function() wheel:Open() end})
 
 ------------------------------------------------------------------- admin
@@ -686,6 +706,7 @@ addFeature({name = "jump", bind = true, aliases = {"jp"}, text = "Jump power", d
 	end
 end})
 
+local freecam -- while on: {speed, position, velocity, pitch, yaw, looking, cameraType}
 local flySpeed
 local flight -- {root, humanoid, velocity, turn, attachment}
 
@@ -723,14 +744,14 @@ local function updateFlight(elapsed)
 	local flatForward = Vector3.yAxis:Cross(flatRight)
 	local move = humanoid.MoveDirection
 	local direction = camera.LookVector * move:Dot(flatForward) + camera.RightVector * move:Dot(flatRight)
-	if not inputService:GetFocusedTextBox() then
+	if not freecam and not inputService:GetFocusedTextBox() then
 		if inputService:IsKeyDown(Enum.KeyCode.Space) then direction += Vector3.yAxis end
 		if inputService:IsKeyDown(Enum.KeyCode.LeftControl) then direction -= Vector3.yAxis end
 	end
 	local wanted = direction.Magnitude > 0.05 and direction.Unit * flySpeed or Vector3.zero
 	-- Closes most of the gap in about a third of a second, the same at any frame rate.
 	flight.velocity.VectorVelocity = flight.velocity.VectorVelocity:Lerp(wanted, 1 - math.exp(-7 * elapsed))
-	flight.turn.CFrame = camera.Rotation
+	if not freecam then flight.turn.CFrame = camera.Rotation end
 end
 
 addFeature({name = "fly", bind = true, text = "Fly", desc = "Fly. Space goes up, Left Ctrl goes down", min = 5, max = 400, value = 60, set = function(amount)
@@ -742,16 +763,90 @@ addFeature({name = "gravity", bind = true, aliases = {"grav"}, text = "Gravity",
 	if amount then hold(function() return workspace end, "Gravity", amount) else release("Gravity") end
 end})
 
-local passable -- parts that noclip switched off
-addFeature({name = "noclip", bind = true, aliases = {"nc"}, text = "Noclip", desc = "Walk through walls", set = function(on)
-	if on then
-		passable = passable or {}
-	elseif passable then
+local FREECAM_STEP = "XanSocialFreecam"
+local FREECAM_KEYS = {
+	W = Vector3.new(0, 0, -1), Up = Vector3.new(0, 0, -1), S = Vector3.new(0, 0, 1), Down = Vector3.new(0, 0, 1),
+	A = Vector3.new(-1, 0, 0), Left = Vector3.new(-1, 0, 0), D = Vector3.new(1, 0, 0), Right = Vector3.new(1, 0, 0),
+	E = Vector3.new(0, 1, 0), Space = Vector3.new(0, 1, 0), Q = Vector3.new(0, -1, 0), LeftControl = Vector3.new(0, -1, 0),
+}
+local actionService = game:GetService("ContextActionService")
+
+local function updateFreecam(elapsed)
+	local camera = workspace.CurrentCamera
+	camera.CameraType = Enum.CameraType.Scriptable -- some games set it back every frame
+	local typing = inputService:GetFocusedTextBox() ~= nil
+	local looking = not typing and not library.open and not library.contextMenu and inputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
+	if looking then
+		inputService.MouseBehavior = Enum.MouseBehavior.LockCurrentPosition
+		local delta = inputService:GetMouseDelta()
+		freecam.yaw -= delta.X * 0.004
+		freecam.pitch = math.clamp(freecam.pitch - delta.Y * 0.004, -1.5, 1.5)
+	elseif freecam.looking then
+		inputService.MouseBehavior = Enum.MouseBehavior.Default
+	end
+	freecam.looking = looking
+
+	local direction = Vector3.zero
+	for key, step in pairs(typing and {} or FREECAM_KEYS) do
+		if inputService:IsKeyDown(Enum.KeyCode[key]) then direction += step end
+	end
+	if direction.Magnitude > 0 then
+		direction = direction.Unit * freecam.speed * (inputService:IsKeyDown(Enum.KeyCode.LeftShift) and 3 or 1)
+	end
+	local rotation = CFrame.fromOrientation(freecam.pitch, freecam.yaw, 0)
+	freecam.velocity = freecam.velocity:Lerp(rotation * direction, 1 - math.exp(-8 * elapsed))
+	freecam.position += freecam.velocity * elapsed
+	camera.CFrame = rotation + freecam.position
+	camera.Focus = camera.CFrame * CFrame.new(0, 0, -10)
+end
+
+addFeature({name = "freecam", aliases = {"fc"}, bind = true, text = "Free cam", desc = "Fly the camera around while your character stays put", min = 5, max = 300, value = 40, set = function(amount)
+	if amount and not freecam then
+		local camera = workspace.CurrentCamera
+		local pitch, yaw = camera.CFrame:ToOrientation()
+		freecam = {position = camera.CFrame.Position, velocity = Vector3.zero, pitch = pitch, yaw = yaw, cameraType = camera.CameraType}
+		-- Keeps the keys away from your character.
+		local keys = {Enum.KeyCode.LeftShift}
+		for key in pairs(FREECAM_KEYS) do table.insert(keys, Enum.KeyCode[key]) end
+		actionService:BindActionAtPriority(FREECAM_STEP, function()
+			return inputService:GetFocusedTextBox() and Enum.ContextActionResult.Pass or Enum.ContextActionResult.Sink
+		end, false, Enum.ContextActionPriority.High.Value + 1000, table.unpack(keys))
+		runService:BindToRenderStep(FREECAM_STEP, Enum.RenderPriority.Camera.Value + 1, updateFreecam)
+		library:SetOpen(false)
+		library:SendNotification(7, "Free cam: WASD to move, E up, Q down, Shift faster, hold right click to look. Type unfreecam to stop.")
+	elseif not amount and freecam then
+		runService:UnbindFromRenderStep(FREECAM_STEP)
+		actionService:UnbindAction(FREECAM_STEP)
+		if freecam.looking then inputService.MouseBehavior = Enum.MouseBehavior.Default end
+		workspace.CurrentCamera.CameraType = freecam.cameraType
+		freecam = nil
+	end
+	if freecam then freecam.speed = amount end
+end})
+
+local joined -- what you are doing with another player: {player, mode, humanoid, rides, angle, stuck}
+local noclip = false
+local passable = {} -- parts that we made walk-through
+
+local function updateCollisions()
+	if noclip or joined and joined.rides then
+		for _, part in ipairs(player.Character and player.Character:GetDescendants() or {}) do
+			if part:IsA("BasePart") and part.CanCollide then
+				passable[part] = true
+				part.CanCollide = false
+			end
+		end
+	elseif next(passable) then
 		for part in pairs(passable) do
 			if part.Parent then part.CanCollide = true end
 		end
-		passable = nil
+		table.clear(passable)
 	end
+end
+
+addFeature({name = "noclip", bind = true, aliases = {"nc"}, text = "Noclip", desc = "Walk through walls", set = function(on)
+	noclip = on == true
+	updateCollisions()
 end})
 
 local endlessJump = false
@@ -840,7 +935,197 @@ local function refreshPlayers()
 	playerList:SetItems(items)
 end
 
+-- Things you do with one other player at a time. Only your own character moves.
+local MODES = {
+	{id = "follow", text = "Follow", desc = "Walk behind a player", stop = "Walk or jump to stop."},
+	{id = "beside", text = "Walk beside", desc = "Walk next to a player", stop = "Walk or jump to stop."},
+	{id = "headsit", text = "Sit on head", desc = "Sit on a player's head", stop = "Jump to get off.", rides = true},
+	{id = "piggyback", text = "Piggyback", desc = "Ride on a player's back", stop = "Jump to get off.", rides = true},
+	{id = "orbit", text = "Orbit", desc = "Float in circles around a player", stop = "Jump to stop.", rides = true},
+	{id = "face", text = "Face them", desc = "Keep looking at a player", stop = "Type stop to end it."},
+}
+local WALK_KEYS = {"W", "A", "S", "D", "Up", "Down", "Left", "Right"}
+local FLAT = Vector3.new(1, 0, 1)
+
+local function upright(part)
+	local _, yaw = part.CFrame:ToOrientation()
+	return CFrame.new(part.Position) * CFrame.Angles(0, yaw, 0)
+end
+
+local function leave()
+	if not joined then return end
+	local last = joined
+	joined = nil
+	release("AutoRotate")
+	local root, target = last.humanoid.RootPart, getRoot(last.player.Character)
+	if last.rides and root and last.humanoid.Health > 0 then
+		last.humanoid.Sit = false
+		-- Off to their back, because solid again on top of them would push them around.
+		if target then root.CFrame = upright(target) * CFrame.new(0, 0.5, 4) end
+		root.AssemblyLinearVelocity = Vector3.zero
+	elseif root then
+		player:Move(Vector3.zero)
+	end
+	updateCollisions()
+end
+
+local function join(other, mode)
+	leave()
+	local humanoid = getHumanoid()
+	if not getRoot(other.Character) or not humanoid or not humanoid.RootPart or humanoid.Health <= 0 then
+		library:SendNotification(4, getRoot(other.Character) and "Your character is still loading" or other.DisplayName .. " is too far away. This game only loads players near you.")
+		return
+	end
+	if mode.rides then
+		library.options.Fly:SetState(false)
+		if humanoid.Sit then
+			humanoid.Sit = false
+			task.wait(0.1) -- the seat lets go a moment later, and would come along
+		end
+		lastPlace = player.Character:GetPivot()
+	elseif mode.id == "face" then
+		hold(getHumanoid, "AutoRotate", false)
+	end
+	joined = {player = other, mode = mode.id, humanoid = humanoid, rides = mode.rides, angle = 0, stuck = 0}
+	library:SendNotification(4, mode.text .. ": " .. other.DisplayName .. ". " .. mode.stop)
+end
+
+-- After physics, so you sit exactly where they are on screen.
+local function updateJoined(elapsed)
+	if not joined then return end
+	local humanoid, root = joined.humanoid, joined.humanoid.RootPart
+	if joined.player.Parent ~= players then
+		library:SendNotification(3, joined.player.DisplayName .. " left")
+		return leave()
+	end
+	if not root or humanoid.Health <= 0 or humanoid ~= getHumanoid() then return leave() end
+	local character = joined.player.Character
+	local target = getRoot(character)
+	if not target then return end -- respawning: go on when they are back
+
+	if joined.mode == "face" then
+		local gap = (target.Position - root.Position) * FLAT
+		if gap.Magnitude > 0.1 then root.CFrame = CFrame.lookAt(root.Position, root.Position + gap) end
+	elseif joined.rides then
+		local place
+		if joined.mode == "headsit" then
+			local head = character:FindFirstChild("Head") or target
+			place = upright(target).Rotation + head.Position + Vector3.new(0, (head.Size.Y + root.Size.Y) / 2, 0)
+		elseif joined.mode == "piggyback" then
+			place = upright(target) * CFrame.new(0, 0.6, 1.2)
+		else
+			joined.angle += elapsed * 1.5
+			place = CFrame.lookAt(target.Position + Vector3.new(math.cos(joined.angle) * 7, 1, math.sin(joined.angle) * 7), target.Position)
+		end
+		if joined.mode ~= "orbit" and not humanoid.Sit then humanoid.Sit = true end
+		root.CFrame = place
+		root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = target.AssemblyLinearVelocity, Vector3.zero
+	end
+end
+
+-- Right after Roblox's own controls, which would otherwise tell the character to stand still.
+local function updateWalk(elapsed)
+	if not joined or joined.mode ~= "follow" and joined.mode ~= "beside" then return end
+	if not freecam and not inputService:GetFocusedTextBox() then
+		for _, key in ipairs(WALK_KEYS) do
+			if inputService:IsKeyDown(Enum.KeyCode[key]) then return leave() end
+		end
+	end
+	local root, target = joined.humanoid.RootPart, getRoot(joined.player.Character)
+	if not root or not target then return end
+	local beside = joined.mode == "beside"
+	local goal = beside and (upright(target) * CFrame.new(3, 0, 0)).Position or target.Position
+	local gap = (goal - root.Position) * FLAT
+	local away = gap.Magnitude - (beside and 0.5 or 5)
+	if away <= 0 then
+		joined.stuck = 0
+		player:Move(Vector3.zero)
+		return
+	end
+	player:Move(gap.Unit * math.min(1, away / 2))
+	-- Hops when something is in the way.
+	local blocked = away > 2 and (root.AssemblyLinearVelocity * FLAT).Magnitude < 1
+	joined.stuck = blocked and joined.stuck + elapsed or 0
+	if joined.stuck > 0.4 then
+		joined.stuck = 0
+		joined.humanoid.Jump = true
+	end
+end
+
+-- Their track that is not walking, standing or holding a tool. The one we already copy wins, so two at once do not flicker.
+local function emoteOf(other, current)
+	local character = other.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+	if not animator then return nil end
+	local basic = {}
+	local animate = character:FindFirstChild("Animate")
+	local function addBasic(name)
+		local value = animate and animate:FindFirstChild(name)
+		for _, animation in ipairs(value and value:GetChildren() or {}) do
+			if animation:IsA("Animation") then basic[digits(animation.AnimationId)] = true end
+		end
+	end
+	for _, part in ipairs(PARTS) do
+		for _, name in ipairs(part[2]) do addBasic(name) end
+	end
+	for _, name in ipairs({"sit", "toolnone", "toolslash", "toollunge"}) do addBasic(name) end
+
+	local best, bestId
+	for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
+		local id = track.Animation and digits(track.Animation.AnimationId) or ""
+		if id ~= "" and track.IsPlaying and not basic[id] then
+			if id == current then return track, id end
+			if not best or track.WeightCurrent > best.WeightCurrent then best, bestId = track, id end
+		end
+	end
+	return best, bestId
+end
+
+local function matchEmotes(other)
+	stopEmote()
+	local mine, theirs = getHumanoid(), other.Character and other.Character:FindFirstChildOfClass("Humanoid")
+	if mine and theirs and mine.RigType ~= theirs.RigType then
+		library:SendNotification(4, "Emotes only sync between two R15 or two R6 characters")
+		return
+	end
+	matching = {player = other, nextFix = 0}
+	library:SendNotification(4, emoteOf(other) and "In sync with " .. other.DisplayName or "Starts when " .. other.DisplayName .. " does an emote")
+end
+
+local function updateMatching()
+	if not matching then return end
+	if matching.player.Parent ~= players then
+		library:SendNotification(3, matching.player.DisplayName .. " left")
+		return stopEmote()
+	end
+	local humanoid = getHumanoid()
+	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+	if not animator then return end
+	local theirs, id = emoteOf(matching.player, matching.id)
+	if id ~= matching.id or animator ~= matching.animator then
+		if matching.track then matching.track:Stop(0.2) end
+		matching.id, matching.animator, matching.track, matching.nextFix = id, animator, nil, 0
+		if theirs then
+			local animation = Instance.new("Animation")
+			animation.AnimationId = "rbxassetid://" .. id
+			local track = animator:LoadAnimation(animation)
+			track.Priority, track.Looped = Enum.AnimationPriority.Action, theirs.Looped
+			track:Play(0.1, 1, theirs.Speed)
+			matching.track = track
+		end
+	end
+	local mine = matching.track
+	if theirs and mine and mine.Length > 0 and os.clock() > matching.nextFix then
+		matching.nextFix = os.clock() + 0.5
+		if math.abs(mine.Speed - theirs.Speed) > 0.01 then mine:AdjustSpeed(theirs.Speed) end
+		local drift = math.abs(mine.TimePosition - theirs.TimePosition)
+		if math.min(drift, mine.Length - drift) > 0.1 then mine.TimePosition = theirs.TimePosition end
+	end
+end
+
 local function goTo(other)
+	leave()
 	local character, target = player.Character, getRoot(other.Character)
 	local humanoid = getHumanoid()
 	if not target or not humanoid or not humanoid.RootPart then
@@ -955,10 +1240,115 @@ local function goBack()
 		library:SendNotification(3, "Nowhere to go back to yet")
 		return
 	end
+	leave()
 	local place = lastPlace
 	lastPlace = player.Character:GetPivot()
 	player.Character:PivotTo(place)
 end
+
+local PLAYER_MENU_RANGE = 80 -- studs from your character
+local glow, hovered, glowStrength
+local press -- right button went down on a player: {player, time, look}
+
+local function playerUnderMouse()
+	local mine, mouse = getRoot(player.Character), inputService:GetMouseLocation()
+	if not mine or not inputService.MouseEnabled then return nil end
+	if library.open then
+		-- GetMouseLocation counts from the real top of the screen, AbsolutePosition from below the top bar.
+		local inside = mouse + library.base.AbsolutePosition - library.main.AbsolutePosition
+		local size = library.main.AbsoluteSize
+		if inside.X >= 0 and inside.Y >= 0 and inside.X <= size.X and inside.Y <= size.Y then return nil end
+	end
+	local characters = {}
+	for _, other in ipairs(players:GetPlayers()) do
+		if other ~= player and other.Character then table.insert(characters, other.Character) end
+	end
+	-- Only looks at characters, because many games have invisible walls that would stop it.
+	local params = RaycastParams.new()
+	params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Include, characters
+	local ray = workspace.CurrentCamera:ViewportPointToRay(mouse.X, mouse.Y)
+	local hit = workspace:Spherecast(ray.Origin, 0.4, ray.Direction * 500, params)
+	local model = hit and hit.Instance:FindFirstAncestorOfClass("Model")
+	while model and not players:GetPlayerFromCharacter(model) do
+		model = model:FindFirstAncestorOfClass("Model")
+	end
+	local root = getRoot(model)
+	return root and (root.Position - mine.Position).Magnitude <= PLAYER_MENU_RANGE and players:GetPlayerFromCharacter(model) or nil
+end
+
+local function updateGlow(elapsed)
+	if not glow then return end
+	local menu = library.contextMenu
+	if menu and menu.player.Parent ~= players then
+		library:CloseContextMenu()
+		menu = nil
+	end
+	hovered = not menu and playerUnderMouse() or nil
+	local target = menu and menu.player or hovered
+	local character = target and target.Character
+	if character and glow.Adornee ~= character then glow.Adornee, glowStrength = character, 0 end
+	glowStrength += ((character and 1 or 0) - glowStrength) * math.min(1, elapsed * 12)
+	glow.FillColor, glow.OutlineColor = library:GetAccent(), library:GetAccent()
+	glow.FillTransparency, glow.OutlineTransparency = 1 - 0.2 * glowStrength, 1 - 0.7 * glowStrength
+	glow.Enabled = glowStrength > 0.02
+end
+
+local function openPlayerMenu(other)
+	local items = {{text = "Sync emote", on = matching ~= nil and matching.player == other, callback = function()
+		if matching and matching.player == other then stopEmote() else matchEmotes(other) end
+	end}}
+	for _, mode in ipairs(MODES) do
+		local on = joined ~= nil and joined.player == other and joined.mode == mode.id
+		table.insert(items, {text = mode.text, on = on, callback = function()
+			if on then leave() else join(other, mode) end
+		end})
+	end
+	table.insert(items, {text = "Go to", line = true, callback = function() goTo(other) end})
+	table.insert(items, {text = "Watch", on = watching == other, callback = function()
+		if watching == other then stopWatching() else watch(other) end
+	end})
+	table.insert(items, {text = "Copy walk style", callback = function()
+		equip({id = -other.UserId, name = other.DisplayName .. "'s style", user = other.UserId}, ALL)
+	end})
+	if player:GetFriendStatus(other) ~= Enum.FriendStatus.Friend then
+		table.insert(items, {text = "Add friend", callback = function()
+			game:GetService("StarterGui"):SetCore("PromptSendFriendRequest", other)
+		end})
+	end
+	library:OpenContextMenu({
+		player = other,
+		title = other.DisplayName,
+		sub = "@" .. other.Name,
+		image = "rbxthumb://type=AvatarHeadShot&id=" .. other.UserId .. "&w=100&h=100",
+		items = items,
+	})
+end
+
+addFeature({name = "playermenu", aliases = {"pm"}, text = "Right-click menu", desc = "Right-click a player near you for things to do together", on = true, set = function(on)
+	if on and not glow then
+		glow, glowStrength = Instance.new("Highlight"), 0
+		glow.Enabled = false
+		glow.Parent = library.base.Parent
+	elseif not on and glow then
+		glow:Destroy()
+		glow, hovered, press = nil, nil, nil
+		library:CloseContextMenu()
+	end
+end})
+
+library:AddConnection(inputService.InputBegan, function(input, processed)
+	if input.UserInputType == Enum.UserInputType.MouseButton2 then
+		press = not processed and hovered and {player = hovered, time = os.clock(), look = workspace.CurrentCamera.CFrame.LookVector} or nil
+	end
+end)
+library:AddConnection(inputService.InputEnded, function(input)
+	if input.UserInputType ~= Enum.UserInputType.MouseButton2 or not press then return end
+	local last = press
+	press = nil
+	-- Held longer, or the view turned: that was moving the camera.
+	local turned = workspace.CurrentCamera.CFrame.LookVector:Dot(last.look) < 0.9995
+	if os.clock() - last.time < 0.35 and not turned and last.player.Parent == players then openPlayerMenu(last.player) end
+end)
 
 playerList.callback = function(item)
 	chosen = item.player
@@ -1024,6 +1414,14 @@ library:AddCommand({name = "goto", aliases = {"to"}, args = "<player>", desc = "
 library:AddCommand({name = "back", desc = "Go back to where you were before goto", callback = goBack})
 library:AddCommand({name = "watch", aliases = {"view", "spectate"}, args = "<player>", desc = "Look through a player's camera", complete = playerNames, callback = runOnPlayer(watch)})
 library:AddCommand({name = "unwatch", aliases = {"unview"}, desc = "Look at yourself again", callback = stopWatching})
+library:AddCommand({name = "sync", args = "<player>", desc = "Do the same emotes as a player, in time", complete = playerNames, callback = runOnPlayer(matchEmotes)})
+for _, mode in ipairs(MODES) do
+	library:AddCommand({name = mode.id, args = "<player>", desc = mode.desc, complete = playerNames, callback = runOnPlayer(function(other) join(other, mode) end)})
+end
+library:AddCommand({name = "stop", desc = "Stop following, riding and emotes", callback = function()
+	leave()
+	stopEmote()
+end})
 library:AddCommand({name = "sit", desc = "Sit down", callback = function()
 	if getHumanoid() then getHumanoid().Sit = true end
 end})
@@ -1050,27 +1448,28 @@ library:AddConnection(players.PlayerRemoving, function()
 	task.defer(refreshPlayers)
 end)
 library:AddConnection(inputService.JumpRequest, function()
+	if joined and joined.mode ~= "face" then return leave() end
 	local humanoid = endlessJump and not flight and getHumanoid()
 	if humanoid then humanoid:ChangeState(Enum.HumanoidStateType.Jumping) end
 end)
 library:AddConnection(runService.Heartbeat, function(elapsed)
 	for _, held in pairs(holds) do applyHold(held) end
 	fadeFriendIcons(elapsed)
+	updateJoined(elapsed)
+	updateMatching()
+	updateGlow(elapsed)
 end)
 library:AddConnection(runService.Stepped, function(_, elapsed)
 	updateFlight(elapsed) -- after the camera and before physics, so flying never trails the view by a frame
-	if not passable or not player.Character then return end
-	for _, part in ipairs(player.Character:GetDescendants()) do
-		if part:IsA("BasePart") and part.CanCollide then
-			passable[part] = true
-			part.CanCollide = false
-		end
-	end
+	updateCollisions()
 end)
 -- Right before Roblox moves the camera, because some games point it back at you every frame.
 runService:BindToRenderStep("XanSocialWatch", Enum.RenderPriority.Camera.Value - 1, updateWatching)
+runService:BindToRenderStep("XanSocialWalk", Enum.RenderPriority.Input.Value + 1, updateWalk)
 library:AddCleanup(function()
 	runService:UnbindFromRenderStep("XanSocialWatch")
+	runService:UnbindFromRenderStep("XanSocialWalk")
+	leave()
 	stopWatching()
 end)
 
