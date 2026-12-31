@@ -9,6 +9,7 @@
         section:AddToggle({text = "Enabled", callback = function(on) end})
 
         -- items: {id, name, sub, image, ...}. list = true gives rows instead of a grid.
+        -- faces = true shows only the pictures; name and sub appear when the mouse is on one, and search still finds them.
         local gallery = section:AddGallery({height = 300, callback = function(item) end})
         gallery:SetItems(items)
         gallery:SetSelected({[id] = true})
@@ -40,7 +41,7 @@ local PALETTE, FONT = library.palette, library.font
 local HEADER, SIDEBAR = 40, 156
 local BAR_ROWS = 6
 
-library.adminVersion = "1.3.1"
+library.adminVersion = "1.4.0"
 library.windowWidth = 740
 library.windowHeight = 480
 library.commands = {}
@@ -77,7 +78,7 @@ end
 local GAP = 6
 
 local function createGallery(option, parent)
-	local cellHeight = option.list and 40 or 122
+	local cellHeight = option.list and 40 or option.faces and option.cellWidth or 122
 	local cells, shown = {}, {}
 	local onlyStarred = false
 
@@ -164,8 +165,19 @@ local function createGallery(option, parent)
 			BackgroundTransparency = 1,
 			Parent = button,
 		})
-		cell.name = text("TextLabel", {ZIndex = 3, TextSize = 14, TextColor3 = PALETTE.text, TextXAlignment = align, TextTruncate = Enum.TextTruncate.AtEnd, Parent = button})
-		cell.sub = text("TextLabel", {ZIndex = 3, TextSize = 13, TextColor3 = PALETTE.textMuted, TextXAlignment = align, TextTruncate = Enum.TextTruncate.AtEnd, Parent = button})
+		if option.faces then
+			cell.image.AnchorPoint, cell.image.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+			cell.image.Size = UDim2.new(1, -8, 1, -8)
+			cell.image.ScaleType = Enum.ScaleType.Fit
+			button.InputChanged:Connect(function(input)
+				if cell.item and input.UserInputType == Enum.UserInputType.MouseMovement then
+					library:ShowTooltip(cell.item.name .. "  " .. (cell.item.sub or ""), input.Position)
+				end
+			end)
+			button.MouseLeave:Connect(function() library:HideTooltip() end)
+		end
+		cell.name = text("TextLabel", {Visible = not option.faces, ZIndex = 3, TextSize = 14, TextColor3 = PALETTE.text, TextXAlignment = align, TextTruncate = Enum.TextTruncate.AtEnd, Parent = button})
+		cell.sub = text("TextLabel", {Visible = not option.faces, ZIndex = 3, TextSize = 13, TextColor3 = PALETTE.textMuted, TextXAlignment = align, TextTruncate = Enum.TextTruncate.AtEnd, Parent = button})
 		if option.star then
 			cell.star = text("TextButton", {
 				ZIndex = 4,
