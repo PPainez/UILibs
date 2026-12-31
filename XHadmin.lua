@@ -40,7 +40,7 @@ local PALETTE, FONT = library.palette, library.font
 local HEADER, SIDEBAR = 40, 156
 local BAR_ROWS = 6
 
-library.adminVersion = "1.3.0"
+library.adminVersion = "1.3.1"
 library.windowWidth = 740
 library.windowHeight = 480
 library.commands = {}
@@ -618,7 +618,7 @@ local function buildBar()
 		Position = UDim2.fromOffset(28, 0),
 		Size = UDim2.new(1, -92, 0, BAR_HEIGHT),
 		TextSize = 17,
-		TextColor3 = PALETTE.controlStroke,
+		TextColor3 = PALETTE.controlStroke:Lerp(PALETTE.textOff, 0.35),
 		RichText = true,
 		Text = "",
 		TextTruncate = Enum.TextTruncate.AtEnd,
@@ -834,9 +834,11 @@ local function buildBar()
 		library:PlaySound("toggleOff")
 		local still = barTime(1) == 0
 		library:Animate(prompt, 0.32, function(t)
-			shift = still and 0 or math.round(math.sin(t * math.pi * 6) * 8 * (1 - t))
-			outline.Color = BAR_ERROR:Lerp(PALETTE.controlStroke, t)
-			prompt.TextColor3 = BAR_ERROR:Lerp(library:GetAccent(), t)
+			-- Animate eases out, which would squeeze the swings into the first moment; this is plain time again.
+			local time = 1 - (1 - t) ^ (1 / 3)
+			shift = still and 0 or math.round(math.sin(time * math.pi * 6) * 9 * (1 - time))
+			outline.Color = BAR_ERROR:Lerp(PALETTE.controlStroke, time * time)
+			prompt.TextColor3 = BAR_ERROR:Lerp(library:GetAccent(), time * time)
 			place()
 		end)
 		focus()
