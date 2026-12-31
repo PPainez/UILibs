@@ -469,6 +469,30 @@ end})
 
 library:Init()
 
+-- Remembers settings between runs in its own config, so shared configs like "def" are never overwritten.
+local AUTOSAVE = "jailbreak"
+library:LoadConfig(AUTOSAVE)
+for _, flag in ipairs({"noclip", "fly", "vfly", "vnoclip"}) do library.options[flag]:SetState(false) end
+local function settingsNow()
+	local out = {}
+	for flag, o in pairs(library.options) do
+		if not o.skipflag then
+			table.insert(out, table.concat({tostring(flag), tostring(o.state), tostring(o.value), tostring(o.color), tostring(o.key)}, "|"))
+		end
+	end
+	table.sort(out)
+	return table.concat(out, "\n")
+end
+local lastSaved
+local function autosave()
+	local now = settingsNow()
+	if now == lastSaved then return end
+	lastSaved = now
+	local selected = library.flags["Config List"]
+	library:SaveConfig(AUTOSAVE)
+	library:RefreshConfigList(selected) -- saving selects our config in Settings; put the user's pick back
+end
+
 ----------------------------------------------------------------- LOOPS (after Init: they touch live UI)
 local function refreshPlayers()
 	for _, name in ipairs(table.clone(plist.values)) do
@@ -506,6 +530,12 @@ task.spawn(function()
 	end
 end)
 library:AddCleanup(function() for pl in pairs(entries) do dropEntry(pl) end end)
+task.spawn(function()
+	while not library.unloaded do
+		try(autosave)
+		task.wait(2)
+	end
+end)
 
 notify("Jailbreak v11 loaded")
 print("[JBMENU] v11 loaded")
