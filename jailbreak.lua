@@ -1,401 +1,511 @@
--- Jailbreak menu (XHlib base) — PPainez  | v10 (ESP respawn/stream fix)
+-- Jailbreak menu (XHlib base) by PPainez | v11
 local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/PPainez/UILibs/main/XHlib.lua"))()
 
 local Players    = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UIS        = game:GetService("UserInputService")
 local Lighting   = game:GetService("Lighting")
+local HttpService = game:GetService("HttpService")
+local RS         = game:GetService("ReplicatedStorage")
 local VU         = game:GetService("VirtualUser")
-local Workspace  = workspace
-local lp  = Players.LocalPlayer
-local cam = Workspace.CurrentCamera
+local lp    = Players.LocalPlayer
 local flags = library.flags
 
-getgenv().__JBMENU_GEN = (getgenv().__JBMENU_GEN or 0) + 1
-local GEN = getgenv().__JBMENU_GEN
-local function alive() return GEN == getgenv().__JBMENU_GEN end
-
+local function notify(msg) library:SendNotification(4, msg) end
 local function char() return lp.Character end
-local function hum()  local c=char(); return c and c:FindFirstChildOfClass("Humanoid") end
-local function root() local c=char(); return c and (c:FindFirstChild("HumanoidRootPart") or c.PrimaryPart) end
+local function hum()  local c = char(); return c and c:FindFirstChildOfClass("Humanoid") end
+local function root() local c = char(); return c and c:FindFirstChild("HumanoidRootPart") end
 
-local function findModel(name, exact)
-	for _, d in ipairs(Workspace:GetDescendants()) do
-		if d:IsA("Model") or d:IsA("BasePart") then
-			if (exact and d.Name==name) or (not exact and d.Name:find(name)) then return d end
+-- Jailbreak has no VehicleSeat: the driver is welded in, so the car's Engine becomes HRP.AssemblyRootPart.
+local function inVehicle() local c = char(); return c ~= nil and c:GetAttribute("InVehicle") == true end
+local function vehRoot()
+	local r = root()
+	if not r or not inVehicle() then return end
+	local arp = r.AssemblyRootPart
+	if arp ~= r then return arp end
+end
+local function vehModel() local e = vehRoot(); return e and e:FindFirstAncestorWhichIsA("Model") end
+
+local function commas(n)
+	return (tostring(math.floor(n)):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
+end
+
+----------------------------------------------------------------- TELEPORT
+local function tpTo(pos)
+	local r = root()
+	if not r then notify("You have no character right now") return end
+	local from, dest = r.Position, pos + Vector3.new(0, 6, 0)
+	pcall(lp.RequestStreamAroundAsync, lp, dest, 3)
+	r = root()
+	if not r then return end
+	r.CFrame = CFrame.new(dest)
+	task.delay(1.5, function()
+		local now = root()
+		if now and (now.Position - from).Magnitude < (now.Position - dest).Magnitude then
+			notify("The server pulled you back. Jailbreak blocks this teleport.")
 		end
-	end
-end
-local function pivotOf(inst)
-	if not inst then return nil end
-	if inst:IsA("Model") then local ok,cf=pcall(function() return inst:GetPivot() end); if ok then return cf end end
-	if inst:IsA("BasePart") then return inst.CFrame end
-end
-local function tpTo(cf) local r=root(); if r and cf then r.CFrame = cf + Vector3.new(0,6,0) end end
-local function tpToModel(name)
-	local m=findModel(name); local cf=pivotOf(m)
-	if cf then tpTo(cf) elseif library.Notify then library:Notify("Not found: "..name) end
-end
-
--- vehicle helpers (JB AlexChassis; local player network-owns the driven car)
--- JB does NOT use a Roblox Seat (Humanoid.SeatPart is nil). Driver is welded into
--- the car assembly: char attr InVehicle=true, and HRP.AssemblyRootPart == car Engine.
-local function inVehicle() local c=char(); return c and c:GetAttribute("InVehicle")==true end
-local function vehRoot() -- the Engine part AlexChassis drives
-	local hrp=root(); if not hrp or not inVehicle() then return end
-	local arp=hrp.AssemblyRootPart
-	if arp and arp~=hrp then return arp end
-end
-local function myVehicleModel()
-	local e=vehRoot(); return e and e:FindFirstAncestorWhichIsA("Model")
-end
-local function vehFolder()
-	for _,d in ipairs(Workspace:GetDescendants()) do if d.Name=="Vehicles" and (d:IsA("Folder") or d:IsA("Model")) then return d end end
-end
-local function nearestVehicle()
-	local r=root(); if not r then return end
-	local vf=vehFolder(); if not vf then return end
-	local best,bd
-	for _,v in ipairs(vf:GetChildren()) do
-		local cf=pivotOf(v); if cf then local d=(cf.Position-r.Position).Magnitude; if not bd or d<bd then bd=d; best=v end end
-	end
-	return best
-end
-
------------------------------------------------------------------ CHARACTER MOVEMENT
-RunService.Heartbeat:Connect(function()
-	if not alive() then return end
-	local h=hum(); if not h then return end
-	if flags["ws_on"] then h.WalkSpeed = flags["ws_val"] end
-	if flags["jp_on"] then if h.UseJumpPower~=nil then h.UseJumpPower=true end h.JumpPower=flags["jp_val"] end
-end)
-RunService.Stepped:Connect(function()
-	if not alive() then return end
-	local c=char(); if not c then return end
-	if flags["noclip"] then
-		for _,p in ipairs(c:GetDescendants()) do if p:IsA("BasePart") and p.CanCollide then p.CanCollide=false end end
-	end
-	if flags["vnoclip"] then
-		local m=myVehicleModel()
-		if m then for _,p in ipairs(m:GetDescendants()) do if p:IsA("BasePart") and p.CanCollide then p.CanCollide=false end end end
-	end
-end)
-UIS.JumpRequest:Connect(function()
-	if alive() and flags["infjump"] then local h=hum(); if h then h:ChangeState(Enum.HumanoidStateType.Jumping) end end
-end)
-
-local flying=false
-local function startFly()
-	local r=root(); if not r then return end
-	flying=true
-	local bv=Instance.new("BodyVelocity"); bv.MaxForce=Vector3.new(1,1,1)*9e9; bv.Velocity=Vector3.zero; bv.Parent=r
-	local bg=Instance.new("BodyGyro"); bg.MaxTorque=Vector3.new(1,1,1)*9e9; bg.P=9e4; bg.CFrame=r.CFrame; bg.Parent=r
-	task.spawn(function()
-		while alive() and flying and flags["fly"] and root()==r do
-			local speed=flags["fly_speed"]; local dir=Vector3.zero
-			if UIS:IsKeyDown(Enum.KeyCode.W) then dir=dir+cam.CFrame.LookVector end
-			if UIS:IsKeyDown(Enum.KeyCode.S) then dir=dir-cam.CFrame.LookVector end
-			if UIS:IsKeyDown(Enum.KeyCode.A) then dir=dir-cam.CFrame.RightVector end
-			if UIS:IsKeyDown(Enum.KeyCode.D) then dir=dir+cam.CFrame.RightVector end
-			if UIS:IsKeyDown(Enum.KeyCode.Space) then dir=dir+Vector3.yAxis end
-			if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then dir=dir-Vector3.yAxis end
-			bv.Velocity=(dir.Magnitude>0 and dir.Unit or Vector3.zero)*speed
-			bg.CFrame=cam.CFrame
-			RunService.RenderStepped:Wait()
-		end
-		flying=false; if bv then bv:Destroy() end; if bg then bg:Destroy() end
 	end)
 end
 
------------------------------------------------------------------ VEHICLE FLY
-local vflying=false
-local function startVehFly()
-	local r=vehRoot(); if not r then if library.Notify then library:Notify("Not in a vehicle") end flags["vfly"]=false return end
-	vflying=true
-	local bv=Instance.new("BodyVelocity"); bv.MaxForce=Vector3.new(1,1,1)*9e9; bv.Velocity=Vector3.zero; bv.Parent=r
-	local bg=Instance.new("BodyGyro"); bg.MaxTorque=Vector3.new(1,1,1)*9e9; bg.P=9e4; bg.CFrame=r.CFrame; bg.Parent=r
-	task.spawn(function()
-		while alive() and vflying and flags["vfly"] and vehRoot()==r do
-			local speed=flags["vfly_speed"]; local dir=Vector3.zero
-			if UIS:IsKeyDown(Enum.KeyCode.W) then dir=dir+cam.CFrame.LookVector end
-			if UIS:IsKeyDown(Enum.KeyCode.S) then dir=dir-cam.CFrame.LookVector end
-			if UIS:IsKeyDown(Enum.KeyCode.A) then dir=dir-cam.CFrame.RightVector end
-			if UIS:IsKeyDown(Enum.KeyCode.D) then dir=dir+cam.CFrame.RightVector end
-			if UIS:IsKeyDown(Enum.KeyCode.Space) then dir=dir+Vector3.yAxis end
-			if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then dir=dir-Vector3.yAxis end
-			bv.Velocity=(dir.Magnitude>0 and dir.Unit or Vector3.zero)*speed
-			bg.CFrame=cam.CFrame
-			RunService.RenderStepped:Wait()
-		end
-		vflying=false; if bv then bv:Destroy() end; if bg then bg:Destroy() end
-	end)
+----------------------------------------------------------------- CHARACTER
+local savedWalk, savedJump, savedUseJP
+-- Stepped, not Heartbeat: the game rewrites WalkSpeed every frame, so ours must land last before physics.
+library:AddConnection(RunService.Stepped, function()
+	local h = hum()
+	if not h then return end
+	if flags.ws_on then h.WalkSpeed = flags.ws_val end
+	if flags.jp_on then h.UseJumpPower = true; h.JumpPower = flags.jp_val end
+end)
+local function walkToggled(on)
+	local h = hum()
+	if on then savedWalk = savedWalk or h and h.WalkSpeed or 16 return end
+	if h and savedWalk then h.WalkSpeed = savedWalk end
+	savedWalk = nil
+end
+local function jumpToggled(on)
+	local h = hum()
+	if on then
+		if not savedJump then savedJump, savedUseJP = h and h.JumpPower or 50, not h or h.UseJumpPower end
+		return
+	end
+	if h and savedJump then h.JumpPower, h.UseJumpPower = savedJump, savedUseJP end
+	savedJump = nil
 end
 
------------------------------------------------------------------ VEHICLE SPEED BOOST (W-gated, capped)
--- BodyVelocity beats the chassis VectorForce+friction. MaxForce Y=0 keeps gravity.
-local boostBV
-RunService.Heartbeat:Connect(function()
-	if not alive() then return end
-	local on = flags["vboost"] and not flags["vfly"]
-	local r = on and vehRoot()
-	local fwd = UIS:IsKeyDown(Enum.KeyCode.W) or UIS:IsKeyDown(Enum.KeyCode.Up)
+-- Remembers exactly which parts it changed, so turning off (or leaving the car) puts collisions back.
+local function noclipper(flag, getModel)
+	local model, changed = nil, {}
+	local function restore()
+		for part in pairs(changed) do part.CanCollide = true end
+		table.clear(changed)
+		model = nil
+	end
+	library:AddCleanup(restore)
+	library:AddConnection(RunService.Stepped, function()
+		local m = flags[flag] and getModel() or nil
+		if m ~= model then restore(); model = m end
+		if not m then return end
+		for _, p in ipairs(m:GetDescendants()) do
+			if p:IsA("BasePart") and p.CanCollide then changed[p] = true; p.CanCollide = false end
+		end
+	end)
+end
+noclipper("noclip", char)
+noclipper("vnoclip", vehModel)
+
+library:AddConnection(UIS.JumpRequest, function()
+	local h = flags.infjump and hum()
+	if h then h:ChangeState(Enum.HumanoidStateType.Jumping) end
+end)
+
+----------------------------------------------------------------- FLY (foot + vehicle share one loop)
+local function moveDir()
+	if UIS:GetFocusedTextBox() then return Vector3.zero end
+	local cf, dir = workspace.CurrentCamera.CFrame, Vector3.zero
+	if UIS:IsKeyDown(Enum.KeyCode.W) then dir += cf.LookVector end
+	if UIS:IsKeyDown(Enum.KeyCode.S) then dir -= cf.LookVector end
+	if UIS:IsKeyDown(Enum.KeyCode.D) then dir += cf.RightVector end
+	if UIS:IsKeyDown(Enum.KeyCode.A) then dir -= cf.RightVector end
+	if UIS:IsKeyDown(Enum.KeyCode.Space) then dir += Vector3.yAxis end
+	if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then dir -= Vector3.yAxis end
+	return dir.Magnitude > 0 and dir.Unit or Vector3.zero
+end
+-- Movers follow the live part each frame, so flight survives respawns and entering/leaving a car.
+local function flyer(flag, speedFlag, getPart)
+	local bv, bg
+	local function stop()
+		if bv then bv:Destroy(); bg:Destroy(); bv, bg = nil, nil end
+	end
+	library:AddCleanup(stop)
+	library:AddConnection(RunService.RenderStepped, function()
+		local part = flags[flag] and getPart() or nil
+		if bv and bv.Parent ~= part then stop() end
+		if not part then return end
+		if not bv then
+			bv = Instance.new("BodyVelocity"); bv.MaxForce = Vector3.one * 9e9
+			bg = Instance.new("BodyGyro"); bg.MaxTorque = Vector3.one * 9e9; bg.P = 9e4
+			bv.Parent, bg.Parent = part, part
+		end
+		bv.Velocity = moveDir() * flags[speedFlag]
+		bg.CFrame = workspace.CurrentCamera.CFrame
+	end)
+end
+flyer("fly", "fly_speed", function() return not inVehicle() and root() or nil end)
+flyer("vfly", "vfly_speed", vehRoot)
+
+----------------------------------------------------------------- VEHICLE BOOST
+local boost
+local function stopBoost() if boost then boost:Destroy(); boost = nil end end
+library:AddCleanup(stopBoost)
+library:AddConnection(RunService.Heartbeat, function()
+	local r = flags.vboost and not flags.vfly and not UIS:GetFocusedTextBox() and vehRoot()
+	local fwd  = UIS:IsKeyDown(Enum.KeyCode.W) or UIS:IsKeyDown(Enum.KeyCode.Up)
 	local back = UIS:IsKeyDown(Enum.KeyCode.S) or UIS:IsKeyDown(Enum.KeyCode.Down)
-	if r and (fwd or back) then
-		if not boostBV or boostBV.Parent~=r then
-			if boostBV then boostBV:Destroy() end
-			boostBV=Instance.new("BodyVelocity"); boostBV.MaxForce=Vector3.new(1e7,0,1e7); boostBV.P=1e4; boostBV.Parent=r
-		end
-		local spd=flags["vboost_speed"]*(fwd and 1 or -1)
-		local look=r.CFrame.LookVector
-		local flat=Vector3.new(look.X,0,look.Z)
-		boostBV.Velocity = (flat.Magnitude>0 and flat.Unit or Vector3.zero)*spd
-	elseif boostBV then
-		boostBV:Destroy(); boostBV=nil
+	if not r or fwd == back then stopBoost() return end
+	if boost and boost.Parent ~= r then stopBoost() end
+	if not boost then
+		-- MaxForce Y = 0 keeps gravity.
+		boost = Instance.new("BodyVelocity"); boost.MaxForce = Vector3.new(1e7, 0, 1e7); boost.P = 1e4; boost.Parent = r
 	end
+	local flat = r.CFrame.LookVector * Vector3.new(1, 0, 1)
+	boost.Velocity = (flat.Magnitude > 0 and flat.Unit or Vector3.zero) * flags.vboost_speed * (fwd and 1 or -1)
 end)
 
------------------------------------------------------------------ AIMBOT (camera lock; bullets follow camera, no remote hook)
-local function aimPart(c)
-	local p = flags["aim_head"] and c:FindFirstChild("Head") or c:FindFirstChild("HumanoidRootPart")
-	return p or c:FindFirstChild("HumanoidRootPart") or c:FindFirstChild("Head")
+----------------------------------------------------------------- FAST INTERACT
+-- Every E prompt in the game is an entry in UI.CircleAction.Specs; Duration is its hold time.
+local FAST = 0.01 -- not 0: the game divides by Duration
+local holdTimes = setmetatable({}, {__mode = "k"})
+local specsOk, specs = pcall(function() return require(RS.Module.UI).CircleAction.Specs end)
+local function restoreHolds()
+	for spec, d in pairs(holdTimes) do if spec.Duration == FAST then spec.Duration = d end end
+	table.clear(holdTimes)
+end
+local function speedUpHolds()
+	for _, spec in pairs(specs) do
+		if spec.Timed and type(spec.Duration) == "number" and spec.Duration > FAST then
+			holdTimes[spec] = spec.Duration
+			spec.Duration = FAST
+		end
+	end
+end
+library:AddCleanup(restoreHolds)
+
+----------------------------------------------------------------- AIMBOT
+local function sameSide(pl)
+	local a, b = lp.Team and lp.Team.Name, pl.Team and pl.Team.Name
+	return (a == "Police") == (b == "Police") -- prisoners and criminals are one side
 end
 local function visible(part)
-	local params=RaycastParams.new()
-	params.FilterType=Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances={char(), part.Parent}
-	local origin=cam.CFrame.Position
-	local res=Workspace:Raycast(origin, part.Position-origin, params)
-	return (not res) or res.Instance:IsDescendantOf(part.Parent)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = {char(), part.Parent, vehModel()}
+	params.RespectCanCollide = true
+	local origin = workspace.CurrentCamera.CFrame.Position
+	return workspace:Raycast(origin, part.Position - origin, params) == nil
+end
+local function targetPart(pl)
+	local c = pl.Character
+	local h = c and c:FindFirstChildOfClass("Humanoid")
+	if not h or h.Health <= 0 then return end
+	if flags.aim_team and sameSide(pl) then return end
+	local part = flags.aim_head and c:FindFirstChild("Head") or c:FindFirstChild("HumanoidRootPart")
+	if part and (not flags.aim_wall or visible(part)) then return part end
 end
 local function pickTarget()
-	local mouse=UIS:GetMouseLocation()
-	local best,bestd
-	for _,pl in ipairs(Players:GetPlayers()) do
-		if pl~=lp and not (flags["aim_team"] and pl.Team and pl.Team==lp.Team) then
-			local c=pl.Character
-			local h=c and c:FindFirstChildOfClass("Humanoid")
-			local part=c and h and h.Health>0 and aimPart(c)
-			if part then
-				local sp,on=cam:WorldToViewportPoint(part.Position)
-				if on then
-					local d=(Vector2.new(sp.X,sp.Y)-mouse).Magnitude
-					if d<=flags["aim_fov"] and (not bestd or d<bestd) then
-						if not flags["aim_wall"] or visible(part) then bestd=d; best=part end
-					end
-				end
-			end
+	local cam, mouse = workspace.CurrentCamera, UIS:GetMouseLocation()
+	local best, bestDist = nil, flags.aim_fov
+	for _, pl in ipairs(Players:GetPlayers()) do
+		local head = pl ~= lp and pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
+		if head then
+			local sp, on = cam:WorldToViewportPoint(head.Position)
+			local d = (Vector2.new(sp.X, sp.Y) - mouse).Magnitude
+			if on and d <= bestDist and targetPart(pl) then best, bestDist = pl, d end
 		end
 	end
 	return best
 end
-local lockTarget
-RunService.RenderStepped:Connect(function()
-	if not alive() then return end
-	local aiming = flags["aimbot"] and UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
-	if not aiming then lockTarget=nil return end
-	if not lockTarget or not lockTarget.Parent then lockTarget=pickTarget() end
-	if not lockTarget then return end
-	local h=lockTarget.Parent:FindFirstChildOfClass("Humanoid")
-	if not h or h.Health<=0 then lockTarget=nil return end
-	local goal=CFrame.new(cam.CFrame.Position, lockTarget.Position)
-	local s=flags["aim_smooth"]
-	cam.CFrame = s<=1 and goal or cam.CFrame:Lerp(goal, 1/s)
-end)
-
------------------------------------------------------------------ ESP (highlight + name/dist tag)
------------------------------------------------------------------ FAST INTERACT (zero CircleAction hold; game fires its own OnPressedRemote instantly)
-local CS=game:GetService("CollectionService")
-local fiOrig={}
-task.spawn(function()
-	while alive() do
-		if flags["fastint"] then
-			for _,t in ipairs(CS:GetTagged("CircleAction")) do
-				local d=t:GetAttribute("CircleActionDuration")
-				if d and d>0 then
-					if fiOrig[t]==nil then fiOrig[t]=d end
-					t:SetAttribute("CircleActionDuration", 0)
-				end
-			end
-		elseif next(fiOrig) then
-			for t,d in pairs(fiOrig) do if t and t.Parent then t:SetAttribute("CircleActionDuration", d) end end
-			fiOrig={}
-		end
-		task.wait(0.15)
+-- Guns shoot where the MOUSE ray lands, not the screen centre. Returns the roll-free pitch/yaw that
+-- turns camera-space direction l onto world direction d.
+local function aimAngles(l, d)
+	local a = math.sqrt(l.Y * l.Y + l.Z * l.Z)
+	local pitch = math.atan2(-l.Z, l.Y) - math.acos(math.clamp(d.Y / a, -1, 1))
+	local z = l.Y * math.sin(pitch) + l.Z * math.cos(pitch)
+	return pitch, math.atan2(d.X, d.Z) - math.atan2(l.X, z)
+end
+local locked
+local AIM_STEP = "JBMenuAim"
+pcall(RunService.UnbindFromRenderStep, RunService, AIM_STEP)
+RunService:BindToRenderStep(AIM_STEP, Enum.RenderPriority.Camera.Value + 1, function(dt)
+	if not flags.aimbot or not UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then locked = nil return end
+	local part = locked and targetPart(locked)
+	if not part then
+		locked = pickTarget()
+		part = locked and targetPart(locked)
+		if not part then return end
 	end
+	local cam, mouse = workspace.CurrentCamera, UIS:GetMouseLocation()
+	local cf = cam.CFrame
+	local ray = cf:VectorToObjectSpace(cam:ViewportPointToRay(mouse.X, mouse.Y).Direction)
+	local pitch, yaw = aimAngles(ray, (part.Position - cf.Position).Unit)
+	local nowPitch, nowYaw = cf:ToOrientation()
+	local s = flags.aim_smooth
+	local k = s <= 1 and 1 or 1 - (1 - 1 / s) ^ (dt * 60)
+	local turn = (yaw - nowYaw + math.pi) % (2 * math.pi) - math.pi
+	cam.CFrame = CFrame.new(cf.Position) * CFrame.fromOrientation(nowPitch + (pitch - nowPitch) * k, nowYaw + turn * k, 0)
+end)
+library:AddCleanup(function() RunService:UnbindFromRenderStep(AIM_STEP) end)
+
+----------------------------------------------------------------- ESP
+-- Everything drawn lives in this one ScreenGui, so unloading can never leave ghosts behind.
+local drawn = Instance.new("ScreenGui")
+drawn.IgnoreGuiInset, drawn.ResetOnSpawn = true, false
+drawn.Parent = gethui and gethui() or game:GetService("CoreGui")
+library:AddCleanup(function() drawn:Destroy() end)
+
+local ring = Instance.new("Frame")
+ring.AnchorPoint, ring.BackgroundTransparency, ring.Visible = Vector2.new(0.5, 0.5), 1, false
+ring.Parent = drawn
+Instance.new("UICorner", ring).CornerRadius = UDim.new(1, 0)
+local ringLine = Instance.new("UIStroke", ring)
+ringLine.Color, ringLine.Transparency = Color3.new(1, 1, 1), 0.4
+library:AddConnection(RunService.RenderStepped, function()
+	ring.Visible = flags.aimbot == true and flags.aim_ring == true
+	if not ring.Visible then return end
+	local m = UIS:GetMouseLocation()
+	ring.Position, ring.Size = UDim2.fromOffset(m.X, m.Y), UDim2.fromOffset(flags.aim_fov * 2, flags.aim_fov * 2)
 end)
 
------------------------------------------------------------------ ESP (highlight + name/dist tag)
-local highlights, tags = {}, {}
-local HS=game:GetService("HttpService")
-local bountyOf={}
-local function refreshBounty()
-	local bd=game:GetService("ReplicatedStorage"):FindFirstChild("BountyData")
-	if not bd then return end
-	local ok,data=pcall(function() return HS:JSONDecode(bd.Value) end)
+local function newTag(studsUp, linesUp)
+	local gui = Instance.new("BillboardGui")
+	gui.Size, gui.AlwaysOnTop = UDim2.fromOffset(240, 32), true
+	gui.StudsOffsetWorldSpace, gui.SizeOffset = Vector3.new(0, studsUp, 0), Vector2.new(0, linesUp)
+	gui.MaxDistance = math.huge
+	local text = Instance.new("TextLabel")
+	text.Size, text.BackgroundTransparency = UDim2.fromScale(1, 1), 1
+	text.Font, text.TextSize, text.TextStrokeTransparency = Enum.Font.GothamBold, 13, 0.3
+	text.TextYAlignment = Enum.TextYAlignment.Bottom
+	text.Parent = gui
+	gui.Parent = drawn
+	return gui, text
+end
+local function distanceTo(pos)
+	local r = root()
+	return commas(((r and r.Position or workspace.CurrentCamera.CFrame.Position) - pos).Magnitude) .. " studs"
+end
+
+local bountyOf, bountyRaw = {}, nil
+local function readBounties()
+	local v = RS:FindFirstChild("BountyData")
+	if not v or v.Value == bountyRaw then return end
+	bountyRaw = v.Value
+	local ok, list = pcall(HttpService.JSONDecode, HttpService, bountyRaw)
 	if not ok then return end
-	local m={}
-	for _,e in pairs(data) do if e.UserId and e.Bounty then m[e.UserId]=e.Bounty end end
-	bountyOf=m
+	table.clear(bountyOf)
+	for _, e in pairs(list) do if e.UserId then bountyOf[e.UserId] = e.Bounty end end
 end
-do
-	local bd=game:GetService("ReplicatedStorage"):FindFirstChild("BountyData")
-	if bd then bd:GetPropertyChangedSignal("Value"):Connect(function() if alive() then refreshBounty() end end) end
-	refreshBounty()
-end
-local function teamColor(pl)
-	local t=pl.Team and pl.Team.Name
-	if t=="Police" then return Color3.fromRGB(0,120,255) end
-	if t=="Criminal" then return Color3.fromRGB(255,40,40) end
-	return Color3.fromRGB(255,170,0)
-end
-local function clearESP()
-	for pl,h in pairs(highlights) do if h then h:Destroy() end highlights[pl]=nil end
-	for pl,g in pairs(tags) do if g then g:Destroy() end tags[pl]=nil end
-end
-RunService.Heartbeat:Connect(function()
-	if not alive() then return end
-	if not flags["esp"] then clearESP(); return end
-	local myR=root()
-	for _,pl in ipairs(Players:GetPlayers()) do
-		if pl~=lp then
-			local c=pl.Character
-			local hrp=c and (c:FindFirstChild("HumanoidRootPart") or c.PrimaryPart or c:FindFirstChildWhichIsA("BasePart"))
-			if hrp then
-				local col=flags["esp_team"] and teamColor(pl) or flags["esp_color"]
-				local hl=highlights[pl]
-				if hl and hl.Parent~=c then hl:Destroy(); hl=nil end
-				if not hl then
-					hl=Instance.new("Highlight"); hl.FillTransparency=0.55; hl.OutlineTransparency=0
-					hl.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop; hl.Parent=c; highlights[pl]=hl
-				end
-				hl.Adornee=c; hl.FillColor=col; hl.OutlineColor=col
-				local g=tags[pl]
-				if g and g.Parent~=c then g:Destroy(); g=nil end
-				if not g then
-					g=Instance.new("BillboardGui"); g.Size=UDim2.fromOffset(200,20); g.StudsOffset=Vector3.new(0,3.2,0)
-					g.AlwaysOnTop=true; g.Adornee=hrp; g.Parent=c
-					local t=Instance.new("TextLabel"); t.BackgroundTransparency=1; t.Size=UDim2.fromScale(1,1)
-					t.Font=Enum.Font.GothamBold; t.TextSize=14; t.TextStrokeTransparency=0.4; t.Name="L"; t.Parent=g
-					tags[pl]=g
-				end
-				g.Adornee=hrp
-				local lab=g:FindFirstChild("L")
-				if lab then
-					local dist=myR and math.floor((hrp.Position-myR.Position).Magnitude) or 0
-					local bount=(pl.Team and pl.Team.Name=="Criminal") and bountyOf[pl.UserId]
-					local btxt=bount and (" $"..tostring(bount)) or ""
-					lab.Text=("%s [%s] %dm%s"):format(pl.Name, pl.Team and pl.Team.Name:sub(1,4) or "?", dist, btxt)
-					lab.TextColor3=col
-				end
-			else
-				if highlights[pl] then highlights[pl]:Destroy(); highlights[pl]=nil end
-				if tags[pl] then tags[pl]:Destroy(); tags[pl]=nil end
-			end
-		end
-	end
-end)
-Players.PlayerRemoving:Connect(function(pl)
-	if highlights[pl] then highlights[pl]:Destroy(); highlights[pl]=nil end
-	if tags[pl] then tags[pl]:Destroy(); tags[pl]=nil end
-end)
 
------------------------------------------------------------------ WORLD + ANTI-AFK
-local savedLight={b=Lighting.Brightness,ct=Lighting.ClockTime,fe=Lighting.FogEnd,amb=Lighting.Ambient,oamb=Lighting.OutdoorAmbient}
-RunService.Heartbeat:Connect(function()
-	if not alive() then return end
-	if flags["fullbright"] then
-		Lighting.Brightness=2; Lighting.ClockTime=14
-		Lighting.Ambient=Color3.fromRGB(180,180,180); Lighting.OutdoorAmbient=Color3.fromRGB(180,180,180)
+local TEAM_COLORS = {Police = Color3.fromRGB(70, 150, 255), Criminal = Color3.fromRGB(255, 70, 70)}
+local entries = {} -- [player] = {hl, gui, text, anchor}
+local function dropEntry(pl)
+	local e = entries[pl]
+	if not e then return end
+	entries[pl] = nil
+	e.hl:Destroy(); e.gui:Destroy()
+	if e.anchor then e.anchor:Destroy() end
+end
+local function drawPlayer(pl)
+	local c = pl.Character
+	if not c or not c.Parent then dropEntry(pl) return end
+	local e = entries[pl]
+	if not e then
+		local hl = Instance.new("Highlight")
+		hl.FillTransparency, hl.DepthMode = 0.6, Enum.HighlightDepthMode.AlwaysOnTop
+		hl.Parent = drawn
+		local gui, text = newTag(3, 0.5)
+		e = {hl = hl, gui = gui, text = text}
+		entries[pl] = e
 	end
-	if flags["nofog"] then Lighting.FogEnd=1e6; Lighting.FogStart=1e6 end
+	local part = c:FindFirstChild("HumanoidRootPart")
+	local pos = part and part.Position or c:GetPivot().Position
+	if not part then
+		-- Body not streamed in: pin the tag to the last position the game gave us.
+		if not e.anchor then e.anchor = Instance.new("Attachment"); e.anchor.Parent = workspace.Terrain end
+		e.anchor.WorldPosition = pos
+	end
+	e.gui.Adornee, e.hl.Adornee = part or e.anchor, c
+	local team = pl.Team and pl.Team.Name or "No team"
+	local color = flags.esp_team and (TEAM_COLORS[team] or Color3.fromRGB(255, 170, 0)) or flags.esp_color
+	e.hl.FillColor, e.hl.OutlineColor, e.text.TextColor3 = color, color, color
+	local bounty = team ~= "Police" and bountyOf[pl.UserId]
+	e.text.Text = pl.Name .. "\n" .. (bounty and "$" .. commas(bounty) .. "  " or "") .. distanceTo(pos)
+end
+
+-- Index = robbery id in ReplicatedStorage.RobberyState; marker = part in workspace RobberyMarkers.
+local ROBBERIES = {
+	{1, "Bank", "Bank"}, {2, "Jewelry Store", "Jewelry"}, {3, "Museum", "Museum"}, {4, "Power Plant", "PowerPlant"},
+	{14, "Tomb", "Tomb"}, {15, "Casino", "Casino"}, {16, "Mansion", "Mansion"}, {17, "Oil Rig", "OilRig"},
+	{18, "Dealership", "Dealership"}, {9, "Gas Station", "Gas"}, {10, "Donut Store", "Donut"}, {11, "Grocery Store", "Grocery"},
+	{5, "Passenger Train", "TrainPassenger"}, {6, "Cargo Train", "TrainCargo"}, {7, "Cargo Ship", "CargoShip"},
+	{8, "Cargo Plane", "CargoPlane"}, {12, "Money Truck", "MoneyTruck"},
+}
+local STATUS = {"OPEN", "BEING ROBBED", "closed"}
+local markers
+local function robberyMarker(name)
+	if not markers or not markers.Parent then markers = workspace:FindFirstChild("RobberyMarkers", true) end
+	return markers and markers:FindFirstChild(name)
+end
+local robTags, robButtons = {}, {}
+local function drawRobbery(r)
+	local id, name, markerName = r[1], r[2], r[3]
+	local state = RS:FindFirstChild("RobberyState")
+	local v = state and state:FindFirstChild(tostring(id))
+	local status = v and STATUS[v.Value] or "unknown"
+	local label = name .. "  [" .. status .. "]"
+	if robButtons[id].title.Text ~= label then robButtons[id].title.Text = label end
+
+	local marker = flags.rob_esp and v and v.Value < 3 and robberyMarker(markerName)
+	local tag = robTags[id]
+	if not marker then
+		if tag then tag.gui:Destroy(); robTags[id] = nil end
+		return
+	end
+	if not tag then
+		local gui, text = newTag(0, 1.1) -- sits above the game's own robbery icon
+		text.TextColor3 = Color3.fromRGB(90, 255, 140)
+		tag = {gui = gui, text = text}
+		robTags[id] = tag
+	end
+	tag.gui.Adornee = marker
+	tag.text.Text = label .. "\n" .. distanceTo(marker.Position)
+end
+
+----------------------------------------------------------------- WORLD
+local LIT = {Brightness = 2, ClockTime = 14, Ambient = Color3.fromRGB(180, 180, 180), OutdoorAmbient = Color3.fromRGB(180, 180, 180)}
+local CLEAR = {FogStart = 1e6, FogEnd = 1e6}
+local saved = {}
+local function lightToggled(props, on)
+	for prop in pairs(props) do
+		if on then if saved[prop] == nil then saved[prop] = Lighting[prop] end
+		elseif saved[prop] ~= nil then Lighting[prop] = saved[prop]; saved[prop] = nil end
+	end
+end
+local function fogToggled(on)
+	lightToggled(CLEAR, on)
+	local air = Lighting:FindFirstChildOfClass("Atmosphere")
+	if not air then return end
+	if on then saved.Density = saved.Density or air.Density
+	elseif saved.Density then air.Density = saved.Density; saved.Density = nil end
+end
+library:AddConnection(RunService.Heartbeat, function()
+	if flags.fullbright then for prop, v in pairs(LIT) do Lighting[prop] = v end end
+	if flags.nofog then
+		for prop, v in pairs(CLEAR) do Lighting[prop] = v end
+		local air = Lighting:FindFirstChildOfClass("Atmosphere")
+		if air then air.Density = 0 end
+	end
 end)
-lp.Idled:Connect(function()
-	if alive() and flags["antiafk"] then pcall(function() VU:CaptureController(); VU:ClickButton2(Vector2.new()) end) end
+library:AddConnection(lp.Idled, function()
+	if flags.antiafk then VU:CaptureController(); VU:ClickButton2(Vector2.new()) end
 end)
 
 ----------------------------------------------------------------- UI
-local refreshPlayers -- forward decl; defined after Init (needs live list methods)
-local main=library:AddTab("Main")
-local c1=main:AddColumn(); local c2=main:AddColumn()
-local move=c1:AddSection("Movement")
-move:AddToggle({text="WalkSpeed", flag="ws_on"}):AddSlider({text="Speed", flag="ws_val", min=16, max=150, value=16})
-move:AddToggle({text="JumpPower", flag="jp_on"}):AddSlider({text="Power", flag="jp_val", min=50, max=350, value=50})
-move:AddToggle({text="Noclip", flag="noclip", key="N"})
-move:AddToggle({text="Infinite Jump", flag="infjump"})
-move:AddToggle({text="Fly", flag="fly", key="F", callback=function(on) if on then startFly() else flying=false end end}):AddSlider({text="Fly Speed", flag="fly_speed", min=20, max=400, value=90})
-local vis=c1:AddSection("Visuals")
-vis:AddToggle({text="Player ESP", flag="esp"})
-vis:AddToggle({text="Team Colors", flag="esp_team", state=true})
-vis:AddColor({text="Custom Color", flag="esp_color", color=Color3.fromRGB(0,170,255)})
-vis:AddToggle({text="Fullbright", flag="fullbright", callback=function(on)
-	if not on then Lighting.Brightness=savedLight.b; Lighting.ClockTime=savedLight.ct; Lighting.Ambient=savedLight.amb; Lighting.OutdoorAmbient=savedLight.oamb end
+-- `when` keeps a key free for the game: in cars F is the siren and G is taken too.
+local function keybind(toggle, key, when)
+	toggle:AddBind({text = toggle.text .. " Key", flag = toggle.flag .. "_key", key = key, callback = function()
+		if not when or when() then toggle:SetState(not toggle.state) end
+	end})
+	return toggle
+end
+
+local main = library:AddTab("Main")
+local c1, c2 = main:AddColumn(), main:AddColumn()
+
+local move = c1:AddSection("Movement")
+move:AddToggle({text = "WalkSpeed", flag = "ws_on", callback = walkToggled}):AddSlider({text = "Speed", flag = "ws_val", min = 16, max = 150, value = 16})
+move:AddToggle({text = "JumpPower", flag = "jp_on", callback = jumpToggled}):AddSlider({text = "Power", flag = "jp_val", min = 50, max = 350, value = 50})
+keybind(move:AddToggle({text = "Noclip", flag = "noclip"}), "N")
+move:AddToggle({text = "Infinite Jump", flag = "infjump"})
+keybind(move:AddToggle({text = "Fly", flag = "fly", tip = "On foot. WASD, Space up, Left Ctrl down"}), "F", function() return not inVehicle() end)
+	:AddSlider({text = "Fly Speed", flag = "fly_speed", min = 20, max = 400, value = 90})
+
+local vis = c1:AddSection("Visuals")
+vis:AddToggle({text = "Player ESP", flag = "esp", tip = "Name, bounty and distance"})
+vis:AddToggle({text = "Team Colors", flag = "esp_team", state = true})
+vis:AddColor({text = "Custom Color", flag = "esp_color", color = Color3.fromRGB(0, 170, 255)})
+vis:AddToggle({text = "Robbery ESP", flag = "rob_esp", tip = "Marks robberies that are open or being robbed"})
+vis:AddToggle({text = "Fullbright", flag = "fullbright", callback = function(on) lightToggled(LIT, on) end})
+vis:AddToggle({text = "No Fog", flag = "nofog", callback = fogToggled})
+
+local misc = c1:AddSection("Misc")
+misc:AddToggle({text = "Anti-AFK", flag = "antiafk", state = true})
+misc:AddToggle({text = "Fast Interact (instant E)", flag = "fastint", callback = function(on)
+	if not on then restoreHolds() elseif not specsOk then notify("Fast Interact can't read this game version's prompts") end
 end})
-vis:AddToggle({text="No Fog", flag="nofog", callback=function(on) if not on then Lighting.FogEnd=savedLight.fe end end})
-local misc=c1:AddSection("Misc")
-misc:AddToggle({text="Anti-AFK", flag="antiafk", state=true})
-misc:AddToggle({text="Fast Interact (instant E)", flag="fastint"})
 
-local vehS=c2:AddSection("Vehicle")
-vehS:AddToggle({text="Vehicle Fly", flag="vfly", key="G", callback=function(on) if on then startVehFly() else vflying=false end end}):AddSlider({text="V-Fly Speed", flag="vfly_speed", min=40, max=600, value=140})
-vehS:AddToggle({text="Vehicle Noclip", flag="vnoclip"})
-vehS:AddToggle({text="Speed Boost (hold W)", flag="vboost"}):AddSlider({text="Boost Speed", flag="vboost_speed", min=60, max=400, value=160})
-vehS:AddButton({text="TP to nearest vehicle", callback=function()
-	local v=nearestVehicle(); local cf=pivotOf(v)
-	if cf then tpTo(cf) elseif library.Notify then library:Notify("No vehicle found") end
+local veh = c2:AddSection("Vehicle")
+keybind(veh:AddToggle({text = "Vehicle Fly", flag = "vfly", tip = "While driving. WASD, Space up, Left Ctrl down"}), "B", inVehicle)
+	:AddSlider({text = "V-Fly Speed", flag = "vfly_speed", min = 40, max = 600, value = 140})
+veh:AddToggle({text = "Vehicle Noclip", flag = "vnoclip"})
+veh:AddToggle({text = "Speed Boost (hold W)", flag = "vboost"}):AddSlider({text = "Boost Speed", flag = "vboost_speed", min = 60, max = 400, value = 160})
+veh:AddButton({text = "TP to nearest vehicle", callback = function()
+	local r, folder = root(), workspace:FindFirstChild("Vehicles", true)
+	if inVehicle() then notify("You are already in a vehicle") return end
+	local best, bestDist
+	for _, v in ipairs(r and folder and folder:GetChildren() or {}) do
+		if v:IsA("Model") then
+			local pos = v:GetPivot().Position
+			local d = (pos - r.Position).Magnitude
+			if not bestDist or d < bestDist then best, bestDist = pos, d end
+		end
+	end
+	if best then tpTo(best) else notify("No vehicle found") end
 end})
 
-local rob=c2:AddSection("Robbery TP")
-for _,r in ipairs({
-	{"Bank","Banks"},{"Jewelry","Jewelry"},{"Museum","Museum"},{"Power Plant","PowerPlant"},
-	{"Oil Rig","OilRig"},{"Cargo Plane","CargoPlaneDropRegion"},{"Cargo Ship","PathCargoShip"},
-	{"Train","Trains"},{"Tomb","RobberyTomb"},{"Donut Shop","DonutShop"},
-	{"Gas Station","GasStations"},{"Pet Store","PetStore"},{"1M Store","1MStore"},{"2M Store","2MStore"},
-}) do rob:AddButton({text=r[1], callback=function() tpToModel(r[2]) end}) end
+local rob = c2:AddSection("Robbery TP")
+for _, r in ipairs(ROBBERIES) do
+	robButtons[r[1]] = rob:AddButton({text = r[2], callback = function()
+		local marker = robberyMarker(r[3])
+		if marker then tpTo(marker.Position) else notify(r[2] .. " is not on the map right now") end
+	end})
+end
 
-local aimTab=library:AddTab("Aim")
-local acol=aimTab:AddColumn(); local asec=acol:AddSection("Aimbot (hold Right-Click)")
-asec:AddToggle({text="Aimbot", flag="aimbot"})
-asec:AddToggle({text="Target Head", flag="aim_head", state=true})
-asec:AddToggle({text="Team Check", flag="aim_team", state=true})
-asec:AddToggle({text="Wall Check", flag="aim_wall"})
-asec:AddSlider({text="FOV (px)", flag="aim_fov", min=20, max=600, value=140})
-asec:AddSlider({text="Smoothness", flag="aim_smooth", min=1, max=20, value=5})
-asec:AddLabel("1 = instant snap, higher = smoother")
+local aim = library:AddTab("Aim"):AddColumn():AddSection("Aimbot (hold Right-Click)")
+aim:AddToggle({text = "Aimbot", flag = "aimbot"})
+aim:AddToggle({text = "Target Head", flag = "aim_head", state = true})
+aim:AddToggle({text = "Team Check", flag = "aim_team", state = true, tip = "Prisoners and criminals count as one side"})
+aim:AddToggle({text = "Wall Check", flag = "aim_wall"})
+aim:AddToggle({text = "Show FOV Circle", flag = "aim_ring", state = true})
+aim:AddSlider({text = "FOV", flag = "aim_fov", min = 20, max = 600, value = 140, suffix = " px"})
+aim:AddSlider({text = "Smoothness", flag = "aim_smooth", min = 1, max = 20, value = 5})
+aim:AddLabel("1 = instant snap, higher = smoother")
 
-local plt=library:AddTab("Players")
-local pcol=plt:AddColumn(); local psec=pcol:AddSection("Teleport to player")
-local plist=psec:AddList({text="Player", flag="tp_target", values={}, max=8})
-psec:AddButton({text="Teleport", callback=function()
-	local name=flags["tp_target"]; local target=name and name~="" and Players:FindFirstChild(name)
-	local tc=target and target.Character and pivotOf(target.Character)
-	if tc then tpTo(tc) elseif library.Notify then library:Notify("No character: "..tostring(name)) end
+local psec = library:AddTab("Players"):AddColumn():AddSection("Teleport to player")
+local plist = psec:AddList({text = "Player", flag = "tp_target", values = {}, max = 8})
+psec:AddButton({text = "Teleport", callback = function()
+	local target = Players:FindFirstChild(flags.tp_target or "")
+	local c = target and target.Character
+	if c then tpTo(c:GetPivot().Position) else notify("Pick a player who has a character") end
 end})
-psec:AddButton({text="Refresh list", callback=function() if refreshPlayers then refreshPlayers() end end})
-
-local settings=library:AddTab("Settings")
-local scol=settings:AddColumn(); local sinf=scol:AddSection("Info")
-sinf:AddLabel("Game: Jailbreak")
-sinf:AddLabel("Team: "..tostring(lp.Team and lp.Team.Name))
-sinf:AddLabel("AC: Hawkeye (client=locale only)")
-sinf:AddLabel("Base: XHlib v10")
 
 library:Init()
 
--- player list uses LIVE AddValue/RemoveValue; must run AFTER Init
-function refreshPlayers()
-	if not alive() then return end
-	local want={}
-	for _,pl in ipairs(Players:GetPlayers()) do if pl~=lp then want[pl.Name]=true end end
-	for _,name in ipairs({table.unpack(plist.values)}) do
-		if not want[name] then plist:RemoveValue(name) end
+----------------------------------------------------------------- LOOPS (after Init: they touch live UI)
+local function refreshPlayers()
+	for _, name in ipairs(table.clone(plist.values)) do
+		if not Players:FindFirstChild(name) then plist:RemoveValue(name) end
 	end
-	for name in pairs(want) do
-		if not plist.labels[name] then plist:AddValue(name) end
+	for _, pl in ipairs(Players:GetPlayers()) do
+		if pl ~= lp and not plist.labels[pl.Name] then plist:AddValue(pl.Name) end
 	end
 end
 refreshPlayers()
-Players.PlayerAdded:Connect(function() if alive() then task.defer(refreshPlayers) end end)
-Players.PlayerRemoving:Connect(function() if alive() then task.defer(refreshPlayers) end end)
+library:AddConnection(Players.PlayerAdded, refreshPlayers)
+library:AddConnection(Players.PlayerRemoving, function(pl)
+	dropEntry(pl)
+	task.defer(refreshPlayers)
+end)
 
-if library.Notify then library:Notify("XHlib - Jailbreak v10 loaded") end
-print("[JBMENU] v10 loaded ok | players="..#Players:GetPlayers())
+-- One player or robbery failing must not freeze the rest, so each draw is isolated.
+local warned = {}
+local function try(fn, arg)
+	local ok, err = pcall(fn, arg)
+	if not ok and not warned[err] then warned[err] = true; warn("[JBMENU] " .. tostring(err)) end
+end
+task.spawn(function()
+	while not library.unloaded do
+		if flags.esp then
+			try(readBounties)
+			for _, pl in ipairs(Players:GetPlayers()) do if pl ~= lp then try(drawPlayer, pl) end end
+			for pl in pairs(entries) do if not pl.Parent then dropEntry(pl) end end
+		else
+			for pl in pairs(entries) do dropEntry(pl) end
+		end
+		for _, r in ipairs(ROBBERIES) do try(drawRobbery, r) end
+		if flags.fastint and specsOk then try(speedUpHolds) end
+		task.wait(0.1)
+	end
+end)
+library:AddCleanup(function() for pl in pairs(entries) do dropEntry(pl) end end)
+
+notify("Jailbreak v11 loaded")
+print("[JBMENU] v11 loaded")
