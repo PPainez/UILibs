@@ -1247,16 +1247,18 @@ local function goBack()
 end
 
 local PLAYER_MENU_RANGE = 80 -- studs from your character
-local glow, hovered, glowStrength
+local TAP = 0.35 -- seconds; a longer right click is for turning the camera
+local glow, hovered, hoveredAt, glowStrength
 local press -- right button went down on a player: {player, time, look}
 
 local function playerUnderMouse()
 	local mine, mouse = getRoot(player.Character), inputService:GetMouseLocation()
 	if not mine or not inputService.MouseEnabled then return nil end
-	if library.open then
+	local window = library.contextMenu and library.contextMenu.panel or library.open and library.main
+	if window then
 		-- GetMouseLocation counts from the real top of the screen, AbsolutePosition from below the top bar.
-		local inside = mouse + library.base.AbsolutePosition - library.main.AbsolutePosition
-		local size = library.main.AbsoluteSize
+		local inside = mouse + library.base.AbsolutePosition - window.AbsolutePosition
+		local size = window.AbsoluteSize
 		if inside.X >= 0 and inside.Y >= 0 and inside.X <= size.X and inside.Y <= size.Y then return nil end
 	end
 	local characters = {}
@@ -1283,13 +1285,21 @@ local function updateGlow(elapsed)
 		library:CloseContextMenu()
 		menu = nil
 	end
-	hovered = not menu and playerUnderMouse() or nil
-	local target = menu and menu.player or hovered
+	local found = not menu and playerUnderMouse() or nil
+	-- Stays a moment, because swinging arms and legs keep slipping out from under the mouse.
+	if found then
+		hovered, hoveredAt = found, os.clock()
+	elseif menu or hovered and os.clock() - hoveredAt > 0.15 then
+		hovered = nil
+	end
+	-- No glow while the camera turns, or for whoever is mid-screen in first person and shift lock.
+	local turning = inputService.MouseBehavior ~= Enum.MouseBehavior.Default and not (press and os.clock() - press.time < TAP)
+	local target = menu and menu.player or not turning and hovered or nil
 	local character = target and target.Character
 	if character and glow.Adornee ~= character then glow.Adornee, glowStrength = character, 0 end
-	glowStrength += ((character and 1 or 0) - glowStrength) * math.min(1, elapsed * 12)
-	glow.FillColor, glow.OutlineColor = library:GetAccent(), library:GetAccent()
-	glow.FillTransparency, glow.OutlineTransparency = 1 - 0.2 * glowStrength, 1 - 0.7 * glowStrength
+	glowStrength += ((character and 1 or 0) - glowStrength) * math.min(1, elapsed * 9)
+	glow.OutlineColor = library:GetAccent():Lerp(Color3.new(1, 1, 1), 0.6)
+	glow.OutlineTransparency = 1 - 0.35 * glowStrength
 	glow.Enabled = glowStrength > 0.02
 end
 
@@ -1328,6 +1338,8 @@ addFeature({name = "playermenu", aliases = {"pm"}, text = "Right-click menu", de
 	if on and not glow then
 		glow, glowStrength = Instance.new("Highlight"), 0
 		glow.Enabled = false
+		glow.FillTransparency = 1
+		glow.DepthMode = Enum.HighlightDepthMode.Occluded
 		glow.Parent = library.base.Parent
 	elseif not on and glow then
 		glow:Destroy()
@@ -1338,7 +1350,13 @@ end})
 
 library:AddConnection(inputService.InputBegan, function(input, processed)
 	if input.UserInputType == Enum.UserInputType.MouseButton2 then
-		press = not processed and hovered and {player = hovered, time = os.clock(), look = workspace.CurrentCamera.CFrame.LookVector} or nil
+		local over = hovered
+		if library.contextMenu then
+			over = playerUnderMouse() -- straight on to the next player, without a click to close first
+		elseif processed then
+			over = nil
+		end
+		press = over and {player = over, time = os.clock(), look = workspace.CurrentCamera.CFrame.LookVector} or nil
 	end
 end)
 library:AddConnection(inputService.InputEnded, function(input)
@@ -1346,8 +1364,8 @@ library:AddConnection(inputService.InputEnded, function(input)
 	local last = press
 	press = nil
 	-- Held longer, or the view turned: that was moving the camera.
-	local turned = workspace.CurrentCamera.CFrame.LookVector:Dot(last.look) < 0.9995
-	if os.clock() - last.time < 0.35 and not turned and last.player.Parent == players then openPlayerMenu(last.player) end
+	local turned = workspace.CurrentCamera.CFrame.LookVector:Dot(last.look) < 0.998
+	if os.clock() - last.time < TAP and not turned and last.player.Parent == players then openPlayerMenu(last.player) end
 end)
 
 playerList.callback = function(item)
