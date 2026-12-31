@@ -6,6 +6,7 @@
     It swaps the animations inside your own Animate script, so other players see them too. R15 only.
     Emotes: plays any emote from the catalog. Up to 7 starred ones sit on a wheel that opens with B.
     Admin: speed, fly, noclip, go to or watch a player and more, as switches and as commands (; opens the bar).
+    Friends in the same server get their face above their head. Click it to teleport to them.
 ]]
 
 local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/PPainez/UILibs/main/XHadmin.lua"))()
@@ -636,7 +637,7 @@ local function addFeature(feature)
 	local function update()
 		feature.set(toggle.state and (slider and slider.value or true) or nil)
 	end
-	toggle = you:AddToggle({text = feature.text, flag = feature.text, state = false, callback = update})
+	toggle = you:AddToggle({text = feature.text, flag = feature.text, state = feature.on == true, callback = update})
 	if feature.value then
 		slider = toggle:AddSlider({text = "Amount", flag = feature.text .. " Amount", min = feature.min, max = feature.max, value = feature.value, callback = function()
 			if toggle.state then update() end
@@ -815,14 +816,14 @@ addFeature({name = "esp", text = "See players", desc = "See players and their na
 end})
 
 local others = adminTab:AddColumn():AddSection("Players")
-local playerList = others:AddGallery({height = 270, list = true, noun = "players", placeholder = "Nobody else is here"})
+local playerList = others:AddGallery({height = 270, faces = true, cellWidth = 64, noun = "players", placeholder = "Nobody else is here"})
 local chosen, watching, lastPlace
 
 local function refreshPlayers()
 	local items = {}
 	for _, other in ipairs(players:GetPlayers()) do
 		if other ~= player then
-			table.insert(items, {id = other.UserId, name = other.DisplayName, sub = "@" .. other.Name, image = "rbxthumb://type=AvatarHeadShot&id=" .. other.UserId .. "&w=48&h=48", player = other})
+			table.insert(items, {id = other.UserId, name = other.DisplayName, sub = "@" .. other.Name, image = "rbxthumb://type=AvatarHeadShot&id=" .. other.UserId .. "&w=100&h=100", player = other})
 		end
 	end
 	table.sort(items, function(a, b) return a.name:lower() < b.name:lower() end)
@@ -843,6 +844,74 @@ local function goTo(other)
 	lastPlace = character:GetPivot()
 	character:PivotTo(target.CFrame * CFrame.new(0, 0, 4))
 end
+
+local friendIcons -- while on: player -> {gui, button, ring, hidden = 0 to 1}
+local iconFolder
+
+local function addFriendIcon(other)
+	local icon = Instance.new("BillboardGui")
+	-- Its bottom edge sits above the name tags; the empty strip under the button leaves room for them.
+	icon.Size, icon.SizeOffset, icon.StudsOffsetWorldSpace = UDim2.fromOffset(56, 70), Vector2.new(0, 0.5), Vector3.new(0, 2, 0)
+	icon.AlwaysOnTop, icon.Active = true, true
+	icon.Parent = iconFolder
+	local button = Instance.new("ImageButton")
+	button.Position, button.Size = UDim2.fromOffset(4, 4), UDim2.fromOffset(48, 48)
+	button.BackgroundColor3 = Color3.fromRGB(24, 24, 28)
+	button.Image = "rbxthumb://type=AvatarHeadShot&id=" .. other.UserId .. "&w=100&h=100"
+	button.Parent = icon
+	local round = Instance.new("UICorner")
+	round.CornerRadius, round.Parent = UDim.new(0.5, 0), button
+	local ring = Instance.new("UIStroke")
+	ring.Thickness, ring.ApplyStrokeMode, ring.Parent = 3, Enum.ApplyStrokeMode.Border, button
+	button.MouseEnter:Connect(function() ring.Color = Color3.new(1, 1, 1) end)
+	button.MouseLeave:Connect(function() ring.Color = library:GetAccent() end)
+	button.Activated:Connect(function() goTo(other) end)
+	ring.Color = library:GetAccent()
+	friendIcons[other] = {gui = icon, button = button, ring = ring, hidden = 1}
+	return friendIcons[other]
+end
+
+-- On the same timer as the marks. GetFriendStatus is live, so somebody you befriend here gets an icon too.
+local function updateFriendIcons()
+	if not friendIcons then return end
+	for other, icon in pairs(friendIcons) do
+		if other.Parent ~= players or player:GetFriendStatus(other) ~= Enum.FriendStatus.Friend then
+			icon.gui:Destroy()
+			friendIcons[other] = nil
+		end
+	end
+	for _, other in ipairs(players:GetPlayers()) do
+		if other ~= player and player:GetFriendStatus(other) == Enum.FriendStatus.Friend then
+			local icon = friendIcons[other] or addFriendIcon(other)
+			icon.gui.Adornee = other.Character and (other.Character:FindFirstChild("Head") or getRoot(other.Character))
+		end
+	end
+end
+
+-- Every frame: fully there from 45 studs away, gone within 20. Eased, so a teleport fades it too.
+local function fadeFriendIcons(elapsed)
+	local mine = getRoot(player.Character)
+	for _, icon in pairs(friendIcons or {}) do
+		local anchor = icon.gui.Adornee
+		local distance = anchor and mine and (anchor.Position - mine.Position).Magnitude or math.huge
+		local target = anchor and math.clamp((45 - distance) / 25, 0, 1) or 1
+		icon.hidden += (target - icon.hidden) * math.min(1, elapsed * 10)
+		icon.button.ImageTransparency, icon.button.BackgroundTransparency, icon.ring.Transparency = icon.hidden, icon.hidden, icon.hidden
+		icon.gui.Enabled = icon.hidden < 0.95 -- off, so an icon nobody sees takes no clicks
+	end
+end
+
+addFeature({name = "friends", text = "Friend icons", desc = "Show friends' faces above their heads. Click one to teleport", on = true, set = function(on)
+	if on and not friendIcons then
+		friendIcons = {}
+		iconFolder = Instance.new("Folder")
+		iconFolder.Parent = library.base.Parent
+		updateFriendIcons()
+	elseif not on and friendIcons then
+		iconFolder:Destroy()
+		friendIcons, iconFolder = nil, nil
+	end
+end})
 
 local function stopWatching()
 	if not watching then return end
@@ -974,9 +1043,10 @@ library:AddConnection(inputService.JumpRequest, function()
 	local humanoid = endlessJump and not flight and getHumanoid()
 	if humanoid then humanoid:ChangeState(Enum.HumanoidStateType.Jumping) end
 end)
-library:AddConnection(runService.Heartbeat, function()
+library:AddConnection(runService.Heartbeat, function(elapsed)
 	for _, held in pairs(holds) do applyHold(held) end
 	updateFlight()
+	fadeFriendIcons(elapsed)
 end)
 library:AddConnection(runService.Stepped, function()
 	if not passable or not player.Character then return end
@@ -1013,6 +1083,7 @@ task.spawn(function()
 		pcall(sync)
 		pcall(updatePreview)
 		pcall(updateMarks)
+		pcall(updateFriendIcons)
 		task.wait(0.5)
 	end
 end)
