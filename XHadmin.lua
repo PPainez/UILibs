@@ -40,7 +40,7 @@ local PALETTE, FONT = library.palette, library.font
 local HEADER, SIDEBAR = 40, 156
 local BAR_ROWS = 6
 
-library.adminVersion = "1.2.0"
+library.adminVersion = "1.3.0"
 library.windowWidth = 740
 library.windowHeight = 480
 library.commands = {}
@@ -506,7 +506,8 @@ function library:RunCommand(line)
 	return (self:Invoke(command.callback, rest, rest:split(" ")))
 end
 
--- Rows for what is typed so far: {fill = text Tab puts in the box, left, right}.
+-- Rows for what is typed so far. fill is the text Tab puts in the box and ghost the grey completion behind it;
+-- from..to is the typed part of the name (or of the alias, when that is what matched).
 local function suggest(line)
 	local rows = {}
 	local word, rest = splitCommand(line)
@@ -514,51 +515,119 @@ local function suggest(line)
 		for _, command in ipairs(library.commands) do
 			for _, name in ipairs({command.name, table.unpack(command.aliases)}) do
 				if name:sub(1, #word) == word then
-					table.insert(rows, {fill = command.name .. (command.args and " " or ""), left = command.name .. (command.args and " " .. command.args or ""), right = command.desc})
+					-- An exact name comes first, because that is the one Enter runs.
+					table.insert(rows, name == word and 1 or #rows + 1, {
+						fill = command.name .. (command.args and " " or ""),
+						ghost = command.name .. (command.args and " " .. command.args or ""),
+						name = command.name,
+						alias = name ~= command.name and name or nil,
+						args = command.args,
+						needsArgs = command.args ~= nil and command.args:sub(1, 1) ~= "[",
+						from = 1,
+						to = #word,
+						right = command.desc,
+					})
 					break
 				end
 			end
-			if #rows == BAR_ROWS then break end
 		end
-		return rows
+		return {table.unpack(rows, 1, BAR_ROWS)}
 	end
 	local command = matchCommand(word)
 	if not command then return rows end
 	if command.complete then
 		local ok, values = pcall(command.complete)
 		for _, value in ipairs(ok and values or {}) do
-			if value:lower():find(rest:lower(), 1, true) then
-				table.insert(rows, {fill = command.name .. " " .. value, left = value, right = ""})
+			local from, to = value:lower():find(rest:lower(), 1, true)
+			if from then
+				local full = command.name .. " " .. value
+				table.insert(rows, {fill = full, ghost = full, name = value, from = from, to = to, right = ""})
 				if #rows == BAR_ROWS then break end
 			end
 		end
 	end
 	if #rows == 0 then
-		rows[1] = {left = command.name .. (command.args and " " .. command.args or ""), right = command.desc}
+		rows[1] = {
+			ghost = command.name .. (command.args and " " .. command.args or ""),
+			name = command.name,
+			args = command.args,
+			from = 1,
+			to = 0,
+			right = command.desc,
+		}
 	end
 	return rows
 end
 
+local BAR_WIDTH, BAR_HEIGHT, BAR_ROW = 480, 40, 28
+local BAR_ERROR = Color3.fromRGB(255, 92, 92)
 local bar
+
+local function barTime(seconds)
+	local reduced = library.reducedMotion
+	if reduced == nil then
+		local ok, value = pcall(function() return game:GetService("GuiService").ReducedMotionEnabled end)
+		reduced = ok and value
+	end
+	return reduced and 0 or seconds
+end
+
+local function escapeRich(value)
+	return (value:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
+end
+
+local function tint(value, color)
+	return value == "" and "" or ('<font color="#%s">%s</font>'):format(color:ToHex(), escapeRich(value))
+end
+
+local function rowText(data)
+	local function lit(value)
+		return escapeRich(value:sub(1, data.from - 1)) .. tint(value:sub(data.from, data.to), library:GetAccent()) .. escapeRich(value:sub(data.to + 1))
+	end
+	return (data.alias and escapeRich(data.name) or lit(data.name))
+		.. (data.args and tint(" " .. data.args, PALETTE.textMuted) or "")
+		.. (data.alias and "  " .. lit(data.alias) or "")
+end
 
 local function buildBar()
 	local frame = library:Create("Frame", {
 		ZIndex = 45,
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.16),
-		Size = UDim2.fromOffset(460, 38),
+		Size = UDim2.new(1, -24, 0, BAR_HEIGHT),
 		BackgroundColor3 = PALETTE.popup,
 		BorderSizePixel = 0,
+		ClipsDescendants = true,
 		Visible = false,
 		Parent = library.base,
 	})
 	corner(frame, 5)
-	stroke(frame, PALETTE.controlStroke)
-	library:Create("UISizeConstraint", {MaxSize = Vector2.new(math.max(280, library:GetViewportSize().X - 24), 9e9), Parent = frame})
-	local box = text("TextBox", {
-		ZIndex = 46,
+	local outline = stroke(frame, PALETTE.controlStroke)
+	library:Create("UISizeConstraint", {MaxSize = Vector2.new(BAR_WIDTH, 9e9), Parent = frame})
+	local prompt = text("TextLabel", {
+		ZIndex = 47,
 		Position = UDim2.fromOffset(12, 0),
-		Size = UDim2.new(1, -24, 0, 38),
+		Size = UDim2.fromOffset(12, BAR_HEIGHT),
+		TextSize = 17,
+		TextColor3 = library:GetAccent(),
+		Text = ">",
+		Parent = frame,
+	})
+	-- Same place, font and size as the box, so the completion continues the typed text.
+	local ghost = text("TextLabel", {
+		ZIndex = 46,
+		Position = UDim2.fromOffset(28, 0),
+		Size = UDim2.new(1, -92, 0, BAR_HEIGHT),
+		TextSize = 17,
+		TextColor3 = PALETTE.controlStroke,
+		RichText = true,
+		Text = "",
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Parent = frame,
+	})
+	local box = text("TextBox", {
+		ZIndex = 47,
+		Position = ghost.Position,
+		Size = ghost.Size,
 		TextSize = 17,
 		TextColor3 = PALETTE.text,
 		PlaceholderText = "Type a command",
@@ -568,58 +637,229 @@ local function buildBar()
 		ClipsDescendants = true,
 		Parent = frame,
 	})
-	bar = {frame = frame, box = box, rows = {}, token = 0}
+	-- Names the key that is useful right now.
+	local hint = text("TextLabel", {
+		ZIndex = 47,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -10, 0, 11),
+		Size = UDim2.fromOffset(44, 18),
+		BackgroundColor3 = PALETTE.control,
+		BackgroundTransparency = 0,
+		TextSize = 12,
+		TextColor3 = PALETTE.textMuted,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Text = "",
+		Visible = inputService.KeyboardEnabled,
+		Parent = frame,
+	})
+	corner(hint)
+	local hintStroke = stroke(hint)
+	local rule = library:Create("Frame", {
+		ZIndex = 46,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, BAR_HEIGHT),
+		Size = UDim2.new(1, 0, 0, 1),
+		BackgroundColor3 = library:GetAccent(),
+		BorderSizePixel = 0,
+		Parent = frame,
+	})
+	local highlight = library:Create("Frame", {
+		ZIndex = 46,
+		Size = UDim2.new(1, -8, 0, BAR_ROW - 2),
+		BackgroundColor3 = PALETTE.controlHover,
+		BorderSizePixel = 0,
+		Visible = false,
+		Parent = frame,
+	})
+	corner(highlight)
+	local tick = library:Create("Frame", {
+		ZIndex = 47,
+		Position = UDim2.new(0, 0, 0, 6),
+		Size = UDim2.new(0, 2, 1, -12),
+		BackgroundColor3 = library:GetAccent(),
+		BorderSizePixel = 0,
+		Parent = highlight,
+	})
+	for _, object in ipairs({prompt, rule, tick}) do
+		library:AddThemeObject(object)
+	end
 
-	local function fill(row)
-		if row and row.fill then
-			box.Text = row.fill
+	bar = {frame = frame, box = box, rows = {}, token = 0, open = false, selected = 1, moved = false, shown = 0, pressedAt = 0}
+
+	-- Everything that fades with the bar, with its normal transparency.
+	local fades = {
+		{frame, "BackgroundTransparency"}, {outline, "Transparency"}, {prompt, "TextTransparency"}, {ghost, "TextTransparency"},
+		{box, "TextTransparency"}, {hint, "BackgroundTransparency"}, {hint, "TextTransparency"}, {hintStroke, "Transparency"},
+		{rule, "BackgroundTransparency"}, {highlight, "BackgroundTransparency"}, {tick, "BackgroundTransparency"},
+	}
+
+	local shift = 0
+	local function place()
+		frame.Position = UDim2.new(0.5, shift, 0.16, -10 * (1 - bar.shown))
+	end
+	local function show(amount)
+		bar.shown = amount
+		for _, fade in ipairs(fades) do
+			fade[1][fade[2]] = 1 - amount
+		end
+		rule.Size = UDim2.new(amount, 0, 0, 1)
+		place()
+	end
+
+	local function setHeight(height, seconds)
+		local from = frame.Size.Y.Offset
+		library:Animate(rule, barTime(seconds), function(t)
+			frame.Size = UDim2.new(1, -24, 0, math.round(from + (height - from) * t))
+		end)
+	end
+
+	local function fill(data)
+		if data and data.fill then
+			box.Text = data.fill
 			box.CursorPosition = #box.Text + 1
 		end
 	end
 
+	local function focus()
+		-- Deferred so the key or click that got here does not land in the box or take the focus back.
+		task.defer(function()
+			if bar.open and not library.unloaded then
+				box:CaptureFocus()
+				box.CursorPosition = #box.Text + 1
+			end
+		end)
+	end
+
+	local function select(index)
+		local data = bar.rows[index].data
+		local typed = box.Text
+		bar.selected = index
+
+		local completes = data and typed ~= "" and #data.ghost > #typed and data.ghost:sub(1, #typed):lower() == typed:lower()
+		-- A line longer than the box scrolls, and a completion behind it would no longer line up.
+		ghost.Text = completes and box.TextBounds.X < box.AbsoluteSize.X
+			and ('<font transparency="1">%s</font>%s'):format(escapeRich(typed), escapeRich(data.ghost:sub(#typed + 1))) or ""
+		hint.Text = data and data.fill and data.fill ~= typed and not bar.moved and "Tab" or "Enter"
+
+		local wasVisible = highlight.Visible
+		highlight.Visible = data ~= nil and data.fill ~= nil
+		local from, to = highlight.Position.Y.Offset, BAR_HEIGHT + 5 + (index - 1) * BAR_ROW
+		library:Animate(highlight, wasVisible and from ~= to and barTime(0.1) or 0, function(t)
+			highlight.Position = UDim2.fromOffset(4, math.round(from + (to - from) * t))
+		end)
+	end
+
 	for index = 1, BAR_ROWS do
 		local button = text("TextButton", {
-			ZIndex = 46,
-			Position = UDim2.fromOffset(4, 38 + (index - 1) * 26),
-			Size = UDim2.new(1, -8, 0, 24),
-			BackgroundColor3 = PALETTE.controlHover,
+			ZIndex = 47,
+			Position = UDim2.fromOffset(4, BAR_HEIGHT + 5 + (index - 1) * BAR_ROW),
+			Size = UDim2.new(1, -8, 0, BAR_ROW - 2),
 			AutoButtonColor = false,
 			Text = "",
 			Visible = false,
 			Parent = frame,
 		})
-		corner(button)
 		local row = {
 			button = button,
-			left = text("TextLabel", {ZIndex = 47, Position = UDim2.fromOffset(8, 0), Size = UDim2.new(0.5, -8, 1, 0), TextTruncate = Enum.TextTruncate.AtEnd, Parent = button}),
-			right = text("TextLabel", {ZIndex = 47, Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0.5, -8, 1, 0), TextSize = 14, TextColor3 = PALETTE.textMuted, TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.AtEnd, Parent = button}),
+			left = text("TextLabel", {ZIndex = 48, Position = UDim2.fromOffset(10, 0), RichText = true, TextTruncate = Enum.TextTruncate.AtEnd, Parent = button}),
+			right = text("TextLabel", {ZIndex = 48, Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0.5, -10, 1, 0), TextSize = 14, TextColor3 = PALETTE.textMuted, TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.AtEnd, Parent = button}),
 		}
-		button.MouseEnter:Connect(function() button.BackgroundTransparency = 0 end)
-		button.MouseLeave:Connect(function() button.BackgroundTransparency = index == 1 and 0.4 or 1 end)
+		table.insert(fades, {row.left, "TextTransparency"})
+		table.insert(fades, {row.right, "TextTransparency"})
+		-- Rows also slide in under a resting mouse; only a mouse that moved may select.
+		button.MouseMoved:Connect(function()
+			local mouse = inputService:GetMouseLocation()
+			if bar.open and bar.selected ~= index and mouse ~= bar.mouse then
+				bar.moved = false
+				select(index)
+			end
+			bar.mouse = mouse
+		end)
 		button.Activated:Connect(function()
-			bar.token += 1 -- keeps the bar open: the click took the focus
+			if not bar.open then return end
+			library:PlaySound("click")
 			fill(row.data)
-			box:CaptureFocus()
+			focus()
 		end)
 		bar.rows[index] = row
 	end
 
-	local function refresh()
+	local function drawRows()
+		for _, row in ipairs(bar.rows) do
+			if row.data then row.left.Text = rowText(row.data) end
+		end
+	end
+	-- The lit letters are rich text, so an accent change has to draw them again.
+	tick:GetPropertyChangedSignal("BackgroundColor3"):Connect(drawRows)
+
+	function bar.refresh()
 		local rows = suggest(box.Text)
 		for index, row in ipairs(bar.rows) do
 			local data = rows[index]
 			row.data = data
 			row.button.Visible = data ~= nil
 			if data then
-				-- The first row is what Tab picks.
-				row.button.BackgroundTransparency = index == 1 and 0.4 or 1
-				row.left.Text, row.right.Text = data.left, data.right
-				row.left.Size = UDim2.new(data.right == "" and 1 or 0.5, -8, 1, 0)
+				row.right.Text = data.right
+				row.left.Size = UDim2.new(data.right == "" and 1 or 0.5, -14, 1, 0)
 			end
 		end
-		frame.Size = UDim2.fromOffset(460, 38 + (#rows > 0 and #rows * 26 + 4 or 0))
+		drawRows()
+		bar.moved = false
+		bar.mouse = inputService:GetMouseLocation()
+		select(1)
+		setHeight(BAR_HEIGHT + (#rows > 0 and #rows * BAR_ROW + 8 or 0), 0.12)
 	end
-	bar.refresh = refresh
+
+	function bar.setOpen(open)
+		if bar.open == open or library.unloaded then return end
+		bar.open = open
+		local from, to = bar.shown, open and 1 or 0
+		if open then
+			frame.Visible = true
+			if from == 0 then
+				frame.Size = UDim2.new(1, -24, 0, BAR_HEIGHT)
+			end
+		else
+			box:ReleaseFocus()
+			setHeight(BAR_HEIGHT, 0.12)
+		end
+		library:Animate(frame, barTime(open and 0.14 or 0.12), function(t)
+			show(from + (to - from) * t)
+		end, function()
+			frame.Visible = bar.open
+		end)
+	end
+
+	local function reject()
+		library:PlaySound("toggleOff")
+		local still = barTime(1) == 0
+		library:Animate(prompt, 0.32, function(t)
+			shift = still and 0 or math.round(math.sin(t * math.pi * 6) * 8 * (1 - t))
+			outline.Color = BAR_ERROR:Lerp(PALETTE.controlStroke, t)
+			prompt.TextColor3 = BAR_ERROR:Lerp(library:GetAccent(), t)
+			place()
+		end)
+		focus()
+	end
+
+	local function submit()
+		local data = bar.moved and bar.rows[bar.selected].data
+		local line = data and data.fill or box.Text
+		if data and data.needsArgs then
+			fill(data)
+			focus()
+			return
+		end
+		local word = splitCommand(line)
+		if word ~= "" and not (matchCommand(word) or matchCommand(word, true)) then
+			library:RunCommand(line) -- shows the notification
+			reject()
+			return
+		end
+		-- Closed first: the command may open the bar again or unload the menu.
+		bar.setOpen(false)
+		library:RunCommand(line)
+	end
 
 	box:GetPropertyChangedSignal("Text"):Connect(function()
 		local clean = box.Text:gsub("\t", ""):gsub("^;+", "")
@@ -627,40 +867,67 @@ local function buildBar()
 			box.Text = clean
 			return
 		end
-		refresh()
+		bar.refresh()
 	end)
 	library:AddConnection(inputService.InputBegan, function(input)
-		if input.KeyCode == Enum.KeyCode.Tab and box:IsFocused() then
-			local row = bar.rows[1].data
-			task.defer(fill, row)
+		if not bar.open then return end
+		local key = input.KeyCode
+		if key == Enum.KeyCode.Escape then
+			library:PlaySound("close")
+			bar.setOpen(false)
+		elseif input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			local offset, size = Vector2.new(input.Position.X, input.Position.Y) - frame.AbsolutePosition, frame.AbsoluteSize
+			if offset.X >= 0 and offset.Y >= 0 and offset.X <= size.X and offset.Y <= size.Y then
+				bar.pressedAt = os.clock()
+			else
+				bar.setOpen(false)
+			end
+		elseif box:IsFocused() then
+			local data = bar.rows[bar.selected].data
+			if key == Enum.KeyCode.Tab then
+				task.defer(fill, data)
+			elseif (key == Enum.KeyCode.Up or key == Enum.KeyCode.Down) and data and data.fill then
+				local count = 0
+				for _, row in ipairs(bar.rows) do
+					count += row.data and 1 or 0
+				end
+				bar.moved = true
+				select((bar.selected - 1 + (key == Enum.KeyCode.Down and 1 or -1)) % count + 1)
+			end
 		end
 	end)
 	box.FocusLost:Connect(function(enter)
-		bar.token += 1
-		local token = bar.token
+		if not bar.open then return end
 		if enter then
-			frame.Visible = false
-			library:RunCommand(box.Text)
+			submit()
 			return
 		end
-		-- A click on a row also drops the focus; give it time to land.
+		bar.token += 1
+		local token = bar.token
+		-- A click inside the bar also drops the focus; give it time to land, then take the focus back.
 		task.delay(0.2, function()
-			if bar.token == token and frame.Parent then
-				frame.Visible = false
+			if bar.token ~= token or not bar.open or library.unloaded or box:IsFocused() then return end
+			if os.clock() - bar.pressedAt < 0.5 then
+				focus()
+			else
+				bar.setOpen(false)
 			end
 		end)
 	end)
+	show(0)
 end
 
 function library:OpenCommandBar(prefill)
 	if not self.base or self.unloaded then return end
 	if not bar then buildBar() end
+	if not bar.open then self:PlaySound("open") end
 	bar.token += 1
-	bar.frame.Visible = true
-	bar.box.Text = ""
+	bar.setOpen(true)
+	bar.box.Text = prefill or ""
 	bar.refresh()
 	-- Deferred so the key that opened the bar is not typed into it.
 	task.defer(function()
+		if not bar.open or self.unloaded then return end
 		bar.box:CaptureFocus()
 		bar.box.Text = prefill or ""
 		bar.box.CursorPosition = #bar.box.Text + 1
