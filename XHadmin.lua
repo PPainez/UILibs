@@ -12,10 +12,16 @@
         local gallery = section:AddGallery({height = 300, callback = function(item) end})
         gallery:SetItems(items)
         gallery:SetSelected({[id] = true})
+        -- With star = function(item) end every cell gets a star button; gallery:SetStarred({[id] = true}) lights them.
 
         -- The command bar opens with ; (rebindable in Settings), also while the menu is closed.
         library:AddCommand({name = "speed", aliases = {"ws"}, args = "<number>", desc = "Set walk speed",
             complete = function() return {"16", "50"} end, callback = function(text, words) end})
+
+        -- A radial menu, also while the menu is closed. Pick with the mouse or the number keys.
+        local wheel = library:AddWheel({slots = 7, title = "Emotes", callback = function(item, slot) end})
+        wheel:SetItems({[1] = {name = "Wave", image = "rbxassetid://..."}})
+        wheel:Toggle()
 
         library:Init()
 ]]
@@ -28,7 +34,7 @@ local PALETTE, FONT = library.palette, library.font
 local HEADER, SIDEBAR = 40, 156
 local BAR_ROWS = 6
 
-library.adminVersion = "1.0.0"
+library.adminVersion = "1.1.0"
 library.windowWidth = 740
 library.windowHeight = 480
 library.commands = {}
@@ -135,6 +141,24 @@ local function createGallery(option, parent)
 		})
 		cell.name = text("TextLabel", {ZIndex = 3, TextSize = 14, TextColor3 = PALETTE.text, TextXAlignment = align, TextTruncate = Enum.TextTruncate.AtEnd, Parent = button})
 		cell.sub = text("TextLabel", {ZIndex = 3, TextSize = 13, TextColor3 = PALETTE.textMuted, TextXAlignment = align, TextTruncate = Enum.TextTruncate.AtEnd, Parent = button})
+		if option.star then
+			cell.star = text("TextButton", {
+				ZIndex = 4,
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.fromScale(1, 0),
+				Size = UDim2.fromOffset(30, 30),
+				Text = "★",
+				TextSize = 20,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				Parent = button,
+			})
+			cell.star.Activated:Connect(function()
+				if cell.item then
+					library:PlaySound("click")
+					library:Invoke(option.star, cell.item)
+				end
+			end)
+		end
 		hover(button, cell.outline, function() return restColor(cell) end)
 		button.Activated:Connect(function()
 			if cell.item then
@@ -179,6 +203,9 @@ local function createGallery(option, parent)
 				cell.sub.Text = item.sub or ""
 				cell.image.Visible = item.image ~= nil
 				cell.image.Image = item.image or ""
+				if cell.star then
+					cell.star.TextColor3 = option.starred[item.id] and library:GetAccent() or PALETTE.textOff
+				end
 				cell.outline.Color = restColor(cell)
 				cell.button.BackgroundColor3 = option.selected[item.id] and PALETTE.controlHover or PALETTE.surfaceRaised
 			end
@@ -218,6 +245,7 @@ local function addGallery(section, option)
 	option.placeholder = option.placeholder or "Nothing here yet"
 	option.items = option.items or {}
 	option.selected = option.selected or {}
+	option.starred = option.starred or {}
 	table.insert(section.options, option)
 
 	function option:SetItems(items)
@@ -226,6 +254,10 @@ local function addGallery(section, option)
 	end
 	function option:SetSelected(ids)
 		self.selected = ids
+		if self.render then self.render() end
+	end
+	function option:SetStarred(ids)
+		self.starred = ids
 		if self.render then self.render() end
 	end
 	function option:SetPlaceholder(message)
@@ -494,6 +526,328 @@ library:AddCommand({name = "unload", desc = "Remove the menu", callback = functi
 library.SettingsMenu:AddBind({text = "Command Bar", flag = "Command Bar Key", nomouse = true, key = "Semicolon", callback = function()
 	library:OpenCommandBar()
 end})
+
+-------------------------------------------------------------------- wheel
+-- Sizes are fractions of the wheel's diameter, so one number scales everything.
+local WHEEL_SIZE = 460
+local WHEEL_INNER, WHEEL_OUTER = 0.21, 0.5
+local WHEEL_ACTION = "XHadminWheel"
+local WHEEL_KEYS = {"One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"}
+local actionService = game:GetService("ContextActionService")
+local openWheel
+
+-- The wheel needs a free mouse while the menu window is closed, and must keep it when the window closes under it.
+local syncCursor = library.SyncCursor
+function library:SyncCursor(open)
+	return syncCursor(self, open or openWheel ~= nil)
+end
+
+local function wheelPoint(angle, radius)
+	return UDim2.fromScale(0.5 + math.cos(angle) * radius, 0.5 + math.sin(angle) * radius)
+end
+
+-- A thick arc is a wedge. Path2D always draws opaque, so it is only used for the lit wedge.
+local function setArc(path, from, to, radius)
+	local pull = 4 / 3 * math.tan((to - from) / 4) * radius
+	local points = {}
+	for index, angle in ipairs({from, to}) do
+		local x, y = -math.sin(angle) * pull, math.cos(angle) * pull
+		points[index] = Path2DControlPoint.new(wheelPoint(angle, radius), UDim2.fromScale(-x, -y), UDim2.fromScale(x, y))
+	end
+	path:SetControlPoints(points)
+end
+
+local function createWheel(wheel)
+	local step = math.pi * 2 / wheel.slots
+	local shown, hovered = 0, nil
+	local fades, scaledText, slots = {}, {}, {}
+
+	local function fade(object, property)
+		table.insert(fades, {object = object, property = property, rest = object[property]})
+		return object
+	end
+	local function label(size, properties)
+		properties.TextXAlignment = Enum.TextXAlignment.Center
+		properties.AnchorPoint = Vector2.new(0.5, 0.5)
+		local object = fade(text("TextLabel", properties), "TextTransparency")
+		table.insert(scaledText, {object = object, size = size})
+		return object
+	end
+
+	-- Covers the screen: frees the mouse, and keeps every click away from the game.
+	local catcher = library:Create("TextButton", {
+		ZIndex = 39,
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		AutoButtonColor = false,
+		Selectable = false,
+		Modal = true,
+		Text = "",
+		Visible = false,
+		Parent = library.base,
+	})
+	local disc = library:Create("Frame", {
+		ZIndex = 40,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		BackgroundColor3 = PALETTE.background,
+		BackgroundTransparency = 0.2,
+		BorderSizePixel = 0,
+		Visible = false,
+		Parent = library.base,
+	})
+	library:Create("UICorner", {CornerRadius = UDim.new(0.5, 0), Parent = disc})
+	fade(disc, "BackgroundTransparency")
+	fade(stroke(disc, PALETTE.controlStroke), "Transparency")
+
+	-- Two bands, because Path2D stops growing at 100 px thick.
+	local band = (WHEEL_OUTER - WHEEL_INNER) / 2
+	local fills = {}
+	for index = 1, 2 do
+		fills[index] = library:Create("Path2D", {ZIndex = 41, Visible = false, Parent = disc})
+	end
+	local rim = library:Create("Path2D", {ZIndex = 42, Visible = false, Parent = disc})
+
+	local center = library:Create("Frame", {
+		ZIndex = 42,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(WHEEL_INNER * 2, WHEEL_INNER * 2),
+		BackgroundColor3 = PALETTE.surface,
+		BorderSizePixel = 0,
+		Parent = disc,
+	})
+	library:Create("UICorner", {CornerRadius = UDim.new(0.5, 0), Parent = center})
+	fade(center, "BackgroundTransparency")
+	fade(stroke(center, PALETTE.controlStroke), "Transparency")
+	local caption = label(18, {
+		ZIndex = 43,
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.84, 0.5),
+		TextWrapped = true,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Parent = center,
+	})
+
+	for index = 1, wheel.slots do
+		-- Slot 1 sits at the top and the rest follow clockwise.
+		local middle = (index - 1) * step - math.pi / 2
+		local edge = middle - step / 2
+		fade(library:Create("Frame", {
+			ZIndex = 42,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = wheelPoint(edge, (WHEEL_INNER + WHEEL_OUTER) / 2),
+			Size = UDim2.new(WHEEL_OUTER - WHEEL_INNER, 0, 0, 1),
+			Rotation = math.deg(edge),
+			BackgroundColor3 = PALETTE.controlStroke,
+			BorderSizePixel = 0,
+			Parent = disc,
+		}), "BackgroundTransparency")
+		slots[index] = {
+			image = fade(library:Create("ImageLabel", {
+				ZIndex = 43,
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = wheelPoint(middle, 0.33),
+				Size = UDim2.fromScale(0.17, 0.17),
+				BackgroundTransparency = 1,
+				ScaleType = Enum.ScaleType.Fit,
+				Parent = disc,
+			}), "ImageTransparency"),
+			empty = label(14, {
+				ZIndex = 43,
+				Position = wheelPoint(middle, 0.34),
+				Size = UDim2.fromScale(0.2, 0.08),
+				Text = wheel.empty,
+				TextColor3 = PALETTE.textOff,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				Parent = disc,
+			}),
+			number = label(14, {
+				ZIndex = 43,
+				Position = wheelPoint(middle, 0.455),
+				Size = UDim2.fromScale(0.06, 0.05),
+				Text = tostring(index),
+				TextColor3 = PALETTE.textMuted,
+				Parent = disc,
+			}),
+		}
+	end
+
+	-- `position` is an input position; the angle from the middle of the screen picks the wedge.
+	local function pick(position)
+		local offset = library:ToGuiSpace(position) - library.base.AbsoluteSize / 2
+		local radius = offset.Magnitude / disc.AbsoluteSize.X
+		if radius < WHEEL_INNER or radius > WHEEL_OUTER then return nil end
+		local angle = math.atan2(offset.Y, offset.X) + math.pi / 2 + step / 2
+		return math.floor(angle % (math.pi * 2) / step) % wheel.slots + 1
+	end
+
+	local function setHover(index)
+		hovered = index
+		rim.Visible = index ~= nil
+		for slot, parts in ipairs(slots) do
+			parts.number.TextColor3 = slot == index and PALETTE.text or PALETTE.textMuted
+			parts.empty.TextColor3 = slot == index and PALETTE.text or PALETTE.textOff
+		end
+		local item = index and wheel.items[index]
+		caption.Text = index and (item and tostring(item.name) or wheel.empty) or wheel.title
+		caption.TextColor3 = index and not item and PALETTE.textMuted or PALETTE.text
+		if index then
+			local middle = (index - 1) * step - math.pi / 2
+			local from, to = middle - step / 2, middle + step / 2
+			setArc(rim, from, to, WHEEL_OUTER - 0.008)
+			rim.Color3 = library:GetAccent()
+			for number, fill in ipairs(fills) do
+				setArc(fill, from, to, WHEEL_INNER + band * (number - 0.5))
+				fill.Color3 = PALETTE.background:Lerp(library:GetAccent(), 0.45)
+			end
+		end
+		for _, fill in ipairs(fills) do
+			fill.Visible = index ~= nil
+		end
+	end
+
+	local function layout()
+		local viewport = library:GetViewportSize()
+		local size = math.floor(math.min(WHEEL_SIZE, math.min(viewport.X, viewport.Y) * 0.86))
+		for _, entry in ipairs(scaledText) do
+			entry.object.TextSize = math.max(11, math.floor(entry.size * size / WHEEL_SIZE + 0.5))
+		end
+		for _, fill in ipairs(fills) do
+			fill.Thickness = band * size + 1 -- overlaps by a pixel, so no seam shows
+		end
+		rim.Thickness = 0.016 * size
+		local current = size * (0.9 + 0.1 * shown)
+		disc.Size = UDim2.fromOffset(current, current)
+	end
+
+	local function animate(target, onDone)
+		local from = shown
+		library:Animate(disc, 0.12, function(t)
+			shown = from + (target - from) * t
+			for _, entry in ipairs(fades) do
+				entry.object[entry.property] = 1 - (1 - entry.rest) * shown
+			end
+			layout()
+		end, onDone)
+	end
+
+	local function choose(index)
+		if not wheel.open then return end
+		if index then
+			library:PlaySound("click")
+			-- Spawned, so a callback that waits does not hold the wheel open.
+			local item = wheel.items[index]
+			if item then
+				task.spawn(library.Invoke, library, wheel.callback, item, index)
+			elseif wheel.emptyCallback then
+				task.spawn(library.Invoke, library, wheel.emptyCallback, index)
+			end
+		end
+		wheel:Close()
+	end
+
+	local function track(input)
+		local kind = input.UserInputType
+		if shown == 1 and wheel.open and (kind == Enum.UserInputType.MouseMovement or kind == Enum.UserInputType.Touch) then
+			local index = pick(input.Position)
+			if index ~= hovered then setHover(index) end
+		end
+	end
+	catcher.InputBegan:Connect(track)
+	catcher.InputChanged:Connect(track)
+	catcher.Activated:Connect(function(input)
+		choose(pick(input.Position))
+	end)
+	catcher.MouseButton2Click:Connect(function()
+		choose(nil)
+	end)
+	library:AddConnection(library.base:GetPropertyChangedSignal("AbsoluteSize"), function()
+		if wheel.open then layout() end
+	end)
+
+	local keys, keyIndex = {}, {}
+	for index = 1, math.min(wheel.slots, #WHEEL_KEYS) do
+		for _, prefix in ipairs({"", "Keypad"}) do
+			local key = Enum.KeyCode[prefix .. WHEEL_KEYS[index]]
+			table.insert(keys, key)
+			keyIndex[key] = index
+		end
+	end
+	local function onKey(_, state, input)
+		if inputService:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
+		if state == Enum.UserInputState.Begin then choose(keyIndex[input.KeyCode]) end
+		return Enum.ContextActionResult.Sink -- so the Backpack does not equip a tool too
+	end
+	library:AddCleanup(function()
+		if wheel.open then actionService:UnbindAction(WHEEL_ACTION) end
+	end)
+
+	wheel.view = {
+		refresh = function()
+			for index, parts in ipairs(slots) do
+				local item = wheel.items[index]
+				parts.image.Image = item and item.image or ""
+				parts.empty.Visible = item == nil
+			end
+			setHover(hovered)
+		end,
+		show = function()
+			setHover(nil)
+			catcher.Visible, disc.Visible = true, true
+			actionService:BindActionAtPriority(WHEEL_ACTION, onKey, false, Enum.ContextActionPriority.High.Value + 1000, table.unpack(keys))
+			animate(1, function()
+				if wheel.open and inputService.MouseEnabled then
+					-- GetMouseLocation counts from the real top of the screen, input positions from below the top bar.
+					setHover(pick(inputService:GetMouseLocation() + library.base.AbsolutePosition))
+				end
+			end)
+		end,
+		hide = function()
+			actionService:UnbindAction(WHEEL_ACTION)
+			setHover(nil)
+			catcher.Visible = false
+			animate(0, function()
+				disc.Visible = false
+			end)
+		end,
+	}
+	wheel.view.refresh()
+end
+
+-- A radial menu in the middle of the screen, also while the window is closed. Needs at least 3 slots.
+-- items: {[slot] = {name, image, ...}}, with nil for an empty slot.
+function library:AddWheel(wheel)
+	wheel = wheel or {}
+	wheel.slots = wheel.slots or 7
+	wheel.title = wheel.title or "Wheel"
+	wheel.empty = wheel.empty or "Empty"
+	wheel.items = wheel.items or {}
+	wheel.open = false
+
+	function wheel:SetItems(items)
+		self.items = items or {}
+		if self.view then self.view.refresh() end
+	end
+	function wheel:Open()
+		if self.open or not library.base or library.unloaded then return end
+		if not self.view then createWheel(self) end
+		if openWheel then openWheel:Close() end
+		self.open, openWheel = true, self
+		library:SyncCursor(true)
+		self.view.show()
+	end
+	function wheel:Close()
+		if not self.open then return end
+		self.open, openWheel = false, nil
+		self.view.hide()
+		library:SyncCursor(library.open)
+	end
+	function wheel:Toggle()
+		if self.open then self:Close() else self:Open() end
+	end
+	return wheel
+end
 
 -------------------------------------------------------------------- window
 -- Sizes here are for the area right of the sidebar. XHlib keeps its columns 57 px down and 5 px in, so that area
