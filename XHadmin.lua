@@ -34,7 +34,7 @@ local PALETTE, FONT = library.palette, library.font
 local HEADER, SIDEBAR = 40, 156
 local BAR_ROWS = 6
 
-library.adminVersion = "1.1.0"
+library.adminVersion = "1.1.1"
 library.windowWidth = 740
 library.windowHeight = 480
 library.commands = {}
@@ -864,6 +864,12 @@ function library:UpdateWindowLayout(tab)
 	if not updateWindowLayout(self, tab) then return false end
 	local area = self:GetRequiredWindowSize()
 	self.main.Size = UDim2.fromOffset(area.X + SIDEBAR, area.Y + HEADER - 52)
+	-- A column swallows the mouse wheel even when it has nothing to scroll, so the gallery inside it would never move.
+	-- shortcut: on screens under about 520 px tall the column does scroll and still wins, fix if anyone uses a mouse there
+	tab = tab or self.currentTab
+	for _, column in ipairs(tab and tab.columns or {}) do
+		if column.main then column.main.ScrollingEnabled = column.main.ScrollBarThickness > 0 end
+	end
 	return true
 end
 
