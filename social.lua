@@ -4,6 +4,7 @@
 
     Animations: puts any animation pack from the Roblox catalog on your character, or mixes parts of several.
     It swaps the animations inside your own Animate script, so other players see them too. R15 only.
+    Emotes: plays any emote from the catalog. Up to 7 starred ones sit on a wheel that opens with B.
 ]]
 
 local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/PPainez/UILibs/main/XHadmin.lua"))()
@@ -12,6 +13,7 @@ library:SetTitle("Social")
 local players = game:GetService("Players")
 local httpService = game:GetService("HttpService")
 local avatarEditor = game:GetService("AvatarEditorService")
+local contentProvider = game:GetService("ContentProvider")
 local player = players.LocalPlayer
 
 local SAVE_FILE = "xanhub_social_animations.json"
@@ -25,6 +27,33 @@ local PARTS = {
 	{"Climb", {"climb"}},
 	{"Swim", {"swim", "swimidle"}},
 }
+
+local function writeJson(path, value)
+	pcall(function() writefile(path, httpService:JSONEncode(value)) end)
+end
+
+local function readJson(path)
+	local ok, value = pcall(function() return httpService:JSONDecode(readfile(path)) end)
+	return ok and type(value) == "table" and value or {}
+end
+
+-- For the commands: the names Tab can complete, and the first item whose name holds what was typed.
+local function namesOf(items)
+	local names = {}
+	for _, item in ipairs(items) do table.insert(names, item.name) end
+	return names
+end
+
+local function runByName(items, query, noun, callback)
+	query = query:lower()
+	for _, item in ipairs(items) do
+		if query ~= "" and item.name:lower():find(query, 1, true) then
+			callback(item)
+			return
+		end
+	end
+	library:SendNotification(3, query == "" and "Type the name of an " .. noun .. " too" or "No " .. noun .. " matches " .. query)
+end
 
 -- part name -> {id = pack id, name = pack name, anims = {[value name] = {{id = animation id, weight = number}, ...}}}
 local equipped = {}
@@ -191,18 +220,14 @@ local function loadPack(pack)
 end
 
 local function save()
-	pcall(function() writefile(SAVE_FILE, httpService:JSONEncode(equipped)) end)
+	writeJson(SAVE_FILE, equipped)
 end
 
-pcall(function()
-	if isfile(SAVE_FILE) then
-		local saved = httpService:JSONDecode(readfile(SAVE_FILE))
-		for _, part in ipairs(PARTS) do
-			local choice = saved[part[1]]
-			if type(choice) == "table" and type(choice.anims) == "table" then equipped[part[1]] = choice end
-		end
-	end
-end)
+local savedParts = readJson(SAVE_FILE)
+for _, part in ipairs(PARTS) do
+	local choice = savedParts[part[1]]
+	if type(choice) == "table" and type(choice.anims) == "table" then equipped[part[1]] = choice end
+end
 
 ----------------------------------------------------------------------- ui
 -- "Ninja Animation Package" -> "Ninja": every entry is an animation pack, and the cells are narrow.
@@ -287,28 +312,193 @@ library:AddCommand({
 	aliases = {"pack"},
 	args = "<pack>",
 	desc = "Put on an animation pack",
-	complete = function()
-		local names = {}
-		for _, pack in ipairs(packs) do table.insert(names, pack.name) end
-		return names
-	end,
+	complete = function() return namesOf(packs) end,
 	callback = function(query)
-		query = query:lower()
-		for _, pack in ipairs(packs) do
-			if query ~= "" and pack.name:lower():find(query, 1, true) then
-				equip(pack, partNames[1])
-				return
-			end
-		end
-		library:SendNotification(3, query == "" and "Type a pack name, like anim ninja" or "No pack matches " .. query)
+		runByName(packs, query, "animation pack", function(pack) equip(pack, partNames[1]) end)
 	end,
 })
 library:AddCommand({name = "unanim", desc = "Back to your own animations", callback = reset})
 
+------------------------------------------------------------------ emotes
+local SLOTS = 7
+local EMOTE_FILE = "xanhub_social_emotes.json"
+
+local emotes = {}
+local favorites = {} -- wheel slot -> {id = catalog id, name = emote name, anim = animation id once known}
+local emoteAnims = {} -- catalog id -> animation id
+local playing -- the AnimationTrack of the emote that is on
+local emoteRequest = 0
+
+local function emoteImage(id)
+	return "rbxthumb://type=Asset&id=" .. id .. "&w=150&h=150"
+end
+
+-- The catalog sells a wrapper; the animation that can be played is inside it.
+local function loadEmote(id)
+	if not emoteAnims[id] then
+		local url = "rbxassetid://" .. id
+		-- GetObjects freezes the game while it downloads, so download first.
+		pcall(contentProvider.PreloadAsync, contentProvider, {url})
+		local ok, objects = pcall(game.GetObjects, game, url)
+		for _, object in ipairs(ok and objects or {}) do
+			local animation = object:IsA("Animation") and object or object:FindFirstChildWhichIsA("Animation", true)
+			if animation then emoteAnims[id] = digits(animation.AnimationId) end
+			object:Destroy()
+		end
+	end
+	return emoteAnims[id]
+end
+
+local emotesTab = library:AddTab("Emotes")
+local emoteSection = emotesTab:AddColumn():AddSection("Emotes")
+local emoteStatus = emoteSection:AddLabel("")
+local emoteGallery = emoteSection:AddGallery({height = 290, noun = "emotes", placeholder = "Loading emotes from the Roblox catalog..."})
+
+local function stopEmote()
+	emoteRequest += 1
+	if playing then
+		playing:Stop(0.2)
+		playing = nil
+	end
+	emoteGallery:SetSelected({})
+end
+
+local function playEmote(emote)
+	stopEmote()
+	local mine = emoteRequest
+	emoteGallery:SetSelected({[emote.id] = true})
+	local animId = loadEmote(emote.id)
+	if mine ~= emoteRequest or library.unloaded then return end
+
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+	local problem = not animId and "Could not load " .. emote.name
+		or not animator and "Your character is still loading"
+		or humanoid.RigType ~= Enum.HumanoidRigType.R15 and "Emotes need an R15 character. This one is R6."
+	if problem then
+		stopEmote()
+		library:SendNotification(3, problem)
+		return
+	end
+
+	local animation = Instance.new("Animation")
+	animation.AnimationId = "rbxassetid://" .. animId
+	local track = animator:LoadAnimation(animation)
+	track.Priority = Enum.AnimationPriority.Action -- many emotes are Core, which the idle would mix into
+	track:Play(0.1)
+	playing = track
+
+	-- Ends like Roblox's own emotes: when you start walking or jump. Walking already when it starts does not count.
+	local function moving()
+		return humanoid.MoveDirection.Magnitude > 0.1 or humanoid.Jump
+	end
+	local wasMoving, deadline = moving(), os.clock() + 8
+	while playing == track and track.IsPlaying and humanoid.Parent and humanoid.Health > 0 do
+		local isMoving = moving()
+		if isMoving and not wasMoving then break end
+		wasMoving = isMoving
+		if track.Length == 0 and os.clock() > deadline then
+			library:SendNotification(3, "Roblox did not load " .. emote.name)
+			break
+		end
+		task.wait()
+	end
+	if playing == track then stopEmote() end
+end
+
+local wheel = library:AddWheel({
+	slots = SLOTS,
+	title = "Emotes",
+	empty = "Empty",
+	callback = playEmote,
+	emptyCallback = function()
+		library:SetOpen(true)
+		library:selectTab(emotesTab)
+		library:SendNotification(4, "Press the star on an emote to put it on the wheel")
+	end,
+})
+
+local function refreshFavorites()
+	local starred, items, count = {}, {}, 0
+	for slot = 1, SLOTS do
+		local favorite = favorites[slot]
+		if favorite then
+			starred[favorite.id] = true
+			items[slot] = {id = favorite.id, name = favorite.name, image = emoteImage(favorite.id)}
+			count += 1
+		end
+	end
+	emoteStatus.Text = "Click an emote to play it. Stars go on your wheel: " .. count .. " of " .. SLOTS
+	emoteGallery:SetStarred(starred)
+	wheel:SetItems(items)
+end
+
+local function saveFavorites()
+	local saved = {}
+	for slot, favorite in pairs(favorites) do
+		saved[tostring(slot)] = {id = favorite.id, name = favorite.name, anim = emoteAnims[favorite.id]}
+	end
+	writeJson(EMOTE_FILE, saved)
+end
+
+local function toggleFavorite(emote)
+	local free
+	for slot = SLOTS, 1, -1 do
+		local favorite = favorites[slot]
+		if not favorite then
+			free = slot
+		elseif favorite.id == emote.id then
+			favorites[slot] = nil
+			refreshFavorites()
+			saveFavorites()
+			return
+		end
+	end
+	if not free then
+		library:SendNotification(3, "Your wheel is full. Press the star on one of its " .. SLOTS .. " emotes to take it off.")
+		return
+	end
+	favorites[free] = {id = emote.id, name = emote.name}
+	refreshFavorites()
+	saveFavorites()
+	-- Fetched now, so it starts at once from the wheel.
+	if loadEmote(emote.id) then saveFavorites() end
+end
+
+for slot, favorite in pairs(readJson(EMOTE_FILE)) do
+	slot = tonumber(slot)
+	if slot and slot >= 1 and slot <= SLOTS and type(favorite) == "table" and type(favorite.id) == "number" and type(favorite.name) == "string" then
+		favorites[slot] = favorite
+		emoteAnims[favorite.id] = favorite.anim
+	end
+end
+
+emoteGallery.callback = playEmote
+emoteGallery.star = toggleFavorite
+emoteSection:AddBind({text = "Emote wheel key", flag = "Emote Wheel Key", nomouse = true, key = "B", callback = function()
+	wheel:Toggle()
+end})
+emoteSection:AddButton({text = "Open emote wheel", callback = function() wheel:Open() end})
+emoteSection:AddButton({text = "Stop emote", callback = stopEmote})
+
+library:AddCommand({
+	name = "emote",
+	aliases = {"e"},
+	args = "<emote>",
+	desc = "Play an emote",
+	complete = function() return namesOf(emotes) end,
+	callback = function(query) runByName(emotes, query, "emote", playEmote) end,
+})
+library:AddCommand({name = "unemote", desc = "Stop the emote", callback = stopEmote})
+library:AddCommand({name = "wheel", desc = "Open the emote wheel", callback = function() wheel:Open() end})
+
 library:Init()
 refresh()
+refreshFavorites()
 
 library:AddCleanup(function()
+	stopEmote()
 	table.clear(equipped)
 	pcall(sync)
 end)
@@ -321,7 +511,8 @@ task.spawn(function()
 	end
 end)
 
-task.spawn(function()
+------------------------------------------------------------------ catalog
+local function loadCatalog(gallery, list, filter, toItem)
 	local seen = {}
 	local function try(fn, ...)
 		for attempt = 1, 4 do
@@ -333,34 +524,41 @@ task.spawn(function()
 	end
 
 	local params = CatalogSearchParams.new()
-	params.BundleTypes = {Enum.BundleType.Animations}
+	for property, value in pairs(filter) do params[property] = value end
 	params.SortType = Enum.CatalogSortType.MostFavorited
 	params.Limit = 120
 	local pages = try(avatarEditor.SearchCatalog, avatarEditor, params)
 	while pages and not library.unloaded do
 		local new = 0
-		for _, bundle in ipairs(pages:GetCurrentPage()) do
-			if not seen[bundle.Id] then
-				seen[bundle.Id] = true
+		for _, entry in ipairs(pages:GetCurrentPage()) do
+			if not seen[entry.Id] then
+				seen[entry.Id] = true
 				new += 1
-				local outfit
-				for _, item in ipairs(bundle.BundledItems) do
-					if item.Type == "UserOutfit" then outfit = item.Id end
-				end
-				table.insert(packs, {
-					id = bundle.Id,
-					name = shortName(bundle.Name),
-					sub = bundle.CreatorName,
-					image = "rbxthumb://type=BundleThumbnail&id=" .. bundle.Id .. "&w=150&h=150",
-					outfit = outfit,
-				})
+				table.insert(list, toItem(entry))
 			end
 		end
-		gallery:SetItems(packs)
+		gallery:SetItems(list)
 		-- The catalog starts repeating itself at the end instead of finishing.
 		if new == 0 or pages.IsFinished or not try(function() pages:AdvanceToNextPageAsync() return true end) then break end
 	end
-	if #packs == 0 then
+	if #list == 0 then
 		gallery:SetPlaceholder("Could not load the catalog. Run the script again in a minute.")
 	end
+end
+
+task.spawn(loadCatalog, gallery, packs, {BundleTypes = {Enum.BundleType.Animations}}, function(bundle)
+	local outfit
+	for _, item in ipairs(bundle.BundledItems) do
+		if item.Type == "UserOutfit" then outfit = item.Id end
+	end
+	return {
+		id = bundle.Id,
+		name = shortName(bundle.Name),
+		sub = bundle.CreatorName,
+		image = "rbxthumb://type=BundleThumbnail&id=" .. bundle.Id .. "&w=150&h=150",
+		outfit = outfit,
+	}
+end)
+task.spawn(loadCatalog, emoteGallery, emotes, {AssetTypes = {Enum.AvatarAssetType.EmoteAnimation}}, function(emote)
+	return {id = emote.Id, name = emote.Name, sub = emote.CreatorName, image = emoteImage(emote.Id)}
 end)
