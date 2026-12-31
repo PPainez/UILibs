@@ -638,6 +638,13 @@ local function addFeature(feature)
 		feature.set(toggle.state and (slider and slider.value or true) or nil)
 	end
 	toggle = you:AddToggle({text = feature.text, flag = feature.text, state = feature.on == true, callback = update})
+	if feature.bind then
+		-- Says so on screen, because the menu is usually closed when the key is pressed.
+		toggle:AddBind({flag = feature.text .. " Key", nomouse = true, tip = "Click, then press a key. Backspace clears it.", callback = function()
+			toggle:SetState(not toggle.state)
+			library:SendNotification(2, feature.text .. (toggle.state and " on" or " off"))
+		end})
+	end
 	if feature.value then
 		slider = toggle:AddSlider({text = "Amount", flag = feature.text .. " Amount", min = feature.min, max = feature.max, value = feature.value, callback = function()
 			if toggle.state then update() end
@@ -665,11 +672,11 @@ local function addFeature(feature)
 	end})
 end
 
-addFeature({name = "speed", aliases = {"ws"}, text = "Speed", desc = "Walk faster", min = 1, max = 300, value = 50, set = function(amount)
+addFeature({name = "speed", bind = true, aliases = {"ws"}, text = "Speed", desc = "Walk faster", min = 1, max = 300, value = 50, set = function(amount)
 	if amount then hold(getHumanoid, "WalkSpeed", amount) else release("WalkSpeed") end
 end})
 
-addFeature({name = "jump", aliases = {"jp"}, text = "Jump power", desc = "Jump higher", min = 1, max = 500, value = 100, set = function(amount)
+addFeature({name = "jump", bind = true, aliases = {"jp"}, text = "Jump power", desc = "Jump higher", min = 1, max = 500, value = 100, set = function(amount)
 	if amount then
 		hold(getHumanoid, "UseJumpPower", true)
 		hold(getHumanoid, "JumpPower", amount)
@@ -723,17 +730,17 @@ local function updateFlight()
 	flight.turn.CFrame = camera.Rotation
 end
 
-addFeature({name = "fly", text = "Fly", desc = "Fly. Space goes up, Left Ctrl goes down", min = 5, max = 400, value = 60, set = function(amount)
+addFeature({name = "fly", bind = true, text = "Fly", desc = "Fly. Space goes up, Left Ctrl goes down", min = 5, max = 400, value = 60, set = function(amount)
 	flySpeed = amount
 	updateFlight()
 end})
 
-addFeature({name = "gravity", aliases = {"grav"}, text = "Gravity", desc = "Change your gravity (normal is 196)", min = 0, max = 400, value = 60, set = function(amount)
+addFeature({name = "gravity", bind = true, aliases = {"grav"}, text = "Gravity", desc = "Change your gravity (normal is 196)", min = 0, max = 400, value = 60, set = function(amount)
 	if amount then hold(function() return workspace end, "Gravity", amount) else release("Gravity") end
 end})
 
 local passable -- parts that noclip switched off
-addFeature({name = "noclip", aliases = {"nc"}, text = "Noclip", desc = "Walk through walls", set = function(on)
+addFeature({name = "noclip", bind = true, aliases = {"nc"}, text = "Noclip", desc = "Walk through walls", set = function(on)
 	if on then
 		passable = passable or {}
 	elseif passable then
@@ -745,7 +752,7 @@ addFeature({name = "noclip", aliases = {"nc"}, text = "Noclip", desc = "Walk thr
 end})
 
 local endlessJump = false
-addFeature({name = "infjump", aliases = {"ij"}, text = "Infinite jump", desc = "Jump again in the air", set = function(on)
+addFeature({name = "infjump", bind = true, aliases = {"ij"}, text = "Infinite jump", desc = "Jump again in the air", set = function(on)
 	endlessJump = on == true
 end})
 
