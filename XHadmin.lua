@@ -12,7 +12,13 @@
         local gallery = section:AddGallery({height = 300, callback = function(item) end})
         gallery:SetItems(items)
         gallery:SetSelected({[id] = true})
-        -- With star = function(item) end every cell gets a star button; gallery:SetStarred({[id] = true}) lights them.
+        -- With star = function(item) end every cell gets a star button; gallery:SetStarred({[id] = true}) lights them
+        -- and a Favorites button next to the search shows only those.
+
+        -- A few picture buttons of which one is picked. items: {id, name, image or value (short text), ...}
+        local tiles = section:AddTiles({columns = 4, callback = function(item) end})
+        tiles:SetItems(items)
+        tiles:SetSelected(id)
 
         -- The command bar opens with ; (rebindable in Settings), also while the menu is closed.
         library:AddCommand({name = "speed", aliases = {"ws"}, args = "<number>", desc = "Set walk speed",
@@ -34,7 +40,7 @@ local PALETTE, FONT = library.palette, library.font
 local HEADER, SIDEBAR = 40, 156
 local BAR_ROWS = 6
 
-library.adminVersion = "1.1.2"
+library.adminVersion = "1.2.0"
 library.windowWidth = 740
 library.windowHeight = 480
 library.commands = {}
@@ -73,6 +79,7 @@ local GAP = 6
 local function createGallery(option, parent)
 	local cellHeight = option.list and 40 or 122
 	local cells, shown = {}, {}
+	local onlyStarred = false
 
 	option.main = library:Create("Frame", {
 		LayoutOrder = option.position,
@@ -82,7 +89,7 @@ local function createGallery(option, parent)
 	})
 	local search = text("TextBox", {
 		Position = UDim2.fromOffset(6, 0),
-		Size = UDim2.new(1, -12, 0, 26),
+		Size = UDim2.new(1, option.star and -108 or -12, 0, 26),
 		BackgroundTransparency = 0,
 		BackgroundColor3 = PALETTE.control,
 		PlaceholderText = "Search",
@@ -95,6 +102,24 @@ local function createGallery(option, parent)
 	corner(search)
 	hover(search, stroke(search, PALETTE.controlStroke))
 	library:Create("UIPadding", {PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), Parent = search})
+	local starFilter, starFilterStroke
+	if option.star then
+		starFilter = text("TextButton", {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -6, 0, 0),
+			Size = UDim2.fromOffset(90, 26),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = PALETTE.control,
+			AutoButtonColor = false,
+			Text = "★ Favorites",
+			TextSize = 14,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Parent = option.main,
+		})
+		corner(starFilter)
+		starFilterStroke = stroke(starFilter, PALETTE.controlStroke)
+		hover(starFilter, starFilterStroke, function() return onlyStarred and library:GetAccent() or PALETTE.controlStroke end)
+	end
 	local scroll = library:Create("ScrollingFrame", {
 		Position = UDim2.fromOffset(5, 33),
 		Size = UDim2.new(1, -10, 1, -35),
@@ -170,6 +195,10 @@ local function createGallery(option, parent)
 	end
 
 	local function render()
+		if starFilter then
+			starFilter.TextColor3 = onlyStarred and library:GetAccent() or PALETTE.text
+			starFilterStroke.Color = onlyStarred and library:GetAccent() or PALETTE.controlStroke
+		end
 		local width, height = scroll.AbsoluteSize.X - 10, scroll.AbsoluteSize.Y
 		if width <= 0 or height <= 0 then return end
 		local columns = option.list and 1 or math.max(1, math.floor((width + GAP) / (option.cellWidth + GAP)))
@@ -216,12 +245,16 @@ local function createGallery(option, parent)
 		local query = search.Text:lower()
 		shown = {}
 		for _, item in ipairs(option.items) do
-			if query == "" or (item.name .. " " .. (item.sub or "")):lower():find(query, 1, true) then
+			local matches = query == "" or (item.name .. " " .. (item.sub or "")):lower():find(query, 1, true)
+			if matches and (not onlyStarred or option.starred[item.id]) then
 				table.insert(shown, item)
 			end
 		end
 		search.PlaceholderText = #option.items > 0 and "Search " .. #option.items .. " " .. option.noun or "Search"
-		hint.Text = #shown > 0 and "" or #option.items > 0 and "Nothing matches that search" or option.placeholder
+		hint.Text = #shown > 0 and ""
+			or #option.items == 0 and option.placeholder
+			or query == "" and "No favorites yet. Press the star on one to keep it here."
+			or "Nothing matches that search"
 		render()
 	end
 	option.render, option.filter = render, filter
@@ -230,15 +263,33 @@ local function createGallery(option, parent)
 		scroll.CanvasPosition = Vector2.zero
 		filter()
 	end)
+	if starFilter then
+		starFilter.Activated:Connect(function()
+			library:PlaySound("click")
+			onlyStarred = not onlyStarred
+			scroll.CanvasPosition = Vector2.zero
+			filter()
+		end)
+	end
 	scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(render)
 	scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(render)
 	filter()
 end
 
+local function addControl(section, option, kind, create)
+	option.section, option.type, option.position = section, kind, #section.options
+	option.canInit, option.Init = true, create
+	table.insert(section.options, option)
+	if library.hasInit and section.hasInit then
+		create(option, section.content)
+	elseif library.hasInit and section.column.hasInit then
+		section:Init()
+	end
+	return option
+end
+
 local function addGallery(section, option)
 	option = option or {}
-	option.section, option.type, option.position = section, "gallery", #section.options
-	option.canInit, option.Init = true, createGallery
 	option.height = option.height or 300
 	option.cellWidth = option.cellWidth or 104
 	option.noun = option.noun or "items"
@@ -246,7 +297,6 @@ local function addGallery(section, option)
 	option.items = option.items or {}
 	option.selected = option.selected or {}
 	option.starred = option.starred or {}
-	table.insert(section.options, option)
 
 	function option:SetItems(items)
 		self.items = items
@@ -258,19 +308,116 @@ local function addGallery(section, option)
 	end
 	function option:SetStarred(ids)
 		self.starred = ids
-		if self.render then self.render() end
+		if self.filter then self.filter() end
 	end
 	function option:SetPlaceholder(message)
 		self.placeholder = message
 		if self.filter then self.filter() end
 	end
 
-	if library.hasInit and section.hasInit then
-		createGallery(option, section.content)
-	elseif library.hasInit and section.column.hasInit then
-		section:Init()
+	return addControl(section, option, "gallery", createGallery)
+end
+
+--------------------------------------------------------------------- tiles
+local TILE_HEIGHT = 62
+
+local function createTiles(option, parent)
+	local tiles = {}
+	option.main = library:Create("Frame", {
+		LayoutOrder = option.position,
+		BackgroundTransparency = 1,
+		Parent = parent,
+	})
+
+	local function restColor(tile)
+		return tile.item and tile.item.id == option.selected and library:GetAccent() or PALETTE.stroke
 	end
-	return option
+
+	local function makeTile(index)
+		local column, row = (index - 1) % option.columns, math.floor((index - 1) / option.columns)
+		local button = text("TextButton", {
+			Position = UDim2.new(column / option.columns, 6 - column * 12 / option.columns + column * GAP / option.columns, 0, 2 + row * (TILE_HEIGHT + GAP)),
+			Size = UDim2.new(1 / option.columns, -(12 + GAP * (option.columns - 1)) / option.columns, 0, TILE_HEIGHT),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = PALETTE.surfaceRaised,
+			AutoButtonColor = false,
+			Text = "",
+			Parent = option.main,
+		})
+		corner(button, 4)
+		local tile = {button = button, outline = stroke(button)}
+		tile.image = library:Create("ImageLabel", {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 3),
+			Size = UDim2.fromOffset(40, 40),
+			BackgroundTransparency = 1,
+			Parent = button,
+		})
+		tile.value = text("TextLabel", {
+			Position = UDim2.fromOffset(2, 3),
+			Size = UDim2.new(1, -4, 0, 40),
+			TextSize = 14,
+			TextColor3 = PALETTE.textMuted,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Parent = button,
+		})
+		tile.name = text("TextLabel", {
+			Position = UDim2.new(0, 2, 1, -19),
+			Size = UDim2.new(1, -4, 0, 17),
+			TextSize = 14,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			Parent = button,
+		})
+		hover(button, tile.outline, function() return restColor(tile) end)
+		button.Activated:Connect(function()
+			if tile.item then
+				library:PlaySound("click")
+				option:SetSelected(tile.item.id)
+				library:Invoke(option.callback, tile.item)
+			end
+		end)
+		return tile
+	end
+
+	function option.render()
+		local rows = math.ceil(#option.items / option.columns)
+		option.main.Size = UDim2.new(1, 0, 0, math.max(0, rows * (TILE_HEIGHT + GAP) - GAP + 4))
+		for index = 1, math.max(#option.items, #tiles) do
+			local item = option.items[index]
+			local tile = tiles[index] or makeTile(index)
+			tiles[index] = tile
+			tile.item = item
+			tile.button.Visible = item ~= nil
+			if item then
+				local picked = item.id == option.selected
+				tile.image.Image = item.image or ""
+				tile.value.Text = item.image and "" or item.value or ""
+				tile.name.Text = item.name
+				tile.name.TextColor3 = picked and library:GetAccent() or PALETTE.text
+				tile.outline.Color = restColor(tile)
+				tile.button.BackgroundColor3 = picked and PALETTE.controlHover or PALETTE.surfaceRaised
+			end
+		end
+	end
+	option.render()
+end
+
+local function addTiles(section, option)
+	option = option or {}
+	option.columns = option.columns or 4
+	option.items = option.items or {}
+
+	function option:SetItems(items)
+		self.items = items
+		if self.render then self.render() end
+	end
+	function option:SetSelected(id)
+		self.selected = id
+		if self.render then self.render() end
+	end
+
+	return addControl(section, option, "tiles", createTiles)
 end
 
 local addTab = library.AddTab
@@ -282,7 +429,7 @@ function library:AddTab(...)
 		local addSection = column.AddSection
 		function column:AddSection(...)
 			local section = addSection(self, ...)
-			section.AddGallery = addGallery
+			section.AddGallery, section.AddTiles = addGallery, addTiles
 			return section
 		end
 		return column
@@ -300,7 +447,7 @@ function library:SetAccent(color)
 		for _, column in ipairs(tab.columns) do
 			for _, section in ipairs(column.sections) do
 				for _, option in ipairs(section.options) do
-					if option.type == "gallery" and option.render then option.render() end
+					if (option.type == "gallery" or option.type == "tiles") and option.render then option.render() end
 				end
 			end
 		end
