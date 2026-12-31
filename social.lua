@@ -698,7 +698,7 @@ local function stopFlight()
 	flight = nil
 end
 
-local function updateFlight()
+local function updateFlight(elapsed)
 	local humanoid = getHumanoid()
 	local root = humanoid and humanoid.RootPart
 	if flight and (flight.root ~= root or not flight.velocity.Parent) then stopFlight() end
@@ -711,7 +711,8 @@ local function updateFlight()
 		velocity.Attachment0, velocity.MaxForce, velocity.Parent = attachment, math.huge, root
 		local turn = Instance.new("AlignOrientation")
 		turn.Mode, turn.Attachment0 = Enum.OrientationAlignmentMode.OneAttachment, attachment
-		turn.MaxTorque, turn.Responsiveness, turn.Parent = math.huge, 40, root
+		turn.MaxTorque, turn.Responsiveness, turn.Parent = math.huge, 20, root
+		velocity.VectorVelocity = root.AssemblyLinearVelocity
 		flight = {root = root, humanoid = humanoid, velocity = velocity, turn = turn, attachment = attachment}
 	end
 	humanoid.PlatformStand = true
@@ -726,13 +727,15 @@ local function updateFlight()
 		if inputService:IsKeyDown(Enum.KeyCode.Space) then direction += Vector3.yAxis end
 		if inputService:IsKeyDown(Enum.KeyCode.LeftControl) then direction -= Vector3.yAxis end
 	end
-	flight.velocity.VectorVelocity = direction.Magnitude > 0.05 and direction.Unit * flySpeed or Vector3.zero
+	local wanted = direction.Magnitude > 0.05 and direction.Unit * flySpeed or Vector3.zero
+	-- Closes most of the gap in about a third of a second, the same at any frame rate.
+	flight.velocity.VectorVelocity = flight.velocity.VectorVelocity:Lerp(wanted, 1 - math.exp(-7 * elapsed))
 	flight.turn.CFrame = camera.Rotation
 end
 
 addFeature({name = "fly", bind = true, text = "Fly", desc = "Fly. Space goes up, Left Ctrl goes down", min = 5, max = 400, value = 60, set = function(amount)
 	flySpeed = amount
-	updateFlight()
+	updateFlight(0)
 end})
 
 addFeature({name = "gravity", bind = true, aliases = {"grav"}, text = "Gravity", desc = "Change your gravity (normal is 196)", min = 0, max = 400, value = 60, set = function(amount)
@@ -1052,10 +1055,10 @@ library:AddConnection(inputService.JumpRequest, function()
 end)
 library:AddConnection(runService.Heartbeat, function(elapsed)
 	for _, held in pairs(holds) do applyHold(held) end
-	updateFlight()
 	fadeFriendIcons(elapsed)
 end)
-library:AddConnection(runService.Stepped, function()
+library:AddConnection(runService.Stepped, function(_, elapsed)
+	updateFlight(elapsed) -- after the camera and before physics, so flying never trails the view by a frame
 	if not passable or not player.Character then return end
 	for _, part in ipairs(player.Character:GetDescendants()) do
 		if part:IsA("BasePart") and part.CanCollide then
