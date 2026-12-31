@@ -1321,7 +1321,7 @@ local function updateGlow(elapsed)
 end
 
 local function openPlayerMenu(other)
-	local items = {{text = "Sync emote", on = matching ~= nil and matching.player == other, callback = function()
+	local items = {{text = "Sync emote", line = true, on = matching ~= nil and matching.player == other, callback = function()
 		if matching and matching.player == other then stopEmote() else matchEmotes(other) end
 	end}}
 	for _, mode in ipairs(MODES) do
