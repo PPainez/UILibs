@@ -1251,6 +1251,22 @@ local TAP = 0.35 -- seconds; a longer right click is for turning the camera
 local glow, hovered, hoveredAt, glowStrength
 local press -- right button went down on a player: {player, time, look}
 
+-- True when something solid to the eye is between the camera and a point on a character.
+local function behindWall(origin, point, characters)
+	local params = RaycastParams.new()
+	params.FilterType, params.IgnoreWater = Enum.RaycastFilterType.Exclude, true
+	params.FilterDescendantsInstances = {player.Character, table.unpack(characters)}
+	for _ = 1, 20 do
+		local hit = workspace:Raycast(origin, point - origin, params)
+		if not hit then return false end
+		-- Glass and invisible walls do not count: look on behind them.
+		local part = hit.Instance
+		if part:IsA("Terrain") or math.max(part.Transparency, part.LocalTransparencyModifier) < 0.3 then return true end
+		params:AddToFilter(part)
+	end
+	return true
+end
+
 local function playerUnderMouse()
 	local mine, mouse = getRoot(player.Character), inputService:GetMouseLocation()
 	if not mine or not inputService.MouseEnabled then return nil end
@@ -1265,12 +1281,13 @@ local function playerUnderMouse()
 	for _, other in ipairs(players:GetPlayers()) do
 		if other ~= player and other.Character then table.insert(characters, other.Character) end
 	end
-	-- Only looks at characters, because many games have invisible walls that would stop it.
+	-- Finds a character first and checks for walls after, because many games have invisible walls that would stop it.
 	local params = RaycastParams.new()
 	params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Include, characters
 	local ray = workspace.CurrentCamera:ViewportPointToRay(mouse.X, mouse.Y)
 	local hit = workspace:Spherecast(ray.Origin, 0.4, ray.Direction * 500, params)
-	local model = hit and hit.Instance:FindFirstAncestorOfClass("Model")
+	if not hit or behindWall(ray.Origin, hit.Position, characters) then return nil end
+	local model = hit.Instance:FindFirstAncestorOfClass("Model")
 	while model and not players:GetPlayerFromCharacter(model) do
 		model = model:FindFirstAncestorOfClass("Model")
 	end
