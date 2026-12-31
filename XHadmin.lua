@@ -30,6 +30,10 @@
         wheel:SetItems({[1] = {name = "Wave", image = "rbxassetid://..."}})
         wheel:Toggle()
 
+        -- A dropdown at the mouse, also while the menu is closed. on = true marks an item, line = true draws a line above it.
+        library:OpenContextMenu({title = "Bob", sub = "@bob", image = "rbxassetid://...",
+            items = {{text = "Follow", on = true, callback = function() end}, {text = "Go to", line = true, callback = function() end}}})
+
         library:Init()
 ]]
 
@@ -41,7 +45,7 @@ local PALETTE, FONT = library.palette, library.font
 local HEADER, SIDEBAR = 40, 156
 local BAR_ROWS = 6
 
-library.adminVersion = "1.4.0"
+library.adminVersion = "1.5.0"
 library.windowWidth = 740
 library.windowHeight = 480
 library.commands = {}
@@ -970,7 +974,7 @@ function library:SyncCursor(open)
 	-- XHlib puts back the mouse lock it found on opening. By then the camera drag or first person it came from may
 	-- be over, and the mouse stays stuck. The camera locks the mouse again by itself when it needs to.
 	if self.cursorSaved then self.cursorSaved.behavior = Enum.MouseBehavior.Default end
-	return syncCursor(self, open or openWheel ~= nil)
+	return syncCursor(self, open or openWheel ~= nil or self.contextMenu ~= nil)
 end
 
 local function wheelPoint(angle, radius)
@@ -1278,6 +1282,135 @@ function library:AddWheel(wheel)
 		if self.open then self:Close() else self:Open() end
 	end
 	return wheel
+end
+
+------------------------------------------------------------- context menu
+local MENU_WIDTH, MENU_HEADER, MENU_ROW, MENU_LINE = 190, 50, 26, 7
+
+function library:CloseContextMenu()
+	if not self.contextMenu then return end
+	self.contextMenu.catcher:Destroy()
+	self.contextMenu = nil
+	self:SyncCursor(self.open)
+end
+
+-- library.contextMenu is the open one, or nil.
+function library:OpenContextMenu(menu)
+	if not self.base or self.unloaded then return end
+	self:CloseContextMenu()
+	local height = MENU_HEADER + 4
+	for _, item in ipairs(menu.items) do
+		height += MENU_ROW + (item.line and MENU_LINE or 0)
+	end
+
+	-- Covers the screen, so a click beside the menu closes it and does nothing in the game.
+	menu.catcher = self:Create("TextButton", {
+		ZIndex = 34,
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		AutoButtonColor = false,
+		Selectable = false,
+		Modal = true,
+		Text = "",
+		Parent = self.base,
+	})
+	local function close() self:CloseContextMenu() end
+	menu.catcher.Activated:Connect(close)
+	menu.catcher.MouseButton2Click:Connect(close)
+
+	local mouse, screen = inputService:GetMouseLocation(), self.base.AbsoluteSize
+	local panel = self:Create("Frame", {
+		ZIndex = 35,
+		Active = true,
+		Position = UDim2.fromOffset(
+			math.clamp(mouse.X + 2, 4, math.max(4, screen.X - MENU_WIDTH - 4)),
+			math.clamp(mouse.Y + 2, 4, math.max(4, screen.Y - height - 4))
+		),
+		Size = UDim2.fromOffset(MENU_WIDTH, 0),
+		BackgroundColor3 = PALETTE.background,
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+		Parent = menu.catcher,
+	})
+	corner(panel, 6)
+	stroke(panel, PALETTE.controlStroke)
+	local face = self:Create("ImageLabel", {
+		ZIndex = 36,
+		Position = UDim2.fromOffset(8, 8),
+		Size = UDim2.fromOffset(34, 34),
+		BackgroundColor3 = PALETTE.control,
+		BorderSizePixel = 0,
+		Image = menu.image or "",
+		Parent = panel,
+	})
+	corner(face, 17)
+	for index, line in ipairs({menu.title or "", menu.sub or ""}) do
+		text("TextLabel", {
+			ZIndex = 36,
+			Position = UDim2.fromOffset(50, index == 1 and 9 or 25),
+			Size = UDim2.new(1, -58, 0, 16),
+			Text = line,
+			TextSize = index == 1 and 15 or 13,
+			TextColor3 = index == 1 and PALETTE.text or PALETTE.textMuted,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			Parent = panel,
+		})
+	end
+
+	local y = MENU_HEADER
+	for _, item in ipairs(menu.items) do
+		if item.line then
+			self:Create("Frame", {
+				ZIndex = 36,
+				Position = UDim2.fromOffset(8, y + 3),
+				Size = UDim2.new(1, -16, 0, 1),
+				BackgroundColor3 = PALETTE.stroke,
+				BorderSizePixel = 0,
+				Parent = panel,
+			})
+			y += MENU_LINE
+		end
+		local row = text("TextButton", {
+			ZIndex = 36,
+			Position = UDim2.fromOffset(4, y),
+			Size = UDim2.new(1, -8, 0, MENU_ROW),
+			BackgroundColor3 = PALETTE.controlHover,
+			AutoButtonColor = false,
+			Text = item.text,
+			TextColor3 = item.on and self:GetAccent() or PALETTE.text,
+			Parent = panel,
+		})
+		corner(row, 4)
+		self:Create("UIPadding", {PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), Parent = row})
+		if item.on then
+			text("TextLabel", {
+				ZIndex = 37,
+				Size = UDim2.fromScale(1, 1),
+				Text = "Stop",
+				TextSize = 13,
+				TextColor3 = PALETTE.textMuted,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				Parent = row,
+			})
+		end
+		row.MouseEnter:Connect(function()
+			row.BackgroundTransparency = 0
+			self:PlaySound("hover")
+		end)
+		row.MouseLeave:Connect(function() row.BackgroundTransparency = 1 end)
+		row.Activated:Connect(function()
+			self:PlaySound("click")
+			self:CloseContextMenu()
+			task.spawn(self.Invoke, self, item.callback)
+		end)
+		y += MENU_ROW
+	end
+
+	self.contextMenu = menu
+	self:SyncCursor(true)
+	self:Animate(panel, 0.14, function(t)
+		panel.Size = UDim2.fromOffset(MENU_WIDTH, height * t)
+	end)
 end
 
 -------------------------------------------------------------------- window
