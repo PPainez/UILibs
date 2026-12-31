@@ -34,7 +34,7 @@ local PALETTE, FONT = library.palette, library.font
 local HEADER, SIDEBAR = 40, 156
 local BAR_ROWS = 6
 
-library.adminVersion = "1.1.1"
+library.adminVersion = "1.1.2"
 library.windowWidth = 740
 library.windowHeight = 480
 library.commands = {}
@@ -539,6 +539,9 @@ local openWheel
 -- The wheel needs a free mouse while the menu window is closed, and must keep it when the window closes under it.
 local syncCursor = library.SyncCursor
 function library:SyncCursor(open)
+	-- XHlib puts back the mouse lock it found on opening. By then the camera drag or first person it came from may
+	-- be over, and the mouse stays stuck. The camera locks the mouse again by itself when it needs to.
+	if self.cursorSaved then self.cursorSaved.behavior = Enum.MouseBehavior.Default end
 	return syncCursor(self, open or openWheel ~= nil)
 end
 
